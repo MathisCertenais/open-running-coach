@@ -8,6 +8,24 @@ files in **KMZ** (OpenTracks), **GPX** or **TCX** format (e.g. Strava exports),
 computes your statistics, and displays the route on a map. Drop files into
 `data/running/` (see **Data folders & external connectors** below).
 
+## Hosted instance
+
+Two public addresses run the same repository:
+
+- **Vitrine** — <https://running.mathiscertenais.com> : the French marketing page
+  in `site/` (static HTML/CSS, no JavaScript, no cookie, no external request),
+  deployed with Cloudflare Pages.
+- **Application** — <https://coach.mathiscertenais.com> : the app in
+  `COACH_MODE=server`, behind Cloudflare Access (email one-time PIN) and a named
+  Cloudflare Tunnel. Each verified email gets an isolated workspace under
+  `data/users/<sha256(email)>`; the image is built from `Dockerfile` and
+  `compose.yaml` (server mode disables the LLM coach, model registry and wger
+  pull; the UI and `/report` are bilingual EN/FR).
+
+Deployment contract: `docs/adr/0010-multi-user-deployment.md` (workspaces),
+`docs/adr/0011-bilingual-ui.md` (bilingual UI), `docs/adr/0012-hosted-topology.md`
+(Cloudflare DNS, Pages, Tunnel, Access, staging VM) and `docs/privacy/`.
+
 ## Features
 
 **Tracking & map**
@@ -117,6 +135,13 @@ python3 -m venv .venv
 
 Then open <http://127.0.0.1:8000> in your browser.
 
+Hosted mode (server, no published port, tunnel sidecar):
+
+```bash
+printf 'TUNNEL_TOKEN=%s\n' '…' > .env    # mode 600; token from the Cloudflare tunnel
+docker compose up -d --build
+```
+
 ## AI coach (optional)
 
 The app is fully functional offline. The conversational coach is opt-in. Model
@@ -151,13 +176,17 @@ model actually gives the better coaching answers is a separate question:
 
 ```
 open-running-coach/
-├── data/                 # Your activity files (KMZ / GPX / TCX)
+├── data/                 # Your activity files (KMZ / GPX / TCX); users/<hash>/ in server mode
 ├── coach.db              # SQLite database (notes, goals) — created automatically
 ├── .env.example          # Optional LLM coach configuration
-├── run.py                # Server launcher
+├── Dockerfile            # Hosted image (COACH_MODE=server, non-root, multi-arch)
+├── compose.yaml          # app + cloudflared sidecar, no published port
+├── run.py                # Local server launcher
+├── site/                 # French marketing page (Cloudflare Pages) + screenshot demo data
 ├── requirements.txt
 └── app/
     ├── main.py           # FastAPI app + API routes
+    ├── tenancy.py        # Per-identity workspace resolution (ADR-0010)
     ├── parsers/          # Format parsers (kmz.py, gpx.py, tcx.py, model.py)
     ├── connectors/       # External imports (OpenNutriTracker, generic CSV/JSON)
     ├── activity.py       # Basic statistics (distance, pace, elevation)
@@ -166,7 +195,7 @@ open-running-coach/
     ├── coach_llm.py      # Optional LLM coach (prompt + provider call)
     ├── store.py          # SQLite persistence (notes, goals, profile, RPE, feedback, sessions, plans)
     ├── config.py         # Configuration (pace zones, GAP, coaching models…)
-    └── static/           # Frontend (HTML/CSS/JS + vendored Leaflet)
+    └── static/           # Frontend (HTML/CSS/JS, i18n EN/FR, vendored Leaflet)
 ```
 
 ## API
@@ -373,7 +402,9 @@ uvicorn and probes every API endpoint.
 - `docs/USER_MANUAL.md` — how to use the app (for beta testers)
 - `docs/AI_MODELS.md` — model registry (`models.json`) and key handling
 - `docs/AI_BENCHMARK.md` — comparing models against five prompts and three athlete situations
-- `docs/DEPLOYMENT.md` — packaging as a standalone local app
+- `docs/DEPLOYMENT.md` — packaging as a standalone local app, and the hosted stack
+- `docs/adr/0010-multi-user-deployment.md`, `0011-bilingual-ui.md`, `0012-hosted-topology.md` — hosted mode, bilingual UI, Cloudflare topology
+- `docs/privacy/` — data flows, retention, processors and the French user notice
 - `docs/SALES_PROPOSAL_B2C.md` / `docs/SALES_PROPOSAL_B2B.md` — product proposals
 - `docs/research/` — cited notes behind every formula (`01`–`09`) and the
   competitive landscape (`10`)

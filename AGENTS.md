@@ -3,13 +3,15 @@
 Local-first running intelligence. Reads GPS activity files from `data/running/`
 (OpenTracks **KMZ**, **GPX**, **TCX**), computes statistics and coaching metrics,
 and renders them in a vanilla HTML/CSS/JS interface served by FastAPI on
-`127.0.0.1`. One user, one machine, no accounts, no telemetry.
+`127.0.0.1`. Two modes: `local` (one user, one machine, no accounts, no telemetry)
+and `server` (hosted, one workspace per tunnel-verified email — ADR-0010).
 
 ## Run
 
 ```bash
-.venv/bin/python run.py          # http://127.0.0.1:8000
-.venv/bin/python -m pytest       # test suite
+.venv/bin/python run.py                       # local mode: http://127.0.0.1:8000
+.venv/bin/python -m pytest                    # test suite
+TUNNEL_TOKEN=… docker compose up -d --build   # hosted mode (server + tunnel)
 ```
 
 ## Layout
@@ -17,6 +19,7 @@ and renders them in a vanilla HTML/CSS/JS interface served by FastAPI on
 | Path | Responsibility |
 | --- | --- |
 | `app/main.py` | FastAPI routes and JSON API |
+| `app/tenancy.py` | Identity header → workspace (hashing, per-workspace stores, deletion) |
 | `app/config.py` | **All tunable constants** (pace zones, GAP, ACWR bands, plan parameters) |
 | `app/activity.py` | Basic statistics: distance, pace, elevation, moving time |
 | `app/analysis.py` | Splits, laps, pace zones, GAP, best efforts, matched runs, monthly stats |
@@ -25,8 +28,9 @@ and renders them in a vanilla HTML/CSS/JS interface served by FastAPI on
 | `app/parsers/` | Format parsers sharing one `Activity` / `TrackPoint` model |
 | `app/connectors/` | File-based imports (OpenNutriTracker, wger-style JSON) |
 | `app/coach_llm.py` | Opt-in multi-model LLM client |
-| `app/static/` | Frontend: `index.html`, `style.css`, `app.js`, vendored Leaflet |
+| `app/static/` | Frontend: `index.html`, `style.css`, `app.js`, `i18n.js` (EN/FR), vendored Leaflet |
 | `site/` | French marketing page (static HTML/CSS, deployed with Cloudflare Pages) |
+| `Dockerfile`, `compose.yaml` | Hosted image (`COACH_MODE=server`) + `cloudflared` sidecar, no published port |
 
 ## Hard rules
 
@@ -65,6 +69,7 @@ and renders them in a vanilla HTML/CSS/JS interface served by FastAPI on
 - `docs/adr/` — why the architecture is what it is. Do not "fix" a deliberate
   decision without reading the ADR that made it.
 - `docs/research/` — literature notes backing the coaching formulas.
+- `docs/privacy/` — where a byte goes in hosted mode and the retention rules.
 
 ## Agent skills
 

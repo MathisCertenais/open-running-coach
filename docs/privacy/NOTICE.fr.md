@@ -7,7 +7,7 @@ peut le voir, et comment tout supprimer.
 ## Qui est responsable
 
 Mathis Certenais, qui administre le serveur.
-Contact : `[à compléter]`.
+Contact : la page de contact — https://mathiscertenais.com/fr/contact/.
 
 ## Ce qui est enregistré
 
@@ -33,9 +33,11 @@ ton compte et tes données.
 
 ## Où c'est stocké
 
-Sur un disque chiffré, dans un répertoire qui t'est propre. Ton répertoire est
-désigné par une empreinte de ton email, jamais par ton adresse en clair. Tu ne vois
-que ton répertoire ; les autres utilisateurs ne voient que le leur.
+Sur un disque chiffré, dans un répertoire qui t'est propre. Le service tourne
+actuellement dans une machine virtuelle sur l'ordinateur de l'administrateur. Ton
+répertoire est désigné par une empreinte de ton email, jamais par ton adresse en
+clair. Tu ne vois que ton répertoire ; les autres utilisateurs ne voient que le
+leur.
 
 ## Qui peut y accéder
 
@@ -58,19 +60,20 @@ Aucun autre utilisateur n'a accès à tes données.
 ## Combien de temps
 
 - Ton compte et tes données : jusqu'à ce que tu les supprimes.
-- Les sauvegardes chiffrées : 30 jours, puis elles sont remplacées.
+- Les sauvegardes chiffrées, lorsqu'elles existent : 30 jours, puis elles sont remplacées.
 - Ta session de connexion : 24 heures.
 
 ## Tes droits
 
 Accéder à tes données, les corriger, les exporter, les supprimer. L'application le
 permet directement : le rapport est téléchargeable, et la suppression du compte est
-immédiate. Tu peux aussi écrire à l'adresse de contact ci-dessus.
+immédiate. Tu peux aussi écrire via la page de contact ci-dessus.
 
 ## Supprimer
 
-La suppression efface ton répertoire immédiatement. Il peut subsister dans une
-sauvegarde pendant 30 jours au maximum, sans être accessible depuis le service.
+La suppression efface ton répertoire immédiatement. Lorsque des sauvegardes
+existent, il peut y subsister 30 jours au maximum, sans être accessible depuis le
+service.
 
 **Attention : supprimer tes données ne révoque pas ton accès.** L'authentification
 est gérée par le tunnel, pas par l'application. Pour fermer l'accès, l'administrateur

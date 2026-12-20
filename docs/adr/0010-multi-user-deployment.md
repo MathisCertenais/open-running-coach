@@ -15,8 +15,9 @@ and no licence check in either mode.
 Three people (the owner and two invited users) upload GPS activities from their
 phones and read their own statistics. The data includes pain and injury check-ins,
 which makes it health data under article 9 of the GDPR, not merely location data.
-The machine is a home server: no inbound port, no public IP, one container, three
-accounts.
+The host is a single machine with no inbound port and no public IP — a staging VM
+on the owner's laptop first, a Mac mini next (ADR-0012) — running one container
+for three accounts.
 
 The existing code assumes exactly one dataset: a module-level `Store(DB_PATH)`, a
 module-level activity cache, one watcher thread over `data/`, and path constants
@@ -92,7 +93,8 @@ before, and get the right dataset because the context says so.
 
 ### The container is the boundary
 
-- Base image `python:3.12-slim`, built for `linux/amd64`, run as a non-root user.
+- Base image `python:3.12-slim`, multi-arch: built for the host (arm64 in the
+  staging VM, amd64 on the Mac mini), run as a non-root user.
 - No `ports:` published. `cloudflared` joins the same compose network.
 - Named volumes for the users directory. The root filesystem is read-only, with
   `tmpfs` for `/tmp` because GPX import writes temporary files.

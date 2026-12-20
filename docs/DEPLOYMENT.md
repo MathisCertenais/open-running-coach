@@ -73,6 +73,29 @@ COACH_LLM_MODEL=qwen2.5:7b-instruct
 with Ollama running locally. Leave it unset to stay offline (insight cards still
 work).
 
+## Hosted deployment (multi-user)
+
+The hosted stack is the same app in `COACH_MODE=server`, packaged by `Dockerfile`
+and `compose.yaml`:
+
+- `app` runs as a non-root user on a read-only root filesystem, with a named volume
+  on `/data`; it publishes **no port**.
+- `tunnel` (`cloudflare/cloudflared`) is the only ingress: Cloudflare routes
+  `coach.mathiscertenais.com` to `http://app:8000` on the private compose network.
+- `TUNNEL_TOKEN` lives in a `.env` next to the compose file (mode 600), never in
+  git or the image. Rotate it in the tunnel dashboard, write the new value, then
+  recreate the `tunnel` service.
+- Cloudflare Access (self-hosted public hostname, One-time PIN, Allow policy on the
+  invited emails, 24 h session) supplies `Cf-Access-Authenticated-User-Email`; each
+  email gets its own workspace. Server mode disables the LLM coach, the model
+  registry and the wger pull.
+- The public vitrine (`site/`) is deployed separately with Cloudflare Pages
+  (`npx wrangler pages deploy site --project-name=coach-running --branch=main`).
+
+Decisions: ADR-0010 (workspaces and identity), ADR-0011 (bilingual UI), ADR-0012
+(Cloudflare DNS, Pages, Tunnel, Access, staging VM). Data flows, retention and the
+French user notice: `docs/privacy/`.
+
 ## Alternatives considered
 
 | Option | Verdict |

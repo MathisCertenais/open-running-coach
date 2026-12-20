@@ -11,7 +11,7 @@ Read `DATA-FLOW.md` first: it is the single source of truth for where a byte goe
 ## Controller
 
 The server owner (Mathis Certenais) is the controller for the hosted instance.
-Contact: `[to fill in before the first outside account]`.
+Contact: the French contact page, <https://mathiscertenais.com/fr/contact/>.
 
 ## Purposes and legal basis
 
@@ -45,26 +45,30 @@ No request has to be routed through a third party.
 
 | Processor | Role | Instrument |
 | --- | --- | --- |
-| Cloudflare | tunnel transport, Access identity, edge TLS | self-serve DPA to be downloaded and kept with this file |
+| Cloudflare | DNS, tunnel transport, Access identity, edge TLS, static Pages hosting | self-serve DPA to be downloaded and kept with this file |
 
 Cloudflare does not receive activity files in a form it stores; it carries the
-tunnel traffic. The DPA still covers the connection metadata.
+tunnel traffic. Cloudflare Pages serves the public vitrine only, which holds no
+personal data and sets no cookie. The DPA still covers the connection metadata.
 
 ## Security measures
 
-- LUKS full-disk encryption; passphrase required at boot, so an unattended reboot
-  leaves the service offline until someone unlocks it. Accepted.
-- No inbound port. The tunnel is the only ingress; the app container is reachable
-  only on a private compose network.
+- At rest on the staging host the VM disk is a file on the laptop's APFS volume,
+  protected by FileVault; there is no LUKS passphrase inside the VM. When the Mac
+  mini becomes the host its disk is LUKS-encrypted, passphrase at boot (ADR-0012).
+- No inbound port. The Cloudflare Tunnel is the only ingress; the app container is
+  reachable only on a private compose network.
+- Access (One-time PIN, allow-list of three addresses, 24 h session) is the gate;
+  the identity header is trusted only because of the network topology (ADR-0010).
 - Non-root container, read-only root filesystem, `tmpfs` for temporary files.
-- Identity header trusted only because of the network topology (see ADR-0010).
-- Encrypted backups, 30-day rotation, one documented restore test.
+- The public vitrine on Cloudflare Pages holds no personal data and no cookie.
 - No third-party runtime dependency beyond the two declared in `requirements.txt`.
 
 ## Open items before the first outside account
 
-- [ ] Contact address filled in above and in `NOTICE.fr.md`.
+- [x] Contact set to the French contact page, above and in `NOTICE.fr.md`.
 - [ ] Cloudflare DPA downloaded and stored in this directory.
 - [ ] Written consent received from both invited users.
-- [ ] Restore test performed and dated.
-- [ ] Retention verified: deletion removes the directory, backups rotate in 30 days.
+- [ ] Encrypted backups in place (30-day rotation) plus one dated restore test.
+- [ ] Retention verified: deletion removes the directory and backups expire in 30 days.
+- [ ] Container log rotation capped on the VM.

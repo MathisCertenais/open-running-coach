@@ -205,13 +205,6 @@ const SESSION_STATUS_LABELS = {
 };
 function sessionStatusLabel(value) { return SESSION_STATUS_LABELS[value] || value; }
 
-const FORM_BAND_LABELS = {
-  fresh: t("form.band.fresh"),
-  neutral: t("form.band.neutral"),
-  fatigued: t("form.band.fatigued"),
-};
-function formBandLabel(value) { return FORM_BAND_LABELS[value] || value; }
-
 const INJURY_READING_LABELS = {
   "more often than your usual weeks": t("injuries.reading.more"),
   "no different from your usual weeks": t("injuries.reading.same"),
@@ -328,6 +321,8 @@ function switchView(name, opts = {}) {
 // Keep the mobile app bar and bottom tabs in sync with the visible view.
 // Every secondary view highlights "More", which is where it is reached from.
 function updateMobileShell(name) {
+  // Today replaces the mobile app bar with its in-view hero (CSS keys on this).
+  document.body.classList.toggle("is-home", name === "home");
   document.querySelectorAll(".m-tab").forEach((b) => {
     const active = b.dataset.view === name || (b.dataset.view === "more" && !PRIMARY_TABS.includes(name));
     b.classList.toggle("active", active);
@@ -946,7 +941,7 @@ async function loadCoaching() {
 
 function renderCoachingTab() {
   // Keep the tab buttons in sync when the tab is set programmatically
-  // (e.g. from a home-page KPI card).
+  // (e.g. from the Today "Details" link).
   if (SERVER_MODE && state.coachingTab === "coach") state.coachingTab = "fitness";
   document.querySelectorAll("#coaching-tabs .tab-btn").forEach((b) => {
     const active = b.dataset.ctab === state.coachingTab;
@@ -2134,193 +2129,339 @@ async function loadCoachInsights() {
   }
 }
 
-/* ----------------------------- Home ------------------------------- */
+/* ----------------------------- Today ------------------------------ */
 
 function goTo(view, ctab) {
   if (ctab) state.coachingTab = ctab;
   switchView(view);
 }
 
-function currentWeekIso() {
-  const start = weekStartDate(null);
-  const days = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    days.push(isoDateLocal(d));
-  }
-  return days;
+// Compact Stitch formats for the Today cards. The rest of the app keeps the
+// long formats (fmtDuration, fmtDistance, fmtPace).
+function fmtClock(s) {
+  if (s == null || s <= 0) return "—";
+  const total = Math.round(s);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  return `${m}:${String(sec).padStart(2, "0")}`;
+}
+
+function fmtPaceShort(sPerKm) {
+  if (sPerKm == null || sPerKm <= 0) return "—";
+  const total = Math.round(sPerKm);
+  const m = Math.floor(total / 60);
+  const sec = total % 60;
+  return `${m}:${String(sec).padStart(2, "0")} /km`;
+}
+
+function fmtDistanceShort(m) {
+  if (m == null) return "—";
+  if (m < 1000) return `${Math.round(m)} m`;
+  return `${(m / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+}
+
+function fmtNumberLocale(value, digits = 1) {
+  return Number(value).toLocaleString(locale(), { maximumFractionDigits: digits });
+}
+
+// Form (TSB) is signed and shown with a typographic minus, e.g. "−7.1".
+function fmtSignedOne(value) {
+  const rounded = Math.round(value * 10) / 10;
+  const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
+  return sign + Math.abs(rounded).toFixed(1);
+}
+
+function parseIsoDay(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(dateStr);
+}
+
+function dayDiffFromToday(date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((day - today) / 86400000);
+}
+
+function fmtRelativeDay(dateStr) {
+  if (!dateStr) return "";
+  const d = parseIsoDay(dateStr);
+  if (isNaN(d.getTime())) return "";
+  const diff = dayDiffFromToday(d);
+  if (diff === 0) return t("today.rel_today");
+  if (diff === 1) return t("today.rel_tomorrow");
+  return d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
+}
+
+function fmtRelativeDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const diff = dayDiffFromToday(d);
+  if (diff === 0) return t("today.rel_today");
+  if (diff === -1) return t("today.rel_yesterday");
+  return d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
+}
+
+// Draw an arc on a ring whose circle radius is `radius` in the SVG's units.
+// An empty arc is hidden: a round linecap still paints a dot at zero length.
+function setRingArc(arcEl, radius, fraction) {
+  if (!arcEl) return;
+  const circumference = 2 * Math.PI * radius;
+  const f = Math.max(0, Math.min(1, fraction));
+  arcEl.style.strokeDasharray = circumference.toFixed(2);
+  arcEl.style.strokeDashoffset = (circumference * (1 - f)).toFixed(2);
+  arcEl.style.opacity = f > 0 ? "1" : "0";
 }
 
 async function showHome() {
+  const dateEl = $("#today-date");
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString(locale(), {
+      weekday: "short", day: "numeric", month: "short",
+    });
+  }
   renderChatPanel("home-chat", "home");
-  await Promise.all([loadHomeKpis(), loadHomeSchedule(), loadHomeRaces(), loadHomeStats()]);
+  renderTodayRuns();
+  await Promise.all([loadTodayStatus(), loadTodayNextSession()]);
 }
 
-function kpiCard(label, value, sub, view, ctab) {
-  const attrs = `data-goto="${esc(view)}"${ctab ? ` data-ctab="${esc(ctab)}"` : ""}`;
-  return `<button type="button" class="kpi-card" ${attrs}>
-    <span class="kpi-label">${esc(label)}</span>
-    <span class="kpi-value">${esc(value)}</span>
-    ${sub ? `<span class="kpi-sub">${esc(sub)}</span>` : ""}
-  </button>`;
+async function loadTodayStatus() {
+  const [fit, acwr, inten] = await Promise.all([
+    fetch("/api/coaching/fitness").then((r) => r.json()).catch(() => null),
+    fetch("/api/coaching/acwr").then((r) => r.json()).catch(() => null),
+    fetch("/api/coaching/intensity").then((r) => r.json()).catch(() => null),
+  ]);
+  renderTodayStatus(fit, acwr, inten);
 }
 
-async function loadHomeKpis() {
-  const el = $("#home-kpis");
-  if (!el) return;
-  try {
-    const [fit, acwr, inten, vo2, nut, sessions] = await Promise.all([
-      fetch("/api/coaching/fitness").then((r) => r.json()),
-      fetch("/api/coaching/acwr").then((r) => r.json()),
-      fetch("/api/coaching/intensity").then((r) => r.json()),
-      fetch("/api/coaching/vo2max").then((r) => r.json()),
-      fetch("/api/nutrition").then((r) => r.json()),
-      fetch("/api/sessions").then((r) => r.json()).catch(() => ({ sessions: [] })),
-    ]);
-    const cur = fit.current || {};
-    const a = acwr.current || {};
-    const g = (inten.rolling || {}).groups || {};
-    // 7 calendar days ending today, computed server-side by /api/nutrition.
-    const stepsAvg = nut.steps_7d_avg ?? null;
-    const week = currentWeekIso();
-    const supportCount = (sessions.sessions || [])
-      .filter((s) => week.includes(s.date) && s.status !== "skipped").length;
-    el.innerHTML = [
-      kpiCard(t("metric.ctl"), cur.ctl ?? "—", t("kpi.ctl_hint"), "coaching", "fitness"),
-      kpiCard(t("metric.atl"), cur.atl ?? "—", t("kpi.atl_hint"), "coaching", "fitness"),
-      kpiCard(t("metric.tsb"), cur.tsb != null ? `${cur.tsb >= 0 ? "+" : ""}${cur.tsb}` : "—", cur.calibrating ? t("metric.calibrating") : formBandLabel(cur.form || ""), "coaching", "fitness"),
-      kpiCard(t("kpi.acwr"), a.acwr ?? "—", (ACWR_BAND_META[a.band] || {}).label || a.band || "", "coaching", "acwr"),
-      kpiCard(t("kpi.easy_share"), g.easy ? `${g.easy.time_pct}%` : "—", t("kpi.easy_share_hint"), "coaching", "intensity"),
-      kpiCard(t("kpi.vo2max"), vo2.effective_vo2max ?? "—", "ml/kg/min", "coaching", "vo2max"),
-      kpiCard(t("kpi.steps"), stepsAvg != null ? stepsAvg.toLocaleString(locale()) : "—", t("kpi.steps_hint"), "fuel"),
-      kpiCard(t("kpi.support"), String(supportCount), t("kpi.support_hint"), "planner"),
-    ].join("");
-  } catch (err) {
-    console.error(err);
-    el.innerHTML = `<p class="empty-note">${esc(t("home.err_kpis"))}</p>`;
-  }
+function setTodayRing(prefix, radius, valueText, fraction, ariaLabel) {
+  const valueEl = $(`#today-value-${prefix}`);
+  if (valueEl) valueEl.textContent = valueText;
+  const ringEl = $(`#today-ring-${prefix}`);
+  if (ringEl) ringEl.setAttribute("aria-label", ariaLabel);
+  setRingArc($(`#today-arc-${prefix}`), radius, fraction);
 }
 
-async function loadHomeSchedule() {
-  const el = $("#home-schedule");
-  if (!el) return;
-  try {
-    const data = await fetch("/api/sessions").then((r) => r.json()).catch(() => ({ sessions: [] }));
-    const week = currentWeekIso();
-    const sessions = (data.sessions || []).filter((s) => week.includes(s.date));
-    const runs = (state.activities || []).filter((a) =>
-      a.start_time && week.includes(isoDateLocal(new Date(a.start_time))));
-    const items = [
-      ...sessions.map((s) => ({
-        date: s.date,
-        label: `${SESSION_ICONS[s.kind] || "•"} ${s.title || SESSION_LABELS[s.kind] || s.kind}`,
-        meta: `${sessionStatusLabel(s.status)}${s.duration_min ? ` · ${s.duration_min} min` : ""}`,
-      })),
-      ...runs.map((a) => ({
-        date: isoDateLocal(new Date(a.start_time)),
-        label: `🏃 ${fmtDistance(a.stats.distance_m)}`,
-        meta: fmtPace(a.stats.avg_pace_s_per_km),
-      })),
-    ].sort((x, y) => x.date.localeCompare(y.date));
-    if (!items.length) {
-      el.innerHTML = `<p class="empty-note">${esc(t("home.schedule_empty"))}</p>`;
-      return;
+function renderTodayStatus(fit, acwr, inten) {
+  const cur = fit && fit.current;
+  // While the averages are still dominated by the cold start the numbers are
+  // not meaningful (GLOSSARY: Calibrating): show an em dash and an empty arc.
+  const ready = !!(cur && !cur.calibrating);
+
+  const ctl = ready && cur.ctl != null ? cur.ctl : null;
+  const atl = ready && cur.atl != null ? cur.atl : null;
+  const tsb = ready && cur.tsb != null ? cur.tsb : null;
+
+  const ctlText = ctl != null ? String(Math.round(ctl)) : "—";
+  const atlText = atl != null ? String(Math.round(atl)) : "—";
+  const tsbText = tsb != null ? fmtSignedOne(tsb) : "—";
+
+  setTodayRing(
+    "ctl", 33, ctlText, ctl != null ? ctl / 100 : 0,
+    ctl != null ? t("today.ring.ctl_aria", { value: ctlText }) : t("today.ring.ctl_nodata"),
+  );
+  setTodayRing(
+    "atl", 33, atlText, atl != null ? atl / 100 : 0,
+    atl != null ? t("today.ring.atl_aria", { value: atlText }) : t("today.ring.atl_nodata"),
+  );
+  setTodayRing(
+    "tsb", 33, tsbText, tsb != null ? (Math.max(-30, Math.min(30, tsb)) + 30) / 60 : 0,
+    tsb != null ? t("today.ring.tsb_aria", { value: tsbText }) : t("today.ring.tsb_nodata"),
+  );
+
+  // Load-change chip: the band label is text, the dot only repeats its colour.
+  const chip = $("#today-acwr-chip");
+  const a = acwr && acwr.current;
+  if (chip) {
+    if (a && a.acwr != null) {
+      const meta = ACWR_BAND_META[a.band] || ACWR_BAND_META.no_data;
+      const text = $("#today-acwr-text");
+      if (text) text.textContent = `${a.acwr.toFixed(2)} · ${meta.label}`;
+      const dot = $("#today-acwr-dot");
+      if (dot) dot.className = "t-chip-dot band-" + (a.band || "no_data");
+      chip.classList.remove("hidden");
+    } else {
+      chip.classList.add("hidden");
     }
-    el.innerHTML = `<ul class="home-list">${items.slice(0, 6).map((i) => `
-      <li><span class="home-list-date">${esc(fmtDay(i.date))}</span>
-      <span class="home-list-main">${esc(i.label)}</span>
-      <span class="home-list-meta">${esc(i.meta)}</span></li>`).join("")}</ul>`;
-  } catch (err) {
-    console.error(err);
-    el.innerHTML = `<p class="empty-note">${esc(t("home.err_schedule"))}</p>`;
   }
+
+  // Easy share from the rolling window the API actually returns (28 days).
+  const rolling = inten && inten.rolling;
+  const days = rolling && rolling.window_days ? rolling.window_days : null;
+  const easy = rolling && rolling.groups ? rolling.groups.easy : null;
+  const hasEasy = !!(easy && rolling.total_time_s > 0);
+  const pctText = hasEasy ? fmtNumberLocale(easy.time_pct, 1) : null;
+
+  const easyValue = $("#today-easy-value");
+  if (easyValue) easyValue.textContent = hasEasy ? t("today.easy_value", { pct: pctText }) : "—";
+  const easySub = $("#today-easy-sub");
+  if (easySub) {
+    easySub.textContent = days != null
+      ? (hasEasy ? t("today.easy_sub", { days }) : t("today.easy_nodata", { days }))
+      : "";
+  }
+  const easyRing = $("#today-ring-easy");
+  if (easyRing) {
+    easyRing.classList.toggle("is-empty", !hasEasy);
+    easyRing.setAttribute(
+      "aria-label",
+      hasEasy && days != null
+        ? t("today.easy_aria", { pct: pctText, days })
+        : t("today.easy_aria_nodata"),
+    );
+  }
+  setRingArc($("#today-arc-easy"), 19, hasEasy ? easy.time_pct / 100 : 0);
 }
 
-// One clickable row per run: date, type, distance, moving time, pace and
-// elevation, plus the note when there is one. Clicking opens the run, same as
-// the race-history sidebar and the best-efforts rows.
-function renderRecentRuns(container, activities) {
-  if (!container) return;
-  if (!activities.length) {
-    container.innerHTML = `<h3>${esc(t("home.recent_runs"))}</h3><p class="empty-note">${esc(t("home.no_runs"))}</p>`;
+// Next upcoming entry in the planner: a planned run from the current plan or
+// a support session. Skipped and already-completed sessions are not upcoming.
+function nextUpcomingSession(sessions, runs) {
+  const today = todayLocal();
+  const candidates = [];
+
+  for (const run of runs) {
+    if (!run.date || run.date < today) continue;
+    const meta = WORKOUT_TYPE_META[run.type] || { label: run.type || "", icon: "•" };
+    const parts = [];
+    if (run.duration_min) parts.push(t("today.minutes", { n: run.duration_min }));
+    if (run.distance_km) parts.push(t("today.about_km", { km: fmtNumberLocale(run.distance_km, 1) }));
+    if (run.zones) parts.push(run.zones);
+    candidates.push({
+      date: run.date,
+      time: "",
+      title: meta.label,
+      meta: parts.join(" · "),
+    });
+  }
+
+  for (const s of sessions) {
+    if (!s.date || s.date < today) continue;
+    // Skipped and completed sessions are not upcoming; a rest day is a
+    // placeholder, not a session to open in the planner.
+    if (s.status === "skipped" || s.status === "completed") continue;
+    if (s.kind === "rest") continue;
+    const parts = [];
+    if (s.duration_min) parts.push(t("today.minutes", { n: s.duration_min }));
+    if (s.rpe) parts.push(t("today.rpe", { rpe: s.rpe }));
+    candidates.push({
+      date: s.date,
+      time: s.time || "",
+      title: s.title || SESSION_LABELS[s.kind] || s.kind,
+      meta: parts.join(" · "),
+    });
+  }
+
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    return (a.time || "00:00").localeCompare(b.time || "00:00");
+  });
+  const next = candidates[0];
+  next.when = fmtRelativeDay(next.date) + (next.time ? ` · ${next.time}` : "");
+  return next;
+}
+
+async function loadTodayNextSession() {
+  const body = $("#today-next-body");
+  const when = $("#today-next-when");
+  if (!body) return;
+  const [sessions, planned] = await Promise.all([
+    fetch("/api/sessions").then((r) => r.json()).catch(() => ({ sessions: [] })),
+    fetch("/api/coaching/planned-runs").then((r) => r.json()).catch(() => ({ runs: [] })),
+  ]);
+  const next = nextUpcomingSession(sessions.sessions || [], planned.runs || []);
+  if (!next) {
+    if (when) when.textContent = "";
+    body.innerHTML = `
+      <p class="t-empty-text">${esc(t("today.next_empty"))}</p>
+      <button type="button" class="t-btn-primary" data-goto="planner">${esc(t("today.open_planner"))}</button>`;
     return;
   }
-  container.innerHTML = `<h3>${esc(t("home.recent_runs"))}</h3><ul class="home-run-list">${activities.map((a) => {
-    const st = a.stats;
-    const note = a.has_note && a.note
-      ? `<span class="home-run-note">📝 ${esc(a.note.length > 70 ? a.note.slice(0, 70) + "…" : a.note)}</span>`
-      : "";
-    return `<li><button type="button" class="home-run" data-id="${esc(a.id)}">
-      <span class="home-run-head">
-        <span class="home-run-date">${esc(fmtDate(a.start_time))}</span>
-        <span class="badge ${esc(a.activity_type)}">${esc(typeLabel(a.activity_type))}</span>
-      </span>
-      <span class="home-run-stats">
-        <span><b>${esc(fmtDistance(st.distance_m))}</b></span>
-        <span><b>${esc(fmtDuration(st.moving_time_s))}</b></span>
-        <span>${esc(fmtPace(st.avg_pace_s_per_km))}</span>
-        <span>⬆ ${Math.round(st.elevation_gain_m)} m</span>
-      </span>
-      ${note}
-    </button></li>`;
-  }).join("")}</ul>`;
-  container.querySelectorAll(".home-run").forEach((btn) => {
+  if (when) when.textContent = next.when;
+  body.innerHTML = `
+    <h2 class="t-next-title">${esc(next.title)}</h2>
+    ${next.meta ? `<p class="t-next-meta">${esc(next.meta)}</p>` : ""}
+    <button type="button" class="t-btn-primary" id="today-view-session">${esc(t("today.view_session"))}</button>`;
+  const btn = $("#today-view-session");
+  if (btn) {
     btn.addEventListener("click", () => {
+      // Open the planner on the week that contains this session.
+      state.plannerWeek = isoDateLocal(weekStartDate(next.date));
+      switchView("planner");
+    });
+  }
+}
+
+const ROUTE_FALLBACK_SVG = `<svg class="t-run-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>`;
+
+// Draw route_preview as an inline SVG polyline fitted to the 56 px thumbnail,
+// with a dot on the start. Equirectangular projection is plenty at this size.
+function routePreviewSvg(points) {
+  const usable = Array.isArray(points)
+    ? points.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+    : [];
+  if (usable.length < 2) return ROUTE_FALLBACK_SVG;
+  const midLat = usable.reduce((sum, p) => sum + p[0], 0) / usable.length;
+  const cosLat = Math.cos((midLat * Math.PI) / 180) || 1;
+  const xs = usable.map((p) => p[1] * cosLat);
+  const ys = usable.map((p) => p[0]);
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const yMin = Math.min(...ys), yMax = Math.max(...ys);
+  const pad = 8;
+  const span = 56 - pad * 2;
+  const dx = xMax - xMin;
+  const dy = yMax - yMin;
+  const scale = Math.min(span / (dx || 1e-12), span / (dy || 1e-12));
+  const offX = pad + (span - dx * scale) / 2;
+  const offY = pad + (span - dy * scale) / 2;
+  const coords = xs.map((x, i) => {
+    const px = offX + (x - xMin) * scale;
+    const py = offY + (yMax - ys[i]) * scale;
+    return `${px.toFixed(1)},${py.toFixed(1)}`;
+  });
+  const [startX, startY] = coords[0].split(",");
+  return `<svg class="t-run-route" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><polyline points="${coords.join(" ")}"/><circle cx="${startX}" cy="${startY}" r="2.5"/></svg>`;
+}
+
+function renderTodayRuns() {
+  const host = $("#today-runs");
+  if (!host) return;
+  const activities = (state.activities || []).slice(0, 3);
+  if (!activities.length) {
+    host.innerHTML = `
+      <div class="t-card t-empty">
+        <p class="t-empty-text">${esc(t("today.no_runs"))}</p>
+        <button type="button" class="t-btn-primary" data-goto="import">${esc(t("today.import_runs"))}</button>
+      </div>`;
+    return;
+  }
+  host.innerHTML = activities.map((a) => {
+    const st = a.stats || {};
+    const name = a.name || a.filename || typeLabel(a.activity_type);
+    const sub = [fmtRelativeDate(a.start_time), fmtClock(st.moving_time_s)].filter(Boolean).join(" · ");
+    return `<a class="t-run" href="#/activity/${esc(a.id)}" data-id="${esc(a.id)}">
+      <span class="t-run-thumb" aria-hidden="true">${routePreviewSvg(a.route_preview)}</span>
+      <div class="t-run-main">
+        <h3 class="t-run-name">${esc(name)}</h3>
+        <span class="t-run-sub">${esc(sub)}</span>
+      </div>
+      <span class="t-run-right">
+        <span class="t-run-dist">${esc(fmtDistanceShort(st.distance_m))}</span>
+        <span class="t-run-pace">${esc(fmtPaceShort(st.avg_pace_s_per_km))}</span>
+      </span>
+    </a>`;
+  }).join("");
+  host.querySelectorAll(".t-run").forEach((row) => {
+    row.addEventListener("click", (event) => {
+      event.preventDefault();
+      // Same selection path as the Activities sidebar and the planner rows.
       switchView("activities");
-      selectActivity(btn.dataset.id);
+      selectActivity(row.dataset.id);
     });
   });
-}
-
-async function loadHomeRaces() {
-  const racesEl = $("#home-races");
-  const recordsEl = $("#home-records");
-  if (!racesEl || !recordsEl) return;
-  renderRecentRuns(racesEl, (state.activities || []).slice(0, 5));
-  try {
-    const data = await fetch("/api/best-efforts").then((r) => r.json());
-    recordsEl.innerHTML = `<h3>${esc(t("records.best_efforts"))}</h3>`;
-    const body = document.createElement("div");
-    recordsEl.appendChild(body);
-    renderBestEfforts(body, data.best_efforts || []);
-  } catch (err) {
-    console.error(err);
-    recordsEl.innerHTML = `<h3>${esc(t("records.best_efforts"))}</h3><p class="empty-note">${esc(t("home.err_records"))}</p>`;
-  }
-}
-
-async function loadHomeStats() {
-  const el = $("#home-stats");
-  if (!el) return;
-  try {
-    const [weights, goals] = await Promise.all([
-      fetch("/api/weights").then((r) => r.json()).catch(() => ({ weights: [] })),
-      fetch("/api/goals").then((r) => r.json()).catch(() => ({ goals: [] })),
-    ]);
-    const activities = state.activities || [];
-    const total = activities.reduce((acc, a) => {
-      acc.distance += a.stats.distance_m;
-      acc.time += a.stats.moving_time_s;
-      return acc;
-    }, { distance: 0, time: 0 });
-    const weight = weights.current_weight_kg;
-    const goal = (goals.goals || [])[0];
-    el.innerHTML = `
-      <div class="home-stats-grid">
-        <div class="home-stat"><span class="home-stat-value">${activities.length}</span><span class="home-stat-label">${esc(t("summary.runs"))}</span></div>
-        <div class="home-stat"><span class="home-stat-value">${esc(fmtDistance(total.distance))}</span><span class="home-stat-label">${esc(t("summary.distance"))}</span></div>
-        <div class="home-stat"><span class="home-stat-value">${esc(fmtDuration(total.time))}</span><span class="home-stat-label">${esc(t("summary.time"))}</span></div>
-        <div class="home-stat"><span class="home-stat-value">${weight != null ? esc(`${weight} kg`) : "—"}</span><span class="home-stat-label">${esc(t("home.weight"))}</span></div>
-      </div>
-      ${goal ? `<p class="panel-sub">${esc(t("home.goal_line", {
-        metric: METRIC_LABELS[goal.metric] || goal.metric,
-        percent: String(goal.progress.percent),
-      }))}</p>` : ""}`;
-  } catch (err) {
-    console.error(err);
-    el.innerHTML = `<p class="empty-note">${esc(t("home.err_stats"))}</p>`;
-  }
 }
 
 /* --------------------- Athlete onboarding ------------------------- */
@@ -3586,6 +3727,7 @@ async function reloadData() {
   try {
     await fetch("/api/reload", { method: "POST" });
     await loadActivities(true);
+    if (state.currentView === "home") showHome();
     if (state.currentView === "heatmap") { state.heatmapMap = null; showHeatmap(); }
     if (state.currentView === "records") loadRecords();
     if (state.currentView === "stats") loadMonthly();
@@ -3895,6 +4037,15 @@ document.querySelectorAll(".m-tab").forEach((b) => {
 });
 const mAdd = $("#m-add");
 if (mAdd) mAdd.addEventListener("click", () => switchView("import"));
+
+// In-view navigation buttons carrying data-view (the Today hero "+" button)
+// switch views like a tab; the desktop nav buttons and mobile tabs already
+// have their own listeners.
+document.addEventListener("click", (e) => {
+  const target = e.target.closest("[data-view]");
+  if (!target || target.matches(".nav-btn, .m-tab")) return;
+  switchView(target.dataset.view);
+});
 
 window.addEventListener("hashchange", routeFromLocation);
 window.addEventListener("popstate", routeFromLocation);

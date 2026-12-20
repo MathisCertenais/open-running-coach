@@ -384,7 +384,9 @@ def _summaries() -> list[dict]:
     for act in _sorted_activities():
         stats = activity_mod.compute_stats(act)
         note = notes.get(act.id, "") or act.description or ""
-        result.append(activity_mod.to_summary(act, note, stats))
+        summary = activity_mod.to_summary(act, note, stats)
+        summary["route_preview"] = activity_mod.route_preview(act.points)
+        result.append(summary)
     return result
 
 

@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from math import asin, cos, radians, sin, sqrt
 
-from .config import MAX_MOVING_GAP, MOVING_SPEED_THRESHOLD
+from .config import (
+    MAX_MOVING_GAP,
+    MOVING_SPEED_THRESHOLD,
+    ROUTE_PREVIEW_MAX_POINTS,
+)
 from .parsers import Activity, TrackPoint
 
 # Mean Earth radius (meters)
@@ -197,6 +201,31 @@ def compute_stats(activity: Activity) -> dict:
         "has_hr": bool(hr_vals),
         "has_cadence": bool(cadence_vals),
     }
+
+
+def route_preview(
+    points: list[TrackPoint], max_points: int = ROUTE_PREVIEW_MAX_POINTS
+) -> list[list[float]]:
+    """Evenly downsample an activity's GPS track to ``[lat, lon]`` pairs.
+
+    Used by the activity summaries for the small route thumbnails on Today:
+    a fixed budget keeps the payload small while an even stride, including
+    both endpoints, preserves the shape of the run. Points without
+    coordinates are skipped; fewer than two usable points give an empty list
+    because a single point draws no route.
+    """
+    if max_points < 2:
+        return []
+    usable = [(p.lat, p.lon) for p in points if p.lat is not None and p.lon is not None]
+    if len(usable) < 2:
+        return []
+    if len(usable) <= max_points:
+        picked = usable
+    else:
+        last = len(usable) - 1
+        step = last / (max_points - 1)
+        picked = [usable[round(i * step)] for i in range(max_points)]
+    return [[round(lat, 5), round(lon, 5)] for lat, lon in picked]
 
 
 def to_summary(activity: Activity, note: str, stats: dict) -> dict:

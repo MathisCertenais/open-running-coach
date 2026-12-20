@@ -96,6 +96,11 @@ MOVING_SPEED_THRESHOLD = 0.3
 # (ignores large gaps without GPS points)
 MAX_MOVING_GAP = 120.0
 
+# Maximum number of [lat, lon] pairs in an activity summary's route_preview.
+# Small enough to keep the list payload light, large enough to keep a loop
+# recognisable as a thumbnail on Today.
+ROUTE_PREVIEW_MAX_POINTS = 24
+
 # ---------------------------------------------------------------------------
 # Advanced analysis
 # ---------------------------------------------------------------------------

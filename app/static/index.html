@@ -116,61 +116,103 @@
   </header>
 
   <main id="main">
-  <!-- ================= Home / showcase ================= -->
+  <!-- ================= Home / Today ================= -->
   <section id="view-home" class="view" aria-labelledby="home-title">
-    <div class="home">
-      <header class="home-hero">
-        <p class="home-kicker">Coach Running</p>
-        <h1 id="home-title" data-i18n="home.title">Your training, explained — and planned.</h1>
-        <p class="home-lead" data-i18n="home.lead">One place for your runs, strength work, nutrition and recovery. See what matters, ask your coach, and follow a plan to race day.</p>
-        <div class="home-actions">
-          <button class="btn" data-goto="coaching" data-i18n="home.open_coaching">Open coaching</button>
-          <button class="btn ghost" data-goto="planner" data-i18n="home.see_week">See this week</button>
+    <div class="today">
+      <header class="today-hero">
+        <div class="today-hero-text">
+          <p class="today-eyebrow" id="today-date"></p>
+          <h1 id="home-title" class="today-title" data-i18n="today.title">Today</h1>
         </div>
+        <button type="button" class="today-add" data-view="import" aria-label="Import a file" title="Import a file" data-i18n-attr="aria-label:a11y.add_activity;title:a11y.add_activity">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </button>
       </header>
 
-      <section class="home-section" aria-labelledby="home-coaching-title">
-        <div class="home-section-head">
-          <h2 id="home-coaching-title" data-i18n="nav.coaching">Coaching</h2>
-          <button class="link-btn" data-goto="coaching" data-i18n="home.open_coaching_link">Open coaching →</button>
-        </div>
-        <div class="home-coaching-grid">
-          <div class="panel">
-            <h3 data-i18n="home.kpis_title">Your KPIs</h3>
-            <div id="home-kpis" class="home-kpi-grid" aria-live="polite"></div>
-          </div>
-          <div class="panel" id="home-chat-panel">
-            <h3 data-i18n="coach.ask_title">Ask your coach</h3>
-            <div id="home-chat"></div>
-          </div>
-        </div>
-      </section>
+      <div class="today-grid">
+        <div class="today-col">
+          <section class="t-card t-status" aria-labelledby="today-status-title">
+            <header class="t-card-head">
+              <h2 id="today-status-title" data-i18n="today.status_title">Training status</h2>
+              <span class="t-chip hidden" id="today-acwr-chip">
+                <span class="t-chip-dot" id="today-acwr-dot" aria-hidden="true"></span>
+                <span id="today-acwr-text"></span>
+              </span>
+            </header>
 
-      <section class="home-section" aria-labelledby="home-schedule-title">
-        <div class="home-section-head">
-          <h2 id="home-schedule-title" data-i18n="nav.planner">Schedule</h2>
-          <button class="link-btn" data-goto="planner" data-i18n="home.open_schedule_link">Open schedule →</button>
-        </div>
-        <div class="panel" id="home-schedule" aria-live="polite"></div>
-      </section>
+            <div class="t-rings" id="today-rings" aria-live="polite">
+              <div class="t-ring-item">
+                <div class="t-ring" id="today-ring-ctl" role="img" aria-label="Chronic load: no data" data-i18n-attr="aria-label:today.ring.ctl_nodata">
+                  <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+                    <circle class="t-ring-track" cx="40" cy="40" r="33"/>
+                    <circle class="t-ring-arc t-ring-arc-ctl" id="today-arc-ctl" cx="40" cy="40" r="33"/>
+                  </svg>
+                  <span class="t-ring-value" id="today-value-ctl">—</span>
+                </div>
+                <span class="t-ring-label" data-i18n="today.ring.ctl">Chronic load</span>
+              </div>
+              <div class="t-ring-item">
+                <div class="t-ring" id="today-ring-atl" role="img" aria-label="Acute load: no data" data-i18n-attr="aria-label:today.ring.atl_nodata">
+                  <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+                    <circle class="t-ring-track" cx="40" cy="40" r="33"/>
+                    <circle class="t-ring-arc t-ring-arc-atl" id="today-arc-atl" cx="40" cy="40" r="33"/>
+                  </svg>
+                  <span class="t-ring-value" id="today-value-atl">—</span>
+                </div>
+                <span class="t-ring-label" data-i18n="today.ring.atl">Acute load</span>
+              </div>
+              <div class="t-ring-item">
+                <div class="t-ring" id="today-ring-tsb" role="img" aria-label="Form: no data" data-i18n-attr="aria-label:today.ring.tsb_nodata">
+                  <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+                    <circle class="t-ring-track" cx="40" cy="40" r="33"/>
+                    <circle class="t-ring-arc t-ring-arc-tsb" id="today-arc-tsb" cx="40" cy="40" r="33"/>
+                  </svg>
+                  <span class="t-ring-value is-small" id="today-value-tsb">—</span>
+                </div>
+                <span class="t-ring-label" data-i18n="today.ring.tsb">Form</span>
+              </div>
+            </div>
 
-      <section class="home-section" aria-labelledby="home-races-title">
-        <div class="home-section-head">
-          <h2 id="home-races-title" data-i18n="nav.activities">Race history</h2>
-          <button class="link-btn" data-goto="activities" data-i18n="home.open_races_link">Open race history →</button>
+            <div class="t-easy" id="today-easy" aria-live="polite">
+              <div class="t-easy-ring" id="today-ring-easy" role="img" aria-label="Easy share: no data" data-i18n-attr="aria-label:today.easy_aria_nodata">
+                <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                  <circle class="t-easy-track" cx="24" cy="24" r="19"/>
+                  <circle class="t-easy-arc" id="today-arc-easy" cx="24" cy="24" r="19"/>
+                </svg>
+              </div>
+              <div class="t-easy-text">
+                <span class="t-easy-value" id="today-easy-value">—</span>
+                <span class="t-easy-sub" id="today-easy-sub"></span>
+              </div>
+              <button type="button" class="t-link" data-goto="coaching" data-ctab="intensity" data-i18n="today.details">Details</button>
+            </div>
+          </section>
         </div>
-        <div class="home-split">
-          <div class="panel" id="home-races" aria-live="polite"></div>
-          <div class="panel" id="home-records" aria-live="polite"></div>
-        </div>
-      </section>
 
-      <section class="home-section" aria-labelledby="home-stats-title">
-        <div class="home-section-head">
-          <h2 id="home-stats-title" data-i18n="home.stats_title">Stats &amp; profile</h2>
-          <button class="link-btn" data-goto="profile" data-i18n="home.open_profile_link">Open profile →</button>
+        <div class="today-col">
+          <article class="t-card t-next" aria-label="Next session" data-i18n-attr="aria-label:today.next_title">
+            <header class="t-next-head">
+              <p class="t-eyebrow" data-i18n="today.next_title">Next session</p>
+              <p class="t-next-when" id="today-next-when"></p>
+            </header>
+            <div class="t-next-body" id="today-next-body" aria-live="polite">
+              <p class="empty-note" data-i18n="common.loading">Loading…</p>
+            </div>
+          </article>
+
+          <section class="t-runs" aria-labelledby="today-runs-title">
+            <div class="t-section-head">
+              <h2 id="today-runs-title" data-i18n="today.recent_runs">Recent runs</h2>
+              <button type="button" class="t-link" data-goto="activities" data-i18n="today.see_all">See all</button>
+            </div>
+            <div class="t-run-list" id="today-runs" aria-live="polite"></div>
+          </section>
         </div>
-        <div class="panel" id="home-stats" aria-live="polite"></div>
+      </div>
+
+      <section class="panel today-chat" id="home-chat-panel" aria-labelledby="home-chat-title">
+        <h2 id="home-chat-title" data-i18n="coach.ask_title">Ask your coach</h2>
+        <div id="home-chat"></div>
       </section>
     </div>
   </section>

@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Importer — Coach Running</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0b0e11',
+        'on-surface': '#eff1f5',
+        'surface-card': '#14181d',
+        'on-surface-card': '#eff1f5',
+        'surface-elevated': '#1c2128',
+        'on-surface-elevated': '#eff1f5',
+        'on-surface-muted': '#a9abaf',
+        'primary': '#fc4c02',
+        'on-primary': '#0b0e11',
+        'primary-soft': '#ff8b67',
+        'primary-container': '#3a0a00',
+        'on-primary-container': '#ffb59f',
+        'outline': '#2e3134',
+        'outline-strong': '#44474b',
+        'data-cool': '#71adff',
+        'data-cool-deep': '#2692ff',
+        'data-warm': '#ffb59f',
+        'success': '#22c55e',
+        'success-container': '#052e16',
+        'on-success-container': '#86efac',
+        'error': '#ef4444',
+        'error-container': '#450a0a',
+        'on-error-container': '#fca5a5',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'metric': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-xl': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'metric-md': ['18px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface flex flex-col max-w-md mx-auto pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-md flex items-center gap-gutter-md">
+      <a href="../today/Aujourdhui.html" aria-label="Retour à Aujourd&#39;hui" class="inline-flex items-center justify-center w-10 h-10 bg-surface-card text-on-surface border border-outline rounded-full shrink-0 transition-colors duration-state-change ease-state-change hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Importer</h1>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-page-margin flex flex-col gap-gutter-lg">
+
+      <!-- 1. Header Block -->
+      <section aria-label="Présentation de l&#39;import" class="flex flex-col gap-gutter-xs pt-gutter-xs">
+        <span class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">AJOUTER DES DONNÉES</span>
+        <h2 class="font-display text-display-lg-mobile text-on-surface text-balance" data-design-text-token="display-lg-mobile">Importe tes fichiers</h2>
+        <p class="font-body text-body-md text-on-surface-muted text-pretty" data-design-text-token="body-md">Chaque fichier va dans sa famille : un fichier ne peut pas atterrir là où rien ne le lit.</p>
+      </section>
+
+      <!-- 2. Primary Card: Course à pied -->
+      <!-- COMPONENT: card-action -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card text-on-surface-card border border-primary/40 rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Course à pied</h3>
+            <p class="font-body text-body-md text-on-surface-muted text-balance" data-design-text-token="body-md">OpenTracks KMZ · Strava GPX · Garmin TCX · ZIP</p>
+          </div>
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-container text-on-primary-container shrink-0" aria-hidden="true">
+            <span class="material-symbols-outlined text-title-md">directions_run</span>
+          </span>
+        </header>
+
+        <!-- Dashed Rounded Drop Target + Primary Action -->
+        <div class="border-2 border-dashed border-primary/40 bg-primary-container/20 rounded-md p-gutter-lg flex flex-col items-center justify-center gap-gutter-md text-center">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-card border border-outline text-primary" aria-hidden="true">
+            <span class="material-symbols-outlined text-headline-md">upload_file</span>
+          </span>
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center bg-primary text-on-primary font-label text-label-lg px-gutter-lg py-gutter-md rounded-md transition-colors duration-state-change ease-state-change hover:bg-primary-soft active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-lg">Choisir des fichiers</span>
+          </button>
+        </div>
+
+        <footer class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Stocké dans <span class="font-mono text-mono-sm text-on-surface-muted">data/running/</span></span>
+        </footer>
+      </article>
+
+      <!-- 3. Secondary Card: Nutrition, poids et pas -->
+      <!-- COMPONENT: card-action -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Nutrition, poids et pas</h3>
+          <p class="font-body text-body-md text-on-surface-muted text-pretty" data-design-text-token="body-md">CSV, JSON ou ZIP OpenNutriTracker / Waistline</p>
+        </div>
+        <button type="button" class="inline-flex items-center justify-center shrink-0 bg-surface-elevated text-on-surface border border-outline-strong font-label text-label-md px-gutter-md py-gutter-sm rounded-md transition-colors duration-state-change ease-state-change hover:border-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-md">Choisir un fichier</span>
+        </button>
+      </article>
+
+      <!-- 4. Secondary Card: Renforcement et mobilité -->
+      <!-- COMPONENT: card-action -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Renforcement et mobilité</h3>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">CSV ou JSON</p>
+        </div>
+        <button type="button" class="inline-flex items-center justify-center shrink-0 bg-surface-elevated text-on-surface border border-outline-strong font-label text-label-md px-gutter-md py-gutter-sm rounded-md transition-colors duration-state-change ease-state-change hover:border-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-md">Choisir un fichier</span>
+        </button>
+      </article>
+
+    </main>
+
+    <!-- Bottom Tab Bar (Plus active) -->
+    <nav aria-label="Navigation principale" class="fixed bottom-0 inset-x-0 bg-surface-card border-t border-outline z-40">
+      <div class="max-w-md mx-auto grid grid-cols-5 py-gutter-sm px-gutter-xs">
+        <a href="../today/Aujourdhui.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">today</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Aujourd&#39;hui</span>
+        </a>
+        <a href="../activity-detail/DetailActivite.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">directions_run</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Activités</span>
+        </a>
+        <a href="../coaching/Coaching.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">monitoring</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Coaching</span>
+        </a>
+        <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Plan</span>
+        </a>
+        <a href="../import/Importer.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs text-primary">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">more_horiz</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Plus</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+
+</body></html>

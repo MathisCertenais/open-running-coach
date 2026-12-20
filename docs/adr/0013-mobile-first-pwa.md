@@ -55,15 +55,18 @@ or Health Connect, no widgets, no push notifications, no background sync.
   Semantic success `#34d399`, warning `#fbbf24`, danger `#f87171` (darker in
   light). Radius 16 px cards, 12 px controls, 999 px pills; 4 pt spacing grid;
   touch targets at least 44 pt / 48 dp; tab bar 64 px plus safe-area inset.
-- **Typography**: system stack (`-apple-system`, Roboto), no webfont; display
-  34/40, title 22/28, section 17/24 (600), body 15/22, secondary 13/18, caption
-  12/16; `font-variant-numeric: tabular-nums` on every figure.
+- **Typography**: self-hosted Inter (variable latin-subset woff2, OFL, in
+  `app/static/vendor/inter/`, no runtime request) with the system stack as
+  fallback; display 32–34 px, title 22/28, section 17/24 (600), body 15/22,
+  secondary 13/18, caption 12/16; `font-variant-numeric: tabular-nums` on every
+  figure.
 - **Icons**: inline SVG strokes (Lucide-style, ISC), embedded; no icon font.
-- **Density**: Garmin-style training status on Today (CTL/ATL/TSB numbers with a
-  sparkline, ACWR chip, easy-share ring — a ring only where the value is a
-  bounded percentage, never a made-up 0–100 scale); Strava-style activity rows
-  with a map thumbnail, distance, pace and RPE; a map hero on the activity
-  detail; bottom sheets via native `<dialog>` for check-in and filters.
+- **Density** (from the Stitch references in `docs/design/stitch-mobile/`):
+  Garmin-style training status on Today — CTL and ATL as rings on an explicit
+  0–100 scale, Forme (TSB) as a ring on −30…+30, each with an aria-label naming
+  its scale, plus the ACWR chip and the easy-share ring; Strava-style activity
+  rows with a route thumbnail, distance, pace and RPE; a map hero on the
+  activity detail; bottom sheets via native `<dialog>` for check-in and filters.
 - Tokens live in `style.css` as a token layer (`:root` light,
   `[data-theme="dark"]` dark) with the old named variables mapped onto them so
   views not yet restyled keep working.

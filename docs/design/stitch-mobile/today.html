@@ -1,0 +1,311 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aujourd&#39;hui — Coach Running</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0b0e11',
+        'on-surface': '#eff1f5',
+        'surface-card': '#14181d',
+        'on-surface-card': '#eff1f5',
+        'surface-elevated': '#1c2128',
+        'on-surface-elevated': '#eff1f5',
+        'on-surface-muted': '#a9abaf',
+        'primary': '#fc4c02',
+        'on-primary': '#0b0e11',
+        'primary-soft': '#ff8b67',
+        'primary-container': '#3a0a00',
+        'on-primary-container': '#ffb59f',
+        'outline': '#2e3134',
+        'outline-strong': '#44474b',
+        'data-cool': '#71adff',
+        'data-cool-deep': '#2692ff',
+        'data-warm': '#ffb59f',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'metric': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-xl': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'metric-md': ['18px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface flex flex-col max-w-md mx-auto pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    
+    <!-- Header -->
+    <header class="px-page-margin pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider tabular-nums" data-design-text-token="label-sm">Dim. 20 déc.</span>
+        <h1 class="font-display text-display-lg-mobile text-on-surface" data-design-text-token="display-lg-mobile">Aujourd&#39;hui</h1>
+      </div>
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Ajouter une activité" class="inline-flex items-center justify-center w-10 h-10 bg-surface-card text-on-surface border border-outline rounded-full transition-colors duration-state-change ease-state-change hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-page-margin flex flex-col gap-gutter-lg">
+
+      <!-- État d'entraînement Card -->
+      <!-- COMPONENT: card-elevated -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="État d&#39;entraînement" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">État d&#39;entraînement</h2>
+          <!-- COMPONENT: chip-action -->
+          <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center gap-gutter-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-full px-gutter-md py-gutter-xs font-label text-label-md tabular-nums">
+            <span class="w-2 h-2 rounded-full bg-data-cool" aria-hidden="true"></span>
+            <span data-design-text-token="label-md">0.81 · Stable</span>
+          </span>
+        </header>
+
+        <!-- Three Circular Gauges -->
+        <div class="grid grid-cols-3 gap-gutter-md">
+          <!-- Gauge 1: Charge 64 -->
+          <div class="flex flex-col items-center gap-gutter-sm">
+            <div class="relative w-20 h-20 flex items-center justify-center">
+              <svg viewBox="0 0 80 80" class="w-20 h-20 -rotate-90" aria-hidden="true">
+                <circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="6" class="text-surface-elevated"></circle>
+                <circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="74.6" class="text-primary"></circle>
+              </svg>
+              <span class="absolute font-metric text-metric-lg text-on-surface tabular-nums" data-design-text-token="metric-lg">64</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Charge</span>
+          </div>
+
+          <!-- Gauge 2: Fatigue 71 -->
+          <div class="flex flex-col items-center gap-gutter-sm">
+            <div class="relative w-20 h-20 flex items-center justify-center">
+              <svg viewBox="0 0 80 80" class="w-20 h-20 -rotate-90" aria-hidden="true">
+                <circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="6" class="text-surface-elevated"></circle>
+                <circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="60.1" class="text-primary-soft"></circle>
+              </svg>
+              <span class="absolute font-metric text-metric-lg text-on-surface tabular-nums" data-design-text-token="metric-lg">71</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Fatigue</span>
+          </div>
+
+          <!-- Gauge 3: Forme -7.1 -->
+          <div class="flex flex-col items-center gap-gutter-sm">
+            <div class="relative w-20 h-20 flex items-center justify-center">
+              <svg viewBox="0 0 80 80" class="w-20 h-20 -rotate-90" aria-hidden="true">
+                <circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="6" class="text-surface-elevated"></circle>
+                <circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="132" class="text-data-cool"></circle>
+              </svg>
+              <span class="absolute font-metric text-metric-md text-on-surface tabular-nums" data-design-text-token="metric-md">−7.1</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Forme</span>
+          </div>
+        </div>
+
+        <!-- Ring: 76 % facile -->
+        <div class="border-t border-outline pt-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="relative w-12 h-12 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 48 48" class="w-12 h-12 -rotate-90" aria-hidden="true">
+                <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="5" class="text-primary"></circle>
+                <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="28.6" class="text-data-cool"></circle>
+              </svg>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">76 % facile</span>
+              <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Répartition 7 jours · Zone 1–2</span>
+            </div>
+          </div>
+          <a href="../coaching/Coaching.html" class="font-label text-label-md text-primary hover:text-primary-soft shrink-0" data-design-text-token="label-md">Détails</a>
+        </div>
+      </section>
+
+      <!-- Prochaine séance Card -->
+      <!-- COMPONENT: card-action -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-md">Prochaine séance</span>
+          <span class="font-label text-label-md text-primary tabular-nums" data-design-text-token="label-md">Demain · 07:30</span>
+        </header>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Seuil lactique · 3 × 8 min</h2>
+          <p class="font-body text-body-md text-on-surface-muted tabular-nums" data-design-text-token="body-md">52 min · ~9,5 km · Cible 4:25–4:35 /km</p>
+        </div>
+        <footer class="pt-gutter-xs">
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-label text-label-lg px-gutter-lg py-gutter-md rounded-md transition-colors duration-state-change ease-state-change hover:bg-primary-soft active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+            <span data-design-text-token="label-lg">Démarrer la séance</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Dernières courses List -->
+      <section aria-label="Dernières courses" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Dernières courses</h2>
+          <a href="../activity-detail/DetailActivite.html" class="font-label text-label-md text-on-surface-muted hover:text-on-surface" data-design-text-token="label-md">Tout voir</a>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <!-- Run 1 -->
+          <!-- COMPONENT: card-interactive -->
+          <a href="../activity-detail/DetailActivite.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-14 h-14 rounded-md bg-surface border border-outline flex items-center justify-center shrink-0 overflow-hidden">
+                <svg viewBox="0 0 56 56" class="w-14 h-14" aria-hidden="true">
+                  <path d="M12 42 C14 28, 22 14, 30 16 C38 18, 44 12, 42 26 C40 38, 28 46, 12 42 Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-primary"></path>
+                  <circle cx="12" cy="42" r="2.5" fill="currentColor" class="text-on-surface"></circle>
+                </svg>
+              </div>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <h3 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Boucle du Canal</h3>
+                <p class="font-body text-body-md text-on-surface-muted tabular-nums" data-design-text-token="body-md">Aujourd&#39;hui · 52:31</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-gutter-xs shrink-0">
+              <span class="font-metric text-metric-md text-on-surface tabular-nums" data-design-text-token="metric-md">10,2 km</span>
+              <span class="font-label text-label-md text-primary tabular-nums" data-design-text-token="label-md">5:08 /km</span>
+            </div>
+          </a>
+
+          <!-- Run 2 -->
+          <a href="../activity-detail/DetailActivite.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-14 h-14 rounded-md bg-surface border border-outline flex items-center justify-center shrink-0 overflow-hidden">
+                <svg viewBox="0 0 56 56" class="w-14 h-14" aria-hidden="true">
+                  <rect x="12" y="16" width="32" height="24" rx="12" fill="none" stroke="currentColor" stroke-width="2.5" class="text-primary"></rect>
+                  <circle cx="28" cy="16" r="2.5" fill="currentColor" class="text-on-surface"></circle>
+                </svg>
+              </div>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <h3 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Fractionné piste</h3>
+                <p class="font-body text-body-md text-on-surface-muted tabular-nums" data-design-text-token="body-md">Ven. 18 déc. · 38:04</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-gutter-xs shrink-0">
+              <span class="font-metric text-metric-md text-on-surface tabular-nums" data-design-text-token="metric-md">8,4 km</span>
+              <span class="font-label text-label-md text-on-surface-muted tabular-nums" data-design-text-token="label-md">4:32 /km</span>
+            </div>
+          </a>
+
+          <!-- Run 3 -->
+          <a href="../activity-detail/DetailActivite.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-14 h-14 rounded-md bg-surface border border-outline flex items-center justify-center shrink-0 overflow-hidden">
+                <svg viewBox="0 0 56 56" class="w-14 h-14" aria-hidden="true">
+                  <path d="M10 36 Q20 14, 28 28 T46 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="text-primary"></path>
+                  <circle cx="10" cy="36" r="2.5" fill="currentColor" class="text-on-surface"></circle>
+                </svg>
+              </div>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <h3 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Sortie longue Bois</h3>
+                <p class="font-body text-body-md text-on-surface-muted tabular-nums" data-design-text-token="body-md">Dim. 13 déc. · 1:39:48</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-gutter-xs shrink-0">
+              <span class="font-metric text-metric-md text-on-surface tabular-nums" data-design-text-token="metric-md">18,6 km</span>
+              <span class="font-label text-label-md text-on-surface-muted tabular-nums" data-design-text-token="label-md">5:22 /km</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav aria-label="Navigation principale" class="fixed bottom-0 inset-x-0 bg-surface-card border-t border-outline z-40">
+      <div class="max-w-md mx-auto grid grid-cols-5 py-gutter-sm px-gutter-xs">
+        <a href="../today/Aujourdhui.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs text-primary">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">today</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Aujourd&#39;hui</span>
+        </a>
+        <a href="../activity-detail/DetailActivite.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">directions_run</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Activités</span>
+        </a>
+        <a href="../coaching/Coaching.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">monitoring</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Coaching</span>
+        </a>
+        <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Plan</span>
+        </a>
+        <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">more_horiz</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Plus</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+
+</body></html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coaching — Coach Running</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0b0e11',
+        'on-surface': '#eff1f5',
+        'surface-card': '#14181d',
+        'on-surface-card': '#eff1f5',
+        'surface-elevated': '#1c2128',
+        'on-surface-elevated': '#eff1f5',
+        'on-surface-muted': '#a9abaf',
+        'primary': '#fc4c02',
+        'on-primary': '#0b0e11',
+        'primary-soft': '#ff8b67',
+        'primary-container': '#3a0a00',
+        'on-primary-container': '#ffb59f',
+        'outline': '#2e3134',
+        'outline-strong': '#44474b',
+        'data-cool': '#71adff',
+        'data-cool-deep': '#2692ff',
+        'data-warm': '#ffb59f',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'metric': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-xl': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'metric-md': ['18px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface flex flex-col max-w-md mx-auto pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="px-page-margin pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider tabular-nums" data-design-text-token="label-sm">Semaine 51 · Semi-Marathon</span>
+        <h1 class="font-display text-display-lg-mobile text-on-surface" data-design-text-token="display-lg-mobile">Coaching</h1>
+      </div>
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Paramètres de coaching" class="inline-flex items-center justify-center w-10 h-10 bg-surface-card text-on-surface border border-outline rounded-full hover:bg-surface-elevated">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-page-margin flex flex-col gap-gutter-lg">
+
+      <!-- Segmented Tabs: Intensité (80/20) & Condition -->
+      <!-- COMPONENT: tabs-horizontal -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+        <div role="tablist" aria-label="Vues de coaching" class="grid grid-cols-2 bg-surface-elevated p-gutter-xs rounded-md border border-outline gap-gutter-xs">
+          <button role="tab" id="tab-intensite" aria-selected="true" aria-controls="panel-intensite" tabindex="0" onclick="selectCoachingTab(&#39;intensite&#39;)" class="py-gutter-sm px-gutter-md rounded-sm bg-primary text-on-primary font-label text-label-md text-center transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Intensité (80/20)</span>
+          </button>
+          <button role="tab" id="tab-condition" aria-selected="false" aria-controls="panel-condition" tabindex="-1" onclick="selectCoachingTab(&#39;condition&#39;)" class="py-gutter-sm px-gutter-md rounded-sm text-on-surface-muted font-label text-label-md text-center transition-colors duration-state-change ease-state-change hover:text-on-surface">
+            <span data-design-text-token="label-md">Condition</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 80/20 Distribution Card -->
+      <!-- COMPONENT: card-elevated -->
+      <section id="card-intensite" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="Répartition d&#39;intensité 80/20" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Répartition 80/20</h2>
+            <p class="font-body text-body-md text-on-surface-muted tabular-nums" data-design-text-token="body-md">4 dernières semaines · 142 km</p>
+          </div>
+          <!-- COMPONENT: chip-action -->
+          <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center bg-surface-elevated text-on-surface-elevated border border-outline rounded-full px-gutter-md py-gutter-xs font-label text-label-sm tabular-nums">
+            <span data-design-text-token="label-sm">Cible 80/20</span>
+          </span>
+        </header>
+
+        <!-- Combined Stacked Bar -->
+        <div class="w-full h-3.5 rounded-full bg-surface-elevated overflow-hidden flex gap-0.5" aria-hidden="true">
+          <div class="h-full bg-data-cool rounded-l-full" style="width: 76.3%;"></div>
+          <div class="h-full bg-primary-soft" style="width: 11.6%;"></div>
+          <div class="h-full bg-primary rounded-r-full" style="width: 12.1%;"></div>
+        </div>
+
+        <!-- Horizontal Distribution Bars (76.3 % / 11.6 % / 12.1 %) -->
+        <div class="flex flex-col gap-gutter-md">
+          <!-- Easy 76.3 % -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-data-cool shrink-0" aria-hidden="true"></span>
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Facile · Zone 1–2</span>
+              </div>
+              <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">76.3 %</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-elevated overflow-hidden">
+              <div class="h-full bg-data-cool rounded-full" style="width: 76.3%;"></div>
+            </div>
+          </div>
+
+          <!-- Moderate 11.6 % -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-primary-soft shrink-0" aria-hidden="true"></span>
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Modéré · Zone 3</span>
+              </div>
+              <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">11.6 %</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-elevated overflow-hidden">
+              <div class="h-full bg-primary-soft rounded-full" style="width: 11.6%;"></div>
+            </div>
+          </div>
+
+          <!-- Hard 12.1 % -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Intense · Zone 4–5</span>
+              </div>
+              <span class="font-label text-label-lg text-primary tabular-nums" data-design-text-token="label-lg">12.1 %</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-elevated overflow-hidden">
+              <div class="h-full bg-primary rounded-full" style="width: 12.1%;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fitness vs Fatigue Line Chart Card -->
+      <!-- COMPONENT: card-elevated -->
+      <section id="card-condition" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="Condition et fatigue sur 6 semaines" class="bg-surface-card text-on-surface-card border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Condition vs Fatigue</h2>
+          <div class="flex items-center gap-gutter-md tabular-nums">
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-surface">
+              <span class="w-2 h-2 rounded-full bg-data-cool" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Condition 64</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-surface">
+              <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Fatigue 71</span>
+            </span>
+          </div>
+        </header>
+
+        <!-- Dual-Line SVG Chart -->
+        <div class="w-full pt-gutter-xs">
+          <svg viewBox="0 0 320 144" class="w-full h-40 overflow-visible" role="img" aria-label="Courbe Condition et Fatigue sur 6 semaines">
+            <!-- Grid Lines -->
+            <g stroke="currentColor" stroke-width="1" class="text-outline">
+              <line x1="0" y1="20" x2="320" y2="20"></line>
+              <line x1="0" y1="62" x2="320" y2="62"></line>
+              <line x1="0" y1="104" x2="320" y2="104"></line>
+            </g>
+
+            <!-- Condition Area Fill -->
+            <path d="M 10 88 L 70 80 L 130 72 L 190 64 L 250 56 L 310 48 L 310 116 L 10 116 Z" fill="currentColor" class="text-data-cool opacity-10"></path>
+
+            <!-- Condition Line (Blue) -->
+            <polyline points="10,88 70,80 130,72 190,64 250,56 310,48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-data-cool"></polyline>
+
+            <!-- Fatigue Line (Bright Orange) -->
+            <polyline points="10,94 70,74 130,82 190,52 250,62 310,34" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-primary"></polyline>
+
+            <!-- Current Week Endpoints -->
+            <circle cx="310" cy="48" r="4.5" fill="currentColor" class="text-data-cool"></circle>
+            <circle cx="310" cy="34" r="4.5" fill="currentColor" class="text-primary"></circle>
+
+            <!-- Week X-Axis Labels -->
+            <g fill="currentColor" class="text-on-surface-muted tabular-nums" style="font-size: 11px;">
+              <text x="10" y="134" text-anchor="start">S46</text>
+              <text x="70" y="134" text-anchor="middle">S47</text>
+              <text x="130" y="134" text-anchor="middle">S48</text>
+              <text x="190" y="134" text-anchor="middle">S49</text>
+              <text x="250" y="134" text-anchor="middle">S50</text>
+              <text x="310" y="134" text-anchor="end" class="text-on-surface font-semibold">S51</text>
+            </g>
+          </svg>
+        </div>
+
+        <footer class="border-t border-outline pt-gutter-md flex items-center justify-between gap-gutter-sm">
+          <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Forme actuelle</span>
+          <span class="font-label text-label-lg text-data-cool tabular-nums" data-design-text-token="label-lg">−7.1 · Productive</span>
+        </footer>
+      </section>
+
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav aria-label="Navigation principale" class="fixed bottom-0 inset-x-0 bg-surface-card border-t border-outline z-40">
+      <div class="max-w-md mx-auto grid grid-cols-5 py-gutter-sm px-gutter-xs">
+        <a href="../today/Aujourdhui.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">today</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Aujourd&#39;hui</span>
+        </a>
+        <a href="../activity-detail/DetailActivite.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">directions_run</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Activités</span>
+        </a>
+        <a href="../coaching/Coaching.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs text-primary">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">monitoring</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Coaching</span>
+        </a>
+        <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Plan</span>
+        </a>
+        <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">more_horiz</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Plus</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function selectCoachingTab(key) {
+      const tabIntensite = document.getElementById('tab-intensite');
+      const tabCondition = document.getElementById('tab-condition');
+      const cardIntensite = document.getElementById('card-intensite');
+      const cardCondition = document.getElementById('card-condition');
+      const activeCls = 'py-gutter-sm px-gutter-md rounded-sm bg-primary text-on-primary font-label text-label-md text-center transition-colors duration-state-change ease-state-change';
+      const inactiveCls = 'py-gutter-sm px-gutter-md rounded-sm text-on-surface-muted font-label text-label-md text-center transition-colors duration-state-change ease-state-change hover:text-on-surface';
+
+      if (key === 'intensite') {
+        tabIntensite.setAttribute('aria-selected', 'true');
+        tabIntensite.className = activeCls;
+        tabCondition.setAttribute('aria-selected', 'false');
+        tabCondition.className = inactiveCls;
+        cardIntensite.classList.remove('order-2');
+        cardCondition.classList.remove('order-1');
+      } else {
+        tabCondition.setAttribute('aria-selected', 'true');
+        tabCondition.className = activeCls;
+        tabIntensite.setAttribute('aria-selected', 'false');
+        tabIntensite.className = inactiveCls;
+        cardCondition.classList.add('order-1');
+        cardIntensite.classList.add('order-2');
+      }
+    }
+  </script>
+
+
+</body></html>

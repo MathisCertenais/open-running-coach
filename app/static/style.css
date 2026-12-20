@@ -1,62 +1,129 @@
-:root {
-  --orange: #c2410c;
-  --orange-dark: #9a3412;
-  --orange-accent: #fc4c02;
-  --bg: #f4f5f7;
-  --card: #ffffff;
-  --text: #1f2937;
-  --text-muted: #4b5563;
-  --text-subtle: #6b7280;
-  --border: #e5e7eb;
-  --border-strong: #cbd5e1;
-  --surface-2: #f3f4f6;
-  --surface-3: #fafafa;
-  --surface-sunken: #e8eaed;
-  --accent-blue: #1d4ed8;
-  --indigo: #4f46e5;
-  --indigo-bg: #eef2ff;
-  --success: #047857;
-  --success-bg: #ecfdf5;
-  --warning: #b45309;
-  --warning-bg: #fef3c7;
-  --danger: #b91c1c;
-  --pink-text: #be185d;
-  --pink-bg: #fce7f3;
-  --warm-bg: #fff3ec;
-  --text-on-accent: #ffffff;
-  --sidebar-w: 340px;
+/* Self-hosted Inter (latin subset, variable weight) — no runtime request to
+   Google Fonts. Licence: SIL OFL 1.1, see vendor/inter/OFL.txt. */
+@font-face {
+  font-family: "Inter";
+  src: url("/static/vendor/inter/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ===== Token layer (ADR-0013) =====
+   Dark is the default; [data-theme="light"] is the derived alternative.
+   Contrast (dark): text 15:1 on surface, muted 7.6:1, subtle 4.8:1,
+   accent as text 5.2:1 on surface, dark text on accent 5.6:1. */
+:root,
+:root[data-theme="dark"] {
+  --color-bg: #0b0e11;
+  --color-surface: #14181d;
+  --color-surface-2: #1c2128;
+  --color-surface-3: #232b34;
+  --color-border: #2e3134;
+  --color-border-strong: #3a4652;
+  --color-text: #eff1f5;
+  --color-text-muted: #a9abaf;
+  --color-text-subtle: #7b8794;
+  --color-accent: #fc4c02;
+  --color-accent-strong: #ff6a2b;
+  --color-on-accent: #0b0e11;
+  --color-series-salmon: #ff8b67;
+  --color-series-peach: #ffb59f;
+  --color-series-blue: #71adff;
+  --color-success: #34d399;
+  --color-success-bg: #10231b;
+  --color-warning: #fbbf24;
+  --color-warning-bg: #2a2213;
+  --color-danger: #f87171;
+  --color-danger-bg: #2a1717;
+  --color-indigo: #a5b4fc;
+  --color-indigo-bg: #1e2436;
+  --color-pink: #f472b6;
+  --color-pink-bg: #2a1724;
+  --color-warm-bg: #2a1c14;
+  --color-sunken: #080a0d;
+  --color-focus: #71adff;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3f4f6;
+  --color-surface-3: #fafafa;
+  --color-border: #e5e7eb;
+  --color-border-strong: #cbd5e1;
+  --color-text: #1f2937;
+  --color-text-muted: #4b5563;
+  --color-text-subtle: #6b7280;
+  --color-accent: #c2410c;
+  --color-accent-strong: #9a3412;
+  --color-on-accent: #ffffff;
+  --color-series-salmon: #ea580c;
+  --color-series-peach: #f97316;
+  --color-series-blue: #1d4ed8;
+  --color-success: #047857;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #b45309;
+  --color-warning-bg: #fef3c7;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fee2e2;
+  --color-indigo: #4f46e5;
+  --color-indigo-bg: #eef2ff;
+  --color-pink: #be185d;
+  --color-pink-bg: #fce7f3;
+  --color-warm-bg: #fff3ec;
+  --color-sunken: #e8eaed;
+  --color-focus: #1d4ed8;
   color-scheme: light;
 }
 
-/* Dark theme: same semantic tokens, re-pointed.
-   Contrast targets: body text and muted text >= 7:1 on --card, accents >= 4.5:1. */
-:root[data-theme="dark"] {
-  --orange: #f97316;
-  --orange-dark: #ea580c;
-  --orange-accent: #fc4c02;
-  --bg: #0f1216;
-  --card: #171b21;
-  --text: #e5e7eb;
-  --text-muted: #b3b9c5;
-  --text-subtle: #98a1b0;
-  --border: #2c333d;
-  --border-strong: #3d4756;
-  --surface-2: #1e232b;
-  --surface-3: #1a1f26;
-  --surface-sunken: #10141a;
-  --accent-blue: #60a5fa;
-  --indigo: #a5b4fc;
-  --indigo-bg: #1e2436;
-  --success: #34d399;
-  --success-bg: #10231b;
-  --warning: #fbbf24;
-  --warning-bg: #2a2213;
-  --danger: #f87171;
-  --pink-text: #f472b6;
-  --pink-bg: #2a1724;
-  --warm-bg: #2a1c14;
-  --text-on-accent: #0f1216;
-  color-scheme: dark;
+:root {
+  /* Shape, spacing and shell metrics */
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --touch-min: 44px;
+  --appbar-h: 56px;
+  --tabbar-h: 64px;
+  --top-h: 60px;
+  --bottom-h: 0px;
+  --sidebar-w: 340px;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Legacy names used by the views not yet restyled: pure aliases of the
+     token layer above, so there is only one palette. */
+  --bg: var(--color-bg);
+  --card: var(--color-surface);
+  --text: var(--color-text);
+  --text-muted: var(--color-text-muted);
+  --text-subtle: var(--color-text-subtle);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --surface-2: var(--color-surface-2);
+  --surface-3: var(--color-surface-3);
+  --surface-sunken: var(--color-sunken);
+  --orange: var(--color-accent);
+  --orange-dark: var(--color-accent-strong);
+  --orange-accent: var(--color-accent);
+  --accent-blue: var(--color-focus);
+  --text-on-accent: var(--color-on-accent);
+  --warm-bg: var(--color-warm-bg);
+  --indigo: var(--color-indigo);
+  --indigo-bg: var(--color-indigo-bg);
+  --success: var(--color-success);
+  --success-bg: var(--color-success-bg);
+  --warning: var(--color-warning);
+  --warning-bg: var(--color-warning-bg);
+  --danger: var(--color-danger);
+  --pink-text: var(--color-pink);
+  --pink-bg: var(--color-pink-bg);
 }
 
 * { box-sizing: border-box; }
@@ -64,7 +131,7 @@
 html, body {
   margin: 0;
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
   color: var(--text);
   background: var(--bg);
 }
@@ -98,7 +165,7 @@ html, body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent-blue);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -168,7 +235,12 @@ html, body {
 .lang-select:hover { color: var(--orange); border-color: var(--orange); }
 
 /* ----- Views ----- */
-.view { height: calc(100vh - 60px); overflow: auto; }
+/* Height leaves room for the top chrome and, on phones, the fixed tab bar. */
+.view {
+  height: calc(100vh - var(--top-h) - var(--bottom-h));
+  height: calc(100dvh - var(--top-h) - var(--bottom-h));
+  overflow: auto;
+}
 .view-head { padding: 20px 24px 8px; }
 .view-head h2 { margin: 0; font-size: 20px; }
 .view-sub { color: var(--text-muted); margin: 6px 0 0; font-size: 14px; }
@@ -728,10 +800,223 @@ body.onboarding-open { overflow: hidden; }
 .home-stat-value { font-size: 24px; font-weight: 700; }
 .home-stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); }
 
+/* ----- Mobile shell: app bar, More view, bottom tabs (ADR-0013) ----- */
+/* Hidden from 1024 px up, where the desktop header and sidebar stay. */
+.m-appbar,
+.m-tabbar { display: none; }
+
+/* The header controls move between the desktop header and the More view. */
+.header-controls { display: contents; }
+.m-control-label { display: none; }
+
+.m-more {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 4px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.m-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.m-list li + li { border-top: 1px solid var(--color-border); }
+.m-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+}
+.m-row:hover { background: var(--color-surface-2); }
+.m-row:focus-visible { outline-offset: -3px; }
+.m-row-icon { width: 22px; height: 22px; flex: none; color: var(--color-text-muted); }
+.m-row-label { flex: 1; font-weight: 500; }
+.m-row-chevron { width: 18px; height: 18px; flex: none; color: var(--color-text-subtle); }
+
+.m-settings {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 16px;
+}
+.m-settings h3 { margin: 0 0 12px; font-size: 17px; line-height: 24px; font-weight: 600; }
+.m-settings-controls > .header-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.m-settings-controls .control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.m-settings-controls .m-control-label {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+.m-settings-controls .btn-icon,
+.m-settings-controls .lang-select { width: 100%; height: 48px; }
+.m-settings-controls .btn-icon { font-size: 18px; }
+
+@media (max-width: 1023.98px) {
+  :root {
+    --top-h: calc(var(--appbar-h) + env(safe-area-inset-top, 0px));
+    --bottom-h: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  }
+  .topbar { display: none; }
+
+  .m-appbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--top-h);
+    padding: env(safe-area-inset-top, 0px) calc(16px + env(safe-area-inset-right, 0px)) 0 calc(16px + env(safe-area-inset-left, 0px));
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .m-appbar-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .m-appbar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+  .m-appbar-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+  /* The app bar already names the view, so the in-view title is redundant here. */
+  #view-more .view-head { display: none; }
+  .m-more { padding-top: 16px; }
+  .data-toast { left: 12px; right: 12px; bottom: calc(var(--bottom-h) + 12px); }
+
+  .m-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--bottom-h);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+  }
+  .m-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .m-tab svg { width: 24px; height: 24px; flex: none; }
+  .m-tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .m-tab:hover { color: var(--color-text); }
+  /* Active state is not colour-only: a top indicator bar and a heavier label
+     join the accent colour, and aria-current marks it for assistive tech. */
+  .m-tab.active { color: var(--color-accent); font-weight: 700; }
+  .m-tab.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--color-accent);
+  }
+  .m-tab:focus-visible { outline-offset: -3px; }
+}
+
+/* 320 px phones: shrink the tab labels so five tabs still fit untruncated. */
+@media (max-width: 359.98px) {
+  .m-tab { font-size: 11px; padding: 0; }
+  .m-tab-label { letter-spacing: -0.01em; }
+  .m-tab svg { width: 22px; height: 22px; }
+}
+
+/* Between 768 and 1023 px: bottom tabs with the content centred at 720 px. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .home,
+  .view-head,
+  .coaching-body { max-width: 720px; margin-left: auto; margin-right: auto; }
+  .m-tabbar { padding-left: calc((100% - 720px) / 2); padding-right: calc((100% - 720px) / 2); }
+}
+
+/* Coarse pointers get 48 px touch targets where the layout allows it. */
+@media (pointer: coarse) {
+  .m-tab { min-height: 48px; }
+  .btn, .btn-icon, .lang-select, .tab-btn, .fb-chip, .coach-chip { min-height: 48px; }
+  .btn-icon { min-width: 48px; }
+}
+
+/* Figures align in columns and never jitter while loading. */
+.summary-value,
+.stat-value,
+.metric-value,
+.kpi-value,
+.home-stat-value,
+.derived-item b,
+.record-time,
+.acwr-value,
+.month-value,
+table.data td.num,
+table.data th.num { font-variant-numeric: tabular-nums; }
+
 @media (max-width: 860px) {
-  .topbar { height: auto; min-height: 60px; flex-wrap: wrap; }
-  .nav { display: flex; flex-wrap: wrap; }
-  .summary { display: none; }
   .layout { flex-direction: column; height: auto; }
   .sidebar { width: 100%; min-width: 0; max-height: 40vh; border-right: none; border-bottom: 1px solid var(--border); }
   .content { min-height: 60vh; }

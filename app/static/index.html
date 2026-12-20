@@ -2,26 +2,26 @@
 <html lang="en" data-mode="local">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Coach Running</title>
   <script>
-    // Apply the saved (or system) theme before first paint to avoid a flash.
-    // ?theme=dark|light forces a theme, which makes the choice linkable and
-    // lets automated checks render a specific theme without scripting.
+    // Apply the saved (or forced) theme before first paint to avoid a flash.
+    // Dark is the default (ADR-0013): only an explicit ?theme= or a stored
+    // choice switches to light. ?theme=dark|light keeps the choice linkable
+    // and lets automated checks render a theme without scripting.
     (function () {
-      var theme = "light";
+      var theme = "dark";
       try {
         var params = new URLSearchParams(location.search);
         var forced = params.get("theme");
         var stored = localStorage.getItem("theme");
-        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
         if (forced === "dark" || forced === "light") {
           theme = forced;
-        } else {
-          theme = stored || (prefersDark ? "dark" : "light");
+        } else if (stored === "dark" || stored === "light") {
+          theme = stored;
         }
       } catch (e) {
-        theme = "light";
+        theme = "dark";
       }
       document.documentElement.dataset.theme = theme;
     })();
@@ -84,12 +84,35 @@
       <div class="summary-item"><span class="summary-value" id="sum-time">–</span><span class="summary-label" data-i18n="summary.time">time</span></div>
       <div class="summary-item"><span class="summary-value" id="sum-elevation">–</span><span class="summary-label" data-i18n="summary.elevation">elevation</span></div>
     </div>
-    <select class="lang-select" id="lang-select" aria-label="Language" title="Language" data-i18n-attr="aria-label:lang.label;title:lang.label">
-      <option value="en">EN</option>
-      <option value="fr">FR</option>
-    </select>
-    <button class="btn-icon" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme" title="Switch theme" data-i18n-attr="aria-label:a11y.theme_toggle;title:a11y.theme_title">🌙</button>
-    <button class="btn-icon" id="reload-btn" title="Re-read the data/ folder" aria-label="Reload data" data-i18n-attr="title:a11y.reload_title;aria-label:a11y.reload_label">↻</button>
+    <div class="header-controls" id="header-controls">
+      <div class="control-group">
+        <span class="m-control-label" data-i18n="lang.label">Language</span>
+        <select class="lang-select" id="lang-select" aria-label="Language" title="Language" data-i18n-attr="aria-label:lang.label;title:lang.label">
+          <option value="en">EN</option>
+          <option value="fr">FR</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <span class="m-control-label" data-i18n="more.theme">Theme</span>
+        <button class="btn-icon" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme" title="Switch theme" data-i18n-attr="aria-label:a11y.theme_toggle;title:a11y.theme_title">🌙</button>
+      </div>
+      <div class="control-group">
+        <span class="m-control-label" data-i18n="more.data">Data</span>
+        <button class="btn-icon" id="reload-btn" title="Re-read the data/ folder" aria-label="Reload data" data-i18n-attr="title:a11y.reload_title;aria-label:a11y.reload_label">↻</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile shell (below 1024 px, ADR-0013): compact app bar above the
+       current view; the desktop header above is hidden at that width. -->
+  <header class="m-appbar" role="banner">
+    <button type="button" class="m-appbar-btn hidden" id="m-back" aria-label="Back" data-i18n-attr="aria-label:a11y.back">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <h1 class="m-appbar-title" id="m-appbar-title" data-i18n="tab.today">Today</h1>
+    <button type="button" class="m-appbar-btn" id="m-add" data-view="import" aria-label="Import a file" title="Import a file" data-i18n-attr="aria-label:a11y.add_activity;title:a11y.add_activity">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+    </button>
   </header>
 
   <main id="main">
@@ -515,6 +538,71 @@
     </div>
   </section>
 
+  <!-- ================= More (mobile hub: secondary views + settings) ================= -->
+  <section id="view-more" class="view hidden" aria-labelledby="more-title">
+    <div class="view-head"><h2 id="more-title" data-i18n="nav.more">More</h2></div>
+    <div class="m-more">
+      <ul class="m-list" role="list">
+        <li>
+          <button type="button" class="m-row" data-goto="import">
+            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+            <span class="m-row-label" data-i18n="nav.import">Import</span>
+            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="m-row" data-goto="fuel">
+            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+            <span class="m-row-label" data-i18n="nav.fuel">Fuel</span>
+            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="m-row" data-goto="stats">
+            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            <span class="m-row-label" data-i18n="nav.stats">Stats</span>
+            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="m-row" data-goto="records">
+            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <span class="m-row-label" data-i18n="nav.records">Records</span>
+            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="m-row" data-goto="heatmap">
+            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>
+            <span class="m-row-label" data-i18n="nav.heatmap">Heatmap</span>
+            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="m-row" data-goto="goals">
+            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span class="m-row-label" data-i18n="nav.goals">Goals</span>
+            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="m-row" data-goto="profile">
+            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="m-row-label" data-i18n="nav.profile">Profile</span>
+            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </li>
+      </ul>
+
+      <section class="m-settings" aria-labelledby="m-settings-title">
+        <h3 id="m-settings-title" data-i18n="more.settings">Settings</h3>
+        <!-- app.js moves #header-controls here below 1024 px so the language,
+             theme and reload controls keep their listeners on both layouts. -->
+        <div id="m-settings-controls" class="m-settings-controls"></div>
+      </section>
+    </div>
+  </section>
+
   <!-- ================= Import ================= -->
   <section id="view-import" class="view hidden" aria-labelledby="import-title">
     <div class="view-head">
@@ -589,6 +677,30 @@
     </div>
   </section>
   </main>
+
+  <!-- Mobile bottom tab bar (below 1024 px, ADR-0013). -->
+  <nav class="m-tabbar" aria-label="Main navigation" data-i18n-attr="aria-label:nav.aria">
+    <button type="button" class="m-tab active" data-view="home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span class="m-tab-label" data-i18n="tab.today">Today</span>
+    </button>
+    <button type="button" class="m-tab" data-view="activities">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+      <span class="m-tab-label" data-i18n="tab.activities">Activities</span>
+    </button>
+    <button type="button" class="m-tab" data-view="coaching">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <span class="m-tab-label" data-i18n="tab.coaching">Coaching</span>
+    </button>
+    <button type="button" class="m-tab" data-view="planner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+      <span class="m-tab-label" data-i18n="tab.plan">Plan</span>
+    </button>
+    <button type="button" class="m-tab" data-view="more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+      <span class="m-tab-label" data-i18n="tab.more">More</span>
+    </button>
+  </nav>
 
   <div id="data-toast" class="data-toast hidden" role="status" aria-live="polite"></div>
 

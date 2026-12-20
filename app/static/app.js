@@ -249,7 +249,57 @@ function speedColor(speed, maxSpeed) {
 
 /* --------------------------- Navigation --------------------------- */
 
-function switchView(name) {
+// Hash routes exist for the five tabs (#/home, #/activities, #/coach, #/plan,
+// #/more), the secondary views opened from More (#/more/<view>), and the
+// reserved activity detail (#/activity/<id>, which opens Activities until
+// selection is wired). switchView pushes one history entry per change so the
+// phone back gesture returns to the previous view.
+const HASH_BY_VIEW = {
+  home: "#/home",
+  activities: "#/activities",
+  coaching: "#/coach",
+  planner: "#/plan",
+  more: "#/more",
+  import: "#/more/import",
+  fuel: "#/more/fuel",
+  stats: "#/more/stats",
+  records: "#/more/records",
+  heatmap: "#/more/heatmap",
+  goals: "#/more/goals",
+  profile: "#/more/profile",
+};
+const VIEW_BY_HASH = {
+  "#/home": "home",
+  "#/activities": "activities",
+  "#/coach": "coaching",
+  "#/plan": "planner",
+  "#/more": "more",
+  "#/more/import": "import",
+  "#/more/fuel": "fuel",
+  "#/more/stats": "stats",
+  "#/more/records": "records",
+  "#/more/heatmap": "heatmap",
+  "#/more/goals": "goals",
+  "#/more/profile": "profile",
+};
+const PRIMARY_TABS = ["home", "activities", "coaching", "planner"];
+const APPBAR_TITLE_KEYS = {
+  home: "tab.today",
+  activities: "tab.activities",
+  coaching: "tab.coaching",
+  planner: "tab.plan",
+  more: "tab.more",
+  import: "nav.import",
+  fuel: "nav.fuel",
+  stats: "nav.stats",
+  records: "nav.records",
+  heatmap: "nav.heatmap",
+  goals: "nav.goals",
+  profile: "nav.profile",
+};
+const DESKTOP_MQ = window.matchMedia("(min-width: 1024px)");
+
+function switchView(name, opts = {}) {
   state.currentView = name;
   document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
   document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -260,6 +310,8 @@ function switchView(name) {
   });
   const view = document.getElementById("view-" + name);
   if (view) view.classList.remove("hidden");
+  updateMobileShell(name);
+  syncHash(name, opts);
 
   if (name === "home") showHome();
   if (name === "heatmap") showHeatmap();
@@ -271,6 +323,56 @@ function switchView(name) {
   if (name === "planner") showPlanner();
   if (name === "fuel") showFuel();
   if (name === "activities" && state.map) setTimeout(() => state.map.invalidateSize(), 50);
+}
+
+// Keep the mobile app bar and bottom tabs in sync with the visible view.
+// Every secondary view highlights "More", which is where it is reached from.
+function updateMobileShell(name) {
+  document.querySelectorAll(".m-tab").forEach((b) => {
+    const active = b.dataset.view === name || (b.dataset.view === "more" && !PRIMARY_TABS.includes(name));
+    b.classList.toggle("active", active);
+    if (active) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  const title = $("#m-appbar-title");
+  if (title) title.textContent = t(APPBAR_TITLE_KEYS[name] || "nav.more");
+  const add = $("#m-add");
+  if (add) add.classList.toggle("hidden", name !== "home");
+  document.querySelectorAll("details.nav-more[open]").forEach((details) => {
+    details.open = false;
+  });
+  if (!DESKTOP_MQ.matches) {
+    const view = document.getElementById("view-" + name);
+    if (view) view.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+}
+
+// Push one history entry per tab change so the phone back gesture returns to
+// the previous tab; the first route replaces instead of pushing.
+function syncHash(name, opts) {
+  if (opts.fromRoute) return;
+  const hash = HASH_BY_VIEW[name];
+  if (!hash || location.hash === hash) return;
+  if (opts.replace) history.replaceState(null, "", hash);
+  else history.pushState(null, "", hash);
+}
+
+function routeFromHash() {
+  const raw = location.hash || "";
+  if (raw.startsWith("#/activity/")) return "activities";
+  return VIEW_BY_HASH[raw] || null;
+}
+
+function routeFromLocation() {
+  const view = routeFromHash();
+  if (view) {
+    if (view !== state.currentView) switchView(view, { fromRoute: true });
+    else syncHash(view, { replace: true });
+  } else if (!location.hash && state.currentView !== "home") {
+    // Back to the bare URL (the entry before the first tab): Today.
+    switchView("home", { fromRoute: true });
+  }
 }
 
 /* ------------------------ Summary + list -------------------------- */
@@ -2270,7 +2372,7 @@ async function boot() {
     await loadShoes();
     await loadActivities();
     if (!applyDeepLink()) {
-      switchView("home");
+      switchView(routeFromHash() || "home", { replace: true });
     }
   } catch (err) {
     console.error(err);
@@ -2280,8 +2382,9 @@ async function boot() {
 
 function applyDeepLink() {
   const urlView = new URLSearchParams(window.location.search).get("view");
-  if (urlView && ["home", "activities", "heatmap", "records", "stats", "goals", "coaching", "profile", "planner", "fuel", "import"].includes(urlView)) {
-    switchView(urlView);
+  const views = ["home", "activities", "heatmap", "records", "stats", "goals", "coaching", "profile", "planner", "fuel", "import", "more"];
+  if (urlView && views.includes(urlView)) {
+    switchView(urlView, { replace: true });
     return true;
   }
   return false;
@@ -3785,6 +3888,30 @@ document.querySelectorAll(".nav-btn").forEach((b) => {
   });
 });
 
+// Mobile bottom tabs. The app bar's "+" opens Import from Today; the back
+// button (#m-back) stays hidden until the activity detail route is wired.
+document.querySelectorAll(".m-tab").forEach((b) => {
+  b.addEventListener("click", () => switchView(b.dataset.view));
+});
+const mAdd = $("#m-add");
+if (mAdd) mAdd.addEventListener("click", () => switchView("import"));
+
+window.addEventListener("hashchange", routeFromLocation);
+window.addEventListener("popstate", routeFromLocation);
+
+// The language, theme and reload controls live in the desktop header from
+// 1024 px and move into the More view's settings block below that width.
+// Moving the same nodes keeps every listener attached.
+function placeHeaderControls() {
+  const controls = $("#header-controls");
+  if (!controls) return;
+  const host = DESKTOP_MQ.matches ? $(".topbar") : $("#m-settings-controls");
+  if (host && controls.parentElement !== host) host.appendChild(controls);
+}
+placeHeaderControls();
+if (DESKTOP_MQ.addEventListener) DESKTOP_MQ.addEventListener("change", placeHeaderControls);
+else if (DESKTOP_MQ.addListener) DESKTOP_MQ.addListener(placeHeaderControls);
+
 // The "More" menu closes when focus or a click moves outside it, so it never
 // stays over the page after the athlete starts looking at something else.
 document.addEventListener("click", (event) => {
@@ -3865,21 +3992,8 @@ function initTheme() {
     }
     applyThemeLabel();
   });
-  // Follow the operating system only while the athlete has not chosen a theme.
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  if (media.addEventListener) {
-    media.addEventListener("change", (event) => {
-      let stored = null;
-      try {
-        stored = localStorage.getItem("theme");
-      } catch (e) {
-        stored = null;
-      }
-      if (stored) return;
-      document.documentElement.dataset.theme = event.matches ? "dark" : "light";
-      applyThemeLabel();
-    });
-  }
+  // The theme is dark by default (ADR-0013) and only the explicit toggle
+  // changes it; the operating-system preference is not followed.
 }
 
 /* --- Language toggle ---------------------------------------------------- */

@@ -17,6 +17,8 @@ const I18N_DICT = {
     "a11y.theme_title": "Switch theme",
     "a11y.reload_title": "Re-read the data/ folder",
     "a11y.reload_label": "Reload data",
+    "a11y.back": "Back",
+    "a11y.add_activity": "Import a file",
     "lang.label": "Language",
 
     "common.name": "Name",
@@ -64,6 +66,16 @@ const I18N_DICT = {
     "nav.records": "Records",
     "nav.heatmap": "Heatmap",
     "nav.goals": "Goals",
+
+    "tab.today": "Today",
+    "tab.activities": "Activities",
+    "tab.coaching": "Coaching",
+    "tab.plan": "Plan",
+    "tab.more": "More",
+
+    "more.settings": "Settings",
+    "more.theme": "Theme",
+    "more.data": "Data",
 
     "summary.runs": "runs",
     "summary.distance": "distance",
@@ -725,6 +737,8 @@ const I18N_DICT = {
     "a11y.theme_title": "Changer de thème",
     "a11y.reload_title": "Relire le dossier data/",
     "a11y.reload_label": "Recharger les données",
+    "a11y.back": "Retour",
+    "a11y.add_activity": "Importer un fichier",
     "lang.label": "Langue",
 
     "common.name": "Nom",
@@ -772,6 +786,16 @@ const I18N_DICT = {
     "nav.records": "Records",
     "nav.heatmap": "Carte de chaleur",
     "nav.goals": "Objectifs",
+
+    "tab.today": "Aujourd'hui",
+    "tab.activities": "Activités",
+    "tab.coaching": "Coaching",
+    "tab.plan": "Plan",
+    "tab.more": "Plus",
+
+    "more.settings": "Réglages",
+    "more.theme": "Thème",
+    "more.data": "Données",
 
     "summary.runs": "courses",
     "summary.distance": "distance",

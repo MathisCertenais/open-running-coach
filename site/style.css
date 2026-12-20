@@ -533,6 +533,21 @@ p {
   color: var(--accent);
 }
 
+/* The AI coach sits second, right after injury risk (ACWR): give it weight. */
+.metric-ai {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.metric-ai p {
+  color: var(--text);
+}
+
+.metric-ai cite {
+  color: var(--accent-strong);
+}
+
 @media (max-width: 760px) {
   .metrics {
     grid-template-columns: 1fr;

@@ -26,10 +26,12 @@ and renders them in a vanilla HTML/CSS/JS interface served by FastAPI on
 | `app/connectors/` | File-based imports (OpenNutriTracker, wger-style JSON) |
 | `app/coach_llm.py` | Opt-in multi-model LLM client |
 | `app/static/` | Frontend: `index.html`, `style.css`, `app.js`, vendored Leaflet |
+| `site/` | French marketing page (static HTML/CSS, deployed with Cloudflare Pages) |
 
 ## Hard rules
 
-- **English only** — code, comments, docstrings, UI text, commit messages.
+- **English only** — code, comments, docstrings, UI text, commit messages. The
+  one exception is `site/`, the French marketing page.
 - **Runtime dependencies**: `fastapi` and `uvicorn`. Nothing else. Prefer the
   standard library. Dev-only tooling lives in `requirements-dev.txt`.
 - **Tunable constants belong in `app/config.py`**, never inline in logic.

@@ -748,6 +748,46 @@ def api_add_shoe(payload: ShoePayload) -> dict:
     return {"id": shoe_id}
 
 
+class DefaultShoePayload(BaseModel):
+    shoe_id: Optional[int] = None
+    auto_assign: bool = False
+
+
+# /api/shoes/default is declared BEFORE /api/shoes/{shoe_id}: route matching is
+# declaration-ordered, so a PUT to "default" would otherwise be parsed as an int
+# shoe id and rejected with 422.
+@app.get("/api/shoes/default")
+def api_default_shoe() -> dict:
+    store = get_store()
+    profile = store.get_profile()
+    raw = profile.get("default_shoe_id") or ""
+    return {
+        "shoe_id": int(raw) if raw.isdigit() else None,
+        "auto_assign": profile.get("auto_assign_shoe") == "1",
+    }
+
+
+@app.put("/api/shoes/default")
+def api_set_default_shoe(payload: DefaultShoePayload) -> dict:
+    """Choose the shoe assigned to new runs, and whether to assign it at all."""
+    store = get_store()
+    if payload.shoe_id is not None:
+        if not any(s["id"] == payload.shoe_id for s in store.list_shoes()):
+            raise HTTPException(status_code=404, detail="Shoe not found")
+    store.set_profile(
+        {
+            "default_shoe_id": str(payload.shoe_id) if payload.shoe_id else "",
+            "auto_assign_shoe": "1" if payload.auto_assign else "0",
+        }
+    )
+    assigned = _apply_auto_shoe(_ensure_fresh())
+    return {
+        "shoe_id": payload.shoe_id,
+        "auto_assign": payload.auto_assign,
+        "assigned": assigned,
+    }
+
+
 @app.put("/api/shoes/{shoe_id}")
 def api_update_shoe(shoe_id: int, payload: ShoeUpdatePayload) -> dict:
     store = get_store()
@@ -780,43 +820,6 @@ def api_set_activity_shoe(activity_id: str, payload: ActivityShoePayload) -> dic
         raise HTTPException(status_code=404, detail="Activity not found")
     store.set_activity_shoe(activity_id, payload.shoe_id)
     return {"activity_id": activity_id, "shoe": _activity_shoe_info(activity_id)}
-
-
-class DefaultShoePayload(BaseModel):
-    shoe_id: Optional[int] = None
-    auto_assign: bool = False
-
-
-@app.get("/api/shoes/default")
-def api_default_shoe() -> dict:
-    store = get_store()
-    profile = store.get_profile()
-    raw = profile.get("default_shoe_id") or ""
-    return {
-        "shoe_id": int(raw) if raw.isdigit() else None,
-        "auto_assign": profile.get("auto_assign_shoe") == "1",
-    }
-
-
-@app.put("/api/shoes/default")
-def api_set_default_shoe(payload: DefaultShoePayload) -> dict:
-    """Choose the shoe assigned to new runs, and whether to assign it at all."""
-    store = get_store()
-    if payload.shoe_id is not None:
-        if not any(s["id"] == payload.shoe_id for s in store.list_shoes()):
-            raise HTTPException(status_code=404, detail="Shoe not found")
-    store.set_profile(
-        {
-            "default_shoe_id": str(payload.shoe_id) if payload.shoe_id else "",
-            "auto_assign_shoe": "1" if payload.auto_assign else "0",
-        }
-    )
-    assigned = _apply_auto_shoe(_ensure_fresh())
-    return {
-        "shoe_id": payload.shoe_id,
-        "auto_assign": payload.auto_assign,
-        "assigned": assigned,
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -1096,13 +1099,43 @@ def _validate_nutrition(payload: NutritionPayload) -> None:
         )
 
 
+def _steps_7d_average(logs: list[dict], today: Optional[str] = None) -> Optional[int]:
+    """Mean daily steps over the last seven calendar days.
+
+    Only days with a recorded count are averaged (a day without a log is not a
+    zero-step day), and older logs are ignored even when they hold large values.
+    """
+    end = (
+        datetime.strptime(today, "%Y-%m-%d").date() if today else datetime.now().date()
+    )
+    start = end - timedelta(days=6)
+    values: list[int] = []
+    for log in logs:
+        raw_date = log.get("date")
+        steps = log.get("steps")
+        if not raw_date or steps is None:
+            continue
+        try:
+            day = datetime.strptime(raw_date, "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        if start <= day <= end:
+            values.append(int(steps))
+    if not values:
+        return None
+    return int(sum(values) / len(values) + 0.5)
+
+
 @app.get("/api/nutrition")
 def api_nutrition(
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
 ) -> dict:
     store = get_store()
-    return {"logs": store.list_nutrition(date_from, date_to)}
+    return {
+        "logs": store.list_nutrition(date_from, date_to),
+        "steps_7d_avg": _steps_7d_average(store.list_nutrition()),
+    }
 
 
 @app.put("/api/nutrition/{date}")

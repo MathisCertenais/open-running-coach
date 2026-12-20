@@ -2079,11 +2079,8 @@ async function loadHomeKpis() {
     const cur = fit.current || {};
     const a = acwr.current || {};
     const g = (inten.rolling || {}).groups || {};
-    const logs = nut.logs || [];
-    const steps = logs.filter((n) => n.steps != null);
-    const stepsAvg = steps.length
-      ? Math.round(steps.reduce((sum, n) => sum + n.steps, 0) / steps.length)
-      : null;
+    // 7 calendar days ending today, computed server-side by /api/nutrition.
+    const stepsAvg = nut.steps_7d_avg ?? null;
     const week = currentWeekIso();
     const supportCount = (sessions.sessions || [])
       .filter((s) => week.includes(s.date) && s.status !== "skipped").length;

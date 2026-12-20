@@ -1,0 +1,49 @@
+# Hosted deployment: the app has no published port, the tunnel is the only ingress.
+#
+#   TUNNEL_TOKEN=... docker compose up -d
+#
+# TUNNEL_TOKEN comes from the Cloudflare Zero Trust dashboard (Networks > Tunnels)
+# and is read from the shell or from a .env file next to this one. It is a secret:
+# it is never committed and never baked into the image.
+
+name: coach
+
+services:
+  app:
+    build: .
+    image: coach-running:server
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    volumes:
+      - coach-data:/data
+    environment:
+      COACH_MODE: server
+      COACH_DATA_ROOT: /data
+      IDENTITY_HEADER: Cf-Access-Authenticated-User-Email
+    networks:
+      - internal
+    # No ports. Deliberately absent: nothing reaches this container except the
+    # tunnel, on the private network below.
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in the shell or in .env}
+      # TCP/443 rather than QUIC/UDP, which is friendlier to a Wi-Fi link.
+      TUNNEL_TRANSPORT_PROTOCOL: http2
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - internal
+
+volumes:
+  coach-data:
+
+networks:
+  internal:
+    driver: bridge

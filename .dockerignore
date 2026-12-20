@@ -1,0 +1,23 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+
+# Local data and secrets never enter the image.
+data
+coach.db
+coach.db-journal
+models.local.json
+.env
+.env.*
+
+# Not needed at runtime.
+tests
+bench
+examples
+docs
+*.md
+!requirements.txt

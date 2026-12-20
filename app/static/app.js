@@ -17,6 +17,7 @@ const state = {
   currentDetail: null,
   coachingTab: "fitness",
   profile: null,
+  accountEmail: "",
   shoes: [],
   weights: [],
   coachConfigured: false,
@@ -38,6 +39,23 @@ const ACTIVITY_LABELS = {
 
 const PERIOD_LABELS = { weekly: "This week", monthly: "This month", yearly: "This year" };
 const METRIC_LABELS = { distance: "Distance", time: "Time", elevation: "Elevation" };
+
+// Deployment mode, stamped on the document by the server (ADR-0010). Server
+// mode has no per-user secrets, so the LLM coach and the wger connector are
+// not offered at all.
+const SERVER_MODE = document.documentElement.dataset.mode === "server";
+
+function applyMode() {
+  if (!SERVER_MODE) return;
+  document.querySelectorAll('#coaching-tabs [data-ctab="coach"]').forEach((tab) => {
+    tab.remove();
+  });
+  const homeChat = $("#home-chat-panel");
+  if (homeChat) homeChat.classList.add("hidden");
+  const wgerPanel = $("#wger-panel");
+  if (wgerPanel) wgerPanel.classList.add("hidden");
+  if (state.coachingTab === "coach") state.coachingTab = "fitness";
+}
 
 /* ----------------------------- Helpers ---------------------------- */
 
@@ -716,6 +734,7 @@ async function loadCoaching() {
 function renderCoachingTab() {
   // Keep the tab buttons in sync when the tab is set programmatically
   // (e.g. from a home-page KPI card).
+  if (SERVER_MODE && state.coachingTab === "coach") state.coachingTab = "fitness";
   document.querySelectorAll("#coaching-tabs .tab-btn").forEach((b) => {
     const active = b.dataset.ctab === state.coachingTab;
     b.classList.toggle("active", active);
@@ -1423,6 +1442,7 @@ const COACH_SUGGESTIONS = [
 function renderChatPanel(hostId, prefix) {
   const host = document.getElementById(hostId);
   if (!host) return;
+  if (SERVER_MODE) return;
   host.innerHTML = `
     <div class="coach-status" id="${prefix}-status">Checking…</div>
     <div class="coach-model-row">
@@ -2195,6 +2215,7 @@ async function loadProfile() {
   renderInjuries(injuriesData);
   renderProfileDerived();
   populateShoeSelect(state.currentDetail && state.currentDetail.shoe ? state.currentDetail.shoe.id : null);
+  await loadAccount();
 }
 
 function renderProfileDerived() {
@@ -2226,6 +2247,71 @@ async function submitProfile(e) {
   });
   if (!res.ok) return;
   await loadProfile();
+}
+
+/* ------------------------ Your data (hosted) --------------------- */
+
+// Only a hosted deployment has an account: local mode never renders this panel
+// because the mode attribute stamped on the document says "local" (ADR-0010).
+async function loadAccount() {
+  if (!SERVER_MODE) return;
+  const panel = $("#account-panel");
+  if (!panel) return;
+  panel.classList.remove("hidden");
+  const status = $("#account-status");
+  status.textContent = "";
+  try {
+    const res = await fetch("/api/account");
+    if (!res.ok) throw new Error(String(res.status));
+    const account = await res.json();
+    state.accountEmail = account.email || "";
+  } catch (err) {
+    state.accountEmail = "";
+    status.textContent = "Could not read the account details.";
+  }
+  $("#account-email").textContent = state.accountEmail || "an unknown address";
+  $("#account-confirm").value = "";
+  syncAccountDelete();
+}
+
+// The delete button stays disabled until the typed address matches, so a
+// keyboard user cannot trigger deletion with a stray Enter.
+function syncAccountDelete() {
+  const email = (state.accountEmail || "").trim().toLowerCase();
+  const typed = ($("#account-confirm").value || "").trim().toLowerCase();
+  $("#account-delete").disabled = !email || typed !== email;
+}
+
+async function deleteAccount(e) {
+  e.preventDefault();
+  const typed = $("#account-confirm").value.trim();
+  const email = state.accountEmail || "";
+  if (!email || typed.toLowerCase() !== email.trim().toLowerCase()) return;
+  if (!window.confirm(`Delete all data for ${email}? This cannot be undone.`)) return;
+  const status = $("#account-status");
+  status.textContent = "Deleting…";
+  try {
+    const res = await fetch("/api/account/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirm: typed }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      status.textContent = typeof data.detail === "string"
+        ? data.detail
+        : "Could not delete your data.";
+      return;
+    }
+    state.accountEmail = "";
+    $("#account-email").textContent = "deleted";
+    $("#account-confirm").value = "";
+    syncAccountDelete();
+    status.textContent = "Your data has been deleted.";
+    await reloadData();
+  } catch (err) {
+    status.textContent = "Network error while deleting your data.";
+  }
 }
 
 /* ---------------------------- Weight ------------------------------ */
@@ -3253,7 +3339,7 @@ async function reloadData() {
 /* --------------------------- Import (drop) ------------------------ */
 
 const UPLOAD = {
-  running: { exts: [".kmz", ".gpx", ".tcx"] },
+  running: { exts: [".kmz", ".gpx", ".tcx", ".zip"] },
   nutrition: { exts: [".csv", ".json", ".zip"] },
   workout: { exts: [".csv", ".json"] },
 };
@@ -3636,6 +3722,7 @@ function initTheme() {
 }
 
 initTheme();
+applyMode();
 initImport();
 initWgerImport();
 initDataWatcher();
@@ -3649,6 +3736,8 @@ $("#notes-toggle").addEventListener("click", toggleNotes);
 $("#shoe-select").addEventListener("change", assignShoe);
 $("#onboarding-form").addEventListener("submit", submitOnboarding);
 $("#profile-form").addEventListener("submit", submitProfile);
+$("#account-confirm").addEventListener("input", syncAccountDelete);
+$("#account-delete-form").addEventListener("submit", deleteAccount);
 $("#weight-form").addEventListener("submit", addWeight);
 $("#shoe-form").addEventListener("submit", addShoe);
 $("#shoe-default").addEventListener("change", saveDefaultShoe);

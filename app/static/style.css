@@ -253,6 +253,8 @@ textarea:focus { outline: none; border-color: var(--orange); }
 .btn.small { padding: 5px 10px; font-size: 12px; }
 .btn.ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
 .btn.ghost:hover { color: var(--danger); border-color: var(--danger); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.ghost:disabled:hover { color: var(--text-muted); border-color: var(--border); }
 
 /* ----- Analysis panel (tabs) ----- */
 .analysis-panel {

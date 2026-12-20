@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="local">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -490,6 +490,24 @@
           <a class="btn ghost" href="/report" target="_blank" rel="noopener">Print / Save as PDF</a>
         </div>
       </div>
+
+      <div class="panel hidden" id="account-panel">
+        <h3>Your data</h3>
+        <p class="panel-sub">
+          Signed in as <strong id="account-email">…</strong>. This deployment
+          keeps one workspace per verified address, and nobody else can read it.
+        </p>
+        <div class="export-actions">
+          <a class="btn" id="account-export" href="/api/account/export" download>Download all my data</a>
+        </div>
+        <form id="account-delete-form" class="goal-form">
+          <label>Type your email address to confirm deletion
+            <input type="email" id="account-confirm" autocomplete="off" spellcheck="false" placeholder="you@example.com" />
+          </label>
+          <button type="submit" class="btn ghost" id="account-delete" disabled>Delete my data</button>
+        </form>
+        <p class="panel-sub" id="account-status" role="status" aria-live="polite"></p>
+      </div>
     </div>
   </section>
 
@@ -510,12 +528,12 @@
         <h3>Running activities</h3>
         <p class="panel-sub">
           OpenTracks <strong>KMZ</strong>, Strava <strong>GPX</strong>,
-          Garmin <strong>TCX</strong>.
+          Garmin <strong>TCX</strong>, or a <strong>ZIP</strong> of them.
         </p>
         <div class="drop-target" tabindex="0" role="button" aria-describedby="drop-running-hint">
           <span class="drop-icon" aria-hidden="true">⬇</span>
           <span class="drop-text">Drag activity files here, or press Enter to choose</span>
-          <input type="file" class="sr-only" id="file-running" multiple accept=".kmz,.gpx,.tcx" tabindex="-1" />
+          <input type="file" class="sr-only" id="file-running" multiple accept=".kmz,.gpx,.tcx,.zip" tabindex="-1" />
         </div>
         <p class="drop-hint" id="drop-running-hint">Stored in <code>data/running/</code>.</p>
         <div class="drop-status" id="status-running" role="status" aria-live="polite"></div>
@@ -550,7 +568,7 @@
         <div class="drop-status" id="status-workout" role="status" aria-live="polite"></div>
       </div>
 
-      <div class="panel">
+      <div class="panel" id="wger-panel">
         <h3>wger over its REST API</h3>
         <p class="panel-sub">
           Pull weight, nutrition and strength sessions from a

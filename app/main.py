@@ -7,15 +7,22 @@ import logging
 import tempfile
 import threading
 import time
+import zipfile
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.background import BackgroundTask
 
 from . import activity as activity_mod
 from . import analysis, coach_llm, coaching, injuries, pacing
@@ -24,12 +31,7 @@ from . import exercises as exercises_mod
 from . import report as report_mod
 from . import uploads as uploads_mod
 from .config import (
-    DATA_DIR,
-    DATA_NUTRITION_DIR,
-    DATA_RUNNING_DIR,
     DATA_WATCH_SECONDS,
-    DATA_WORKOUT_DIR,
-    DB_PATH,
     FEEDBACK_COMPLETION,
     FEEDBACK_CONDITIONS,
     FEEDBACK_PAIN_LOCATIONS,
@@ -38,6 +40,7 @@ from .config import (
     FEEDBACK_PAIN_TRENDS,
     FEEDBACK_SESSION_TYPES,
     FEEDBACK_SURFACES,
+    IDENTITY_HEADER,
     NUTRITION_ENERGY_MAX,
     NUTRITION_ENERGY_MIN,
     NUTRITION_HYDRATION_MAX_L,
@@ -49,59 +52,180 @@ from .config import (
     SUPPLEMENT_FREQUENCIES,
     UPLOAD_MAX_BYTES,
     WGER_TOKEN_ENV,
+    is_server_mode,
 )
 from .connectors import wger_api
 from .parsers import SUPPORTED_EXTENSIONS, Activity, parse_file
-from .store import Store
+from .tenancy import (
+    Workspace,
+    current_identity,
+    current_workspace,
+    delete_workspace,
+    get_store,
+    local_workspace,
+    reset_current_identity,
+    reset_current_workspace,
+    set_current_identity,
+    set_current_workspace,
+    workspace_for,
+    workspace_id,
+)
 
 logger = logging.getLogger("coach")
+
+# Routes that need per-user secrets or outbound calls are not offered in server
+# mode (ADR-0010, "Disabled in server mode"). Matching the path here keeps the
+# gating in one place instead of decorating every handler. The API docs belong
+# to the same list: the schema describes routes a hosted visitor cannot use,
+# and is not even built in that mode.
+_SERVER_DISABLED_PATHS = frozenset(
+    {
+        "/api/coaching/chat",
+        "/api/coaching/chat/status",
+        "/api/coaching/review",
+        "/docs",
+        "/redoc",
+        "/openapi.json",
+    }
+)
+_SERVER_DISABLED_PREFIXES = ("/api/coaching/models", "/api/wger/")
+
+# Account routes describe a hosted identity: they do not exist for the
+# single-user local app.
+_LOCAL_DISABLED_PREFIXES = ("/api/account",)
+
+# Which workspace folder an upload category writes to.
+_UPLOAD_DIRECTORY_FIELDS = {
+    "running": "running_dir",
+    "nutrition": "nutrition_dir",
+    "workout": "workout_dir",
+}
 
 
 def _watch_data_folder() -> None:
     """Rescan in the background when files appear in data/.
 
     Makes an auto-exporting recorder (OpenTracks can export after every
-    recording) land in the app without anyone pressing reload.
+    recording) land in the app without anyone pressing reload. Runs in local
+    mode only: server mode scans a workspace on first access and after an
+    upload instead of re-reading every user's folder every tick (ADR-0010).
     """
-    while True:
-        time.sleep(DATA_WATCH_SECONDS)
-        try:
-            with _lock:
-                if _signature != _data_signature():
-                    _rescan()
-                    logger.info("data folder changed: rescan complete")
-        except Exception:  # pragma: no cover - a watcher must never die
-            logger.exception("data watcher failed; retrying next tick")
+    token = set_current_workspace(local_workspace())
+    workspace = current_workspace()
+    try:
+        while True:
+            time.sleep(DATA_WATCH_SECONDS)
+            try:
+                with _lock:
+                    if _signatures.get(workspace.id) != _data_signature(workspace):
+                        _rescan()
+                        logger.info("data folder changed: rescan complete")
+            except Exception:  # pragma: no cover - a watcher must never die
+                logger.exception("data watcher failed; retrying next tick")
+    finally:
+        reset_current_workspace(token)
+
+
+def _ensure_local_folders() -> None:
+    """Create the local data folders on a first run (local mode only)."""
+    workspace = local_workspace()
+    for directory in (
+        workspace.running_dir,
+        workspace.workout_dir,
+        workspace.nutrition_dir,
+    ):
+        directory.mkdir(parents=True, exist_ok=True)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    if DATA_WATCH_SECONDS > 0:
-        thread = threading.Thread(
-            target=_watch_data_folder, name="data-watcher", daemon=True
-        )
-        thread.start()
+    if not is_server_mode():
+        _ensure_local_folders()
+        if DATA_WATCH_SECONDS > 0:
+            thread = threading.Thread(
+                target=_watch_data_folder, name="data-watcher", daemon=True
+            )
+            thread.start()
     yield
 
 
-app = FastAPI(title="Coach Running", version="0.3.0", lifespan=lifespan)
+app = FastAPI(
+    title="Coach Running",
+    version="0.3.0",
+    lifespan=lifespan,
+    # A hosted instance publishes no schema and no interactive docs (ADR-0010).
+    docs_url=None if is_server_mode() else "/docs",
+    redoc_url=None if is_server_mode() else "/redoc",
+    openapi_url=None if is_server_mode() else "/openapi.json",
+)
 
-store = Store(DB_PATH)
 
-# Make sure the data folders exist for non-technical users.
-for _data_dir in (DATA_RUNNING_DIR, DATA_WORKOUT_DIR, DATA_NUTRITION_DIR):
-    _data_dir.mkdir(parents=True, exist_ok=True)
+@app.middleware("http")
+async def resolve_workspace(request: Request, call_next):
+    """Bind each request to a workspace, or refuse it (ADR-0010).
 
-# In-memory cache of parsed activities, guarded by a lock.
+    Local mode binds the legacy workspace so existing paths keep working
+    unchanged. Server mode requires the tunnel's identity header; the workspace
+    is created on demand and lives only for the duration of the request.
+    Identity is checked before route gating: an unauthenticated visitor must not
+    learn which route families a deployment omits by comparing 401 and 404.
+    """
+    if request.url.path == "/healthz":
+        # A probe must answer before any identity or database exists.
+        return await call_next(request)
+
+    if not is_server_mode():
+        if _is_local_disabled(request.url.path):
+            return _not_found()
+        token = set_current_workspace(local_workspace())
+        try:
+            return await call_next(request)
+        finally:
+            reset_current_workspace(token)
+
+    identity = request.headers.get(IDENTITY_HEADER, "").strip()
+    if not identity:
+        return PlainTextResponse("Authentication required", status_code=401)
+
+    identity_token = set_current_identity(identity)
+    try:
+        if _is_server_disabled(request.url.path):
+            return _not_found()
+        token = set_current_workspace(workspace_for(identity))
+        try:
+            return await call_next(request)
+        finally:
+            reset_current_workspace(token)
+    finally:
+        reset_current_identity(identity_token)
+
+
+def _not_found() -> JSONResponse:
+    """The body FastAPI returns for a route that does not exist."""
+    return JSONResponse(status_code=404, content={"detail": "Not found"})
+
+
+def _is_server_disabled(path: str) -> bool:
+    """True for a route this deployment mode does not offer."""
+    return path in _SERVER_DISABLED_PATHS or path.startswith(_SERVER_DISABLED_PREFIXES)
+
+
+def _is_local_disabled(path: str) -> bool:
+    """True for a route that only the hosted deployment offers."""
+    return path.startswith(_LOCAL_DISABLED_PREFIXES)
+
+
+# In-memory cache of parsed activities, keyed by workspace id, guarded by a
+# lock. Server mode keeps one entry per identity; local mode keeps one.
 _lock = threading.Lock()
-_activities: dict[str, Activity] = {}
-_signature: Optional[tuple] = None
+_activities: dict[str, dict[str, Activity]] = {}
+_signatures: dict[str, Optional[tuple]] = {}
 
 
-def _iter_running_files() -> list[Path]:
-    """Running files from data/running/ (and the data/ root for compatibility)."""
+def _iter_running_files(workspace: Workspace) -> list[Path]:
+    """Running files from the workspace's running folder (and its data root)."""
     files = []
-    for directory in (DATA_RUNNING_DIR, DATA_DIR):
+    for directory in (workspace.running_dir, workspace.root / "data"):
         if not directory.exists():
             continue
         for ext in SUPPORTED_EXTENSIONS:
@@ -112,12 +236,12 @@ def _iter_running_files() -> list[Path]:
     )
 
 
-def _data_signature() -> tuple:
-    """Signature of all data folders to detect file changes."""
+def _data_signature(workspace: Workspace) -> tuple:
+    """Signature of a workspace's data folders, to detect file changes."""
     items = []
-    for path in _iter_running_files():
+    for path in _iter_running_files(workspace):
         items.append((str(path), path.stat().st_mtime_ns))
-    for directory in (DATA_NUTRITION_DIR, DATA_WORKOUT_DIR):
+    for directory in (workspace.nutrition_dir, workspace.workout_dir):
         if not directory.exists():
             continue
         for path in sorted(directory.iterdir()):
@@ -163,12 +287,13 @@ def _quality(act: Activity) -> int:
 
 
 def _rescan() -> None:
-    """(Re)parse running files and import external nutrition/workout exports."""
-    global _activities, _signature
+    """(Re)parse the current workspace's files and import external exports."""
+    workspace = current_workspace()
+    store = get_store()
     parsed: dict[str, Activity] = {}
 
     acts: list[Activity] = []
-    for path in _iter_running_files():
+    for path in _iter_running_files(workspace):
         act = parse_file(path)
         if act is not None and act.points:
             acts.append(act)
@@ -183,15 +308,15 @@ def _rescan() -> None:
 
     for act in best.values():
         parsed[act.id] = act
-    _activities = parsed
+    _activities[workspace.id] = parsed
 
     # Import external domains (only new/changed files are processed).
-    connectors_mod.import_nutrition_dir(store, DATA_NUTRITION_DIR)
-    connectors_mod.import_workout_dir(store, DATA_WORKOUT_DIR)
+    connectors_mod.import_nutrition_dir(store, workspace.nutrition_dir)
+    connectors_mod.import_workout_dir(store, workspace.workout_dir)
 
     _apply_auto_shoe(parsed)
 
-    _signature = _data_signature()
+    _signatures[workspace.id] = _data_signature(workspace)
 
 
 def _apply_auto_shoe(activities: dict[str, Activity]) -> int:
@@ -200,6 +325,7 @@ def _apply_auto_shoe(activities: dict[str, Activity]) -> int:
     Only runs when the athlete enabled it, so the app never quietly attributes
     mileage to a pair they did not choose. Returns how many were assigned.
     """
+    store = get_store()
     profile = store.get_profile()
     if profile.get("auto_assign_shoe") != "1":
         return 0
@@ -221,11 +347,12 @@ def _apply_auto_shoe(activities: dict[str, Activity]) -> int:
 
 
 def _ensure_fresh() -> dict[str, Activity]:
-    """Rescan if files changed, then return the cache."""
+    """Rescan the current workspace if its files changed, then return the cache."""
+    workspace = current_workspace()
     with _lock:
-        if _signature != _data_signature():
+        if _signatures.get(workspace.id) != _data_signature(workspace):
             _rescan()
-        return _activities
+        return _activities.get(workspace.id, {})
 
 
 def _sorted_activities() -> list[Activity]:
@@ -243,6 +370,7 @@ def _sorted_activities() -> list[Activity]:
 
 
 def _effective_note(act: Activity) -> str:
+    store = get_store()
     db_note = store.get_note(act.id)
     if db_note:
         return db_note
@@ -250,6 +378,7 @@ def _effective_note(act: Activity) -> str:
 
 
 def _summaries() -> list[dict]:
+    store = get_store()
     notes = store.all_notes()
     result = []
     for act in _sorted_activities():
@@ -290,6 +419,7 @@ def _activity_analysis(act: Activity) -> dict:
 
 
 def _shoe_by_id(shoe_id: int) -> Optional[dict]:
+    store = get_store()
     for shoe in store.list_shoes():
         if shoe["id"] == shoe_id:
             return shoe
@@ -297,6 +427,7 @@ def _shoe_by_id(shoe_id: int) -> Optional[dict]:
 
 
 def _activity_shoe_info(activity_id: str) -> Optional[dict]:
+    store = get_store()
     shoe_id = store.get_activity_shoe(activity_id)
     if shoe_id is None:
         return None
@@ -308,6 +439,7 @@ def _activity_shoe_info(activity_id: str) -> Optional[dict]:
 
 def _shoes_with_mileage() -> list[dict]:
     """List shoes with total distance and activity count from assignments."""
+    store = get_store()
     mapping = store.activity_shoe_map()
     dist: dict[int, float] = {}
     count: dict[int, int] = {}
@@ -345,6 +477,7 @@ def api_activities() -> dict:
 
 @app.get("/api/activities/{activity_id}")
 def api_activity_detail(activity_id: str) -> dict:
+    store = get_store()
     acts = _ensure_fresh()
     act = acts.get(activity_id)
     if act is None:
@@ -365,6 +498,7 @@ class NotePayload(BaseModel):
 
 @app.put("/api/activities/{activity_id}/note")
 def api_update_note(activity_id: str, payload: NotePayload) -> dict:
+    store = get_store()
     acts = _ensure_fresh()
     act = acts.get(activity_id)
     if act is None:
@@ -486,6 +620,7 @@ def _goal_progress(goal: dict, activities: list[Activity]) -> dict:
 
 @app.get("/api/goals")
 def api_goals() -> dict:
+    store = get_store()
     activities = _sorted_activities()
     goals = []
     for g in store.list_goals():
@@ -501,6 +636,7 @@ class GoalPayload(BaseModel):
 
 @app.post("/api/goals")
 def api_create_goal(payload: GoalPayload) -> dict:
+    store = get_store()
     if payload.period not in ("weekly", "monthly", "yearly"):
         raise HTTPException(status_code=400, detail="Invalid period")
     if payload.metric not in ("distance", "time", "elevation"):
@@ -516,12 +652,14 @@ def api_create_goal(payload: GoalPayload) -> dict:
 
 @app.put("/api/goals/{goal_id}")
 def api_update_goal(goal_id: int, payload: GoalPayload) -> dict:
+    store = get_store()
     store.update_goal(goal_id, payload.period, payload.metric, payload.target)
     return {"id": goal_id}
 
 
 @app.delete("/api/goals/{goal_id}")
 def api_delete_goal(goal_id: int) -> dict:
+    store = get_store()
     store.delete_goal(goal_id)
     return {"deleted": goal_id}
 
@@ -537,11 +675,13 @@ class ProfilePayload(BaseModel):
 
 @app.get("/api/profile")
 def api_profile() -> dict:
+    store = get_store()
     return store.get_profile()
 
 
 @app.put("/api/profile")
 def api_update_profile(payload: ProfilePayload) -> dict:
+    store = get_store()
     store.set_profile(
         {
             "name": payload.name.strip(),
@@ -559,6 +699,7 @@ class WeightPayload(BaseModel):
 
 @app.get("/api/weights")
 def api_weights() -> dict:
+    store = get_store()
     weights = store.list_weights()
     return {
         "weights": weights,
@@ -568,12 +709,14 @@ def api_weights() -> dict:
 
 @app.post("/api/weights")
 def api_add_weight(payload: WeightPayload) -> dict:
+    store = get_store()
     weight_id = store.add_weight(payload.date, payload.weight_kg)
     return {"id": weight_id, "date": payload.date, "weight_kg": payload.weight_kg}
 
 
 @app.delete("/api/weights/{weight_id}")
 def api_delete_weight(weight_id: int) -> dict:
+    store = get_store()
     store.delete_weight(weight_id)
     return {"deleted": weight_id}
 
@@ -598,6 +741,7 @@ def api_shoes() -> dict:
 
 @app.post("/api/shoes")
 def api_add_shoe(payload: ShoePayload) -> dict:
+    store = get_store()
     shoe_id = store.add_shoe(
         payload.name.strip(), payload.notes.strip(), payload.threshold_km
     )
@@ -606,6 +750,7 @@ def api_add_shoe(payload: ShoePayload) -> dict:
 
 @app.put("/api/shoes/{shoe_id}")
 def api_update_shoe(shoe_id: int, payload: ShoeUpdatePayload) -> dict:
+    store = get_store()
     store.update_shoe(
         shoe_id,
         payload.name.strip(),
@@ -618,6 +763,7 @@ def api_update_shoe(shoe_id: int, payload: ShoeUpdatePayload) -> dict:
 
 @app.delete("/api/shoes/{shoe_id}")
 def api_delete_shoe(shoe_id: int) -> dict:
+    store = get_store()
     store.delete_shoe(shoe_id)
     return {"deleted": shoe_id}
 
@@ -628,6 +774,7 @@ class ActivityShoePayload(BaseModel):
 
 @app.put("/api/activities/{activity_id}/shoe")
 def api_set_activity_shoe(activity_id: str, payload: ActivityShoePayload) -> dict:
+    store = get_store()
     acts = _ensure_fresh()
     if activity_id not in acts:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -642,6 +789,7 @@ class DefaultShoePayload(BaseModel):
 
 @app.get("/api/shoes/default")
 def api_default_shoe() -> dict:
+    store = get_store()
     profile = store.get_profile()
     raw = profile.get("default_shoe_id") or ""
     return {
@@ -653,6 +801,7 @@ def api_default_shoe() -> dict:
 @app.put("/api/shoes/default")
 def api_set_default_shoe(payload: DefaultShoePayload) -> dict:
     """Choose the shoe assigned to new runs, and whether to assign it at all."""
+    store = get_store()
     if payload.shoe_id is not None:
         if not any(s["id"] == payload.shoe_id for s in store.list_shoes()):
             raise HTTPException(status_code=404, detail="Shoe not found")
@@ -679,6 +828,7 @@ class RpePayload(BaseModel):
 
 @app.put("/api/activities/{activity_id}/rpe")
 def api_set_activity_rpe(activity_id: str, payload: RpePayload) -> dict:
+    store = get_store()
     acts = _ensure_fresh()
     if activity_id not in acts:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -745,6 +895,7 @@ def _validate_feedback(payload: FeedbackPayload) -> None:
 
 @app.get("/api/activities/{activity_id}/feedback")
 def api_get_feedback(activity_id: str) -> dict:
+    store = get_store()
     acts = _ensure_fresh()
     if activity_id not in acts:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -756,6 +907,7 @@ def api_get_feedback(activity_id: str) -> dict:
 
 @app.put("/api/activities/{activity_id}/feedback")
 def api_set_feedback(activity_id: str, payload: FeedbackPayload) -> dict:
+    store = get_store()
     acts = _ensure_fresh()
     if activity_id not in acts:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -834,12 +986,14 @@ def api_sessions(
     date_to: Optional[str] = None,
     plan_id: Optional[int] = None,
 ) -> dict:
+    store = get_store()
     sessions = store.list_sessions(date_from, date_to, plan_id)
     return {"sessions": [_with_muscles(session) for session in sessions]}
 
 
 @app.post("/api/sessions")
 def api_add_session(payload: SessionPayload) -> dict:
+    store = get_store()
     _validate_session(payload)
     session_id = store.add_session(payload.model_dump())
     return _with_muscles(store.get_session(session_id))
@@ -847,6 +1001,7 @@ def api_add_session(payload: SessionPayload) -> dict:
 
 @app.put("/api/sessions/{session_id}")
 def api_update_session(session_id: int, payload: SessionPayload) -> dict:
+    store = get_store()
     _validate_session(payload)
     if store.get_session(session_id) is None:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -856,6 +1011,7 @@ def api_update_session(session_id: int, payload: SessionPayload) -> dict:
 
 @app.delete("/api/sessions/{session_id}")
 def api_delete_session(session_id: int) -> dict:
+    store = get_store()
     store.delete_session(session_id)
     return {"deleted": session_id}
 
@@ -873,6 +1029,7 @@ class InjuryVerdictPayload(BaseModel):
 @app.get("/api/injuries")
 def api_injuries() -> dict:
     """Injury episodes derived from post-run pain reports, plus session links."""
+    store = get_store()
     activities = _sorted_activities()
     dates = {
         activity.id: activity.start_time.astimezone(timezone.utc).date().isoformat()
@@ -892,6 +1049,7 @@ def api_injuries() -> dict:
 @app.put("/api/injuries/verdict")
 def api_set_injury_verdict(payload: InjuryVerdictPayload) -> dict:
     """Record the athlete's own judgement on a suggested link."""
+    store = get_store()
     _check_enum("verdict", payload.verdict, ("", "plausible", "coincidence"))
     store.set_injury_verdict(
         payload.location, payload.side, payload.first_date, payload.verdict
@@ -943,11 +1101,13 @@ def api_nutrition(
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
 ) -> dict:
+    store = get_store()
     return {"logs": store.list_nutrition(date_from, date_to)}
 
 
 @app.put("/api/nutrition/{date}")
 def api_upsert_nutrition(date: str, payload: NutritionPayload) -> dict:
+    store = get_store()
     try:
         datetime.strptime(date, "%Y-%m-%d")
     except ValueError:
@@ -959,6 +1119,7 @@ def api_upsert_nutrition(date: str, payload: NutritionPayload) -> dict:
 
 @app.delete("/api/nutrition/{record_id}")
 def api_delete_nutrition(record_id: int) -> dict:
+    store = get_store()
     store.delete_nutrition(record_id)
     return {"deleted": record_id}
 
@@ -979,11 +1140,13 @@ def _validate_supplement(payload: SupplementPayload) -> None:
 
 @app.get("/api/supplements")
 def api_supplements() -> dict:
+    store = get_store()
     return {"supplements": store.list_supplements()}
 
 
 @app.post("/api/supplements")
 def api_add_supplement(payload: SupplementPayload) -> dict:
+    store = get_store()
     _validate_supplement(payload)
     supplement_id = store.add_supplement(
         payload.name.strip(), payload.dose.strip(), payload.frequency
@@ -993,6 +1156,7 @@ def api_add_supplement(payload: SupplementPayload) -> dict:
 
 @app.put("/api/supplements/{supplement_id}")
 def api_update_supplement(supplement_id: int, payload: SupplementPayload) -> dict:
+    store = get_store()
     _validate_supplement(payload)
     store.update_supplement(
         supplement_id,
@@ -1006,6 +1170,7 @@ def api_update_supplement(supplement_id: int, payload: SupplementPayload) -> dic
 
 @app.delete("/api/supplements/{supplement_id}")
 def api_delete_supplement(supplement_id: int) -> dict:
+    store = get_store()
     store.delete_supplement(supplement_id)
     return {"deleted": supplement_id}
 
@@ -1014,6 +1179,7 @@ def api_delete_supplement(supplement_id: int) -> dict:
 # Endpoints — coaching
 # ---------------------------------------------------------------------------
 def _rpe_map() -> dict[str, int]:
+    store = get_store()
     return store.all_rpe()
 
 
@@ -1065,6 +1231,7 @@ def api_planned_runs(
     Kept out of /api/sessions: a planned run is not a support session, and the
     Planner needs it as a distinct kind of entry.
     """
+    store = get_store()
     plans = store.list_plans()
     if not plans:
         return {"plan_id": None, "runs": []}
@@ -1096,11 +1263,13 @@ def api_planned_runs(
 
 @app.get("/api/coaching/plans")
 def api_coaching_plans() -> dict:
+    store = get_store()
     return {"plans": store.list_plans()}
 
 
 @app.get("/api/coaching/plans/{plan_id}")
 def api_coaching_plan(plan_id: int) -> dict:
+    store = get_store()
     plan = store.get_plan(plan_id)
     if plan is None:
         raise HTTPException(status_code=404, detail="Plan not found")
@@ -1119,6 +1288,7 @@ class PlanPayload(BaseModel):
 
 @app.post("/api/coaching/plans")
 def api_coaching_generate_plan(payload: PlanPayload) -> dict:
+    store = get_store()
     activities = _sorted_activities()
     rpe_map = _rpe_map()
     data = coaching.generate_plan(
@@ -1144,6 +1314,7 @@ def api_coaching_generate_plan(payload: PlanPayload) -> dict:
 
 @app.delete("/api/coaching/plans/{plan_id}")
 def api_coaching_delete_plan(plan_id: int) -> dict:
+    store = get_store()
     store.delete_plan(plan_id)
     return {"deleted": plan_id}
 
@@ -1153,6 +1324,7 @@ def api_coaching_delete_plan(plan_id: int) -> dict:
 # ---------------------------------------------------------------------------
 def _coach_snapshot() -> dict:
     """Assemble the compact athlete snapshot used by the coach endpoints."""
+    store = get_store()
     acts = _sorted_activities()
     goals = [{**g, "progress": _goal_progress(g, acts)} for g in store.list_goals()]
     return coaching.build_snapshot(
@@ -1172,6 +1344,7 @@ def _coach_snapshot() -> dict:
 
 def _coach_tool_context() -> dict:
     """Data the coach's read-only tools may query, built once per request."""
+    store = get_store()
     return {
         "activities": _sorted_activities(),
         "rpe": _rpe_map(),
@@ -1348,6 +1521,7 @@ async def api_coaching_pacing(
 # ---------------------------------------------------------------------------
 def _report_data() -> dict:
     """Assemble everything the report renders (see app/report.py)."""
+    store = get_store()
     activities = _sorted_activities()
     rpe_map = _rpe_map()
     dates = {
@@ -1424,21 +1598,36 @@ async def api_upload(category: str, filename: str, request: Request) -> dict:
         raise HTTPException(status_code=413, detail="File is too large")
 
     body = await request.body()
+    workspace = current_workspace()
+    # An unknown category is rejected by uploads.py before the folder matters.
+    target_dir = None
+    if category in _UPLOAD_DIRECTORY_FIELDS:
+        target_dir = getattr(workspace, _UPLOAD_DIRECTORY_FIELDS[category])
     try:
-        stored = uploads_mod.store_upload(category, filename, body)
+        stored = uploads_mod.store_upload(
+            category, filename, body, target_dir=target_dir
+        )
     except uploads_mod.UploadError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.message)
 
     name = stored["filename"]
     if category == "running":
         acts = _ensure_fresh()
-        activity = next((a for a in acts.values() if a.filename == name), None)
-        summary = activity.name if activity else "file stored, no activity parsed"
+        names = stored.get("filenames") or [name]
+        imported = [a.name for a in acts.values() if a.filename in set(names)]
+        if imported:
+            summary = ", ".join(imported)
+        elif len(names) == 1:
+            summary = "file stored, no activity parsed"
+        else:
+            summary = "files stored, no activity parsed"
     elif category == "nutrition":
-        stats = connectors_mod.import_nutrition_dir(store, DATA_NUTRITION_DIR)
+        stats = connectors_mod.import_nutrition_dir(
+            get_store(), workspace.nutrition_dir
+        )
         summary = f"{stats['logs']} day(s) of nutrition, {stats['weights']} weight(s)"
     else:
-        stats = connectors_mod.import_workout_dir(store, DATA_WORKOUT_DIR)
+        stats = connectors_mod.import_workout_dir(get_store(), workspace.workout_dir)
         summary = f"{stats['sessions']} session(s)"
 
     return {
@@ -1485,31 +1674,144 @@ def api_wger_pull() -> dict:
             ),
         )
     try:
-        return connectors_mod.import_wger(store, token)
+        return connectors_mod.import_wger(get_store(), token)
     except wger_api.WgerError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 # ---------------------------------------------------------------------------
+# Account (hosted mode only)
+# ---------------------------------------------------------------------------
+def _identity_or_404() -> str:
+    """The verified identity of the request; a bug in local mode, not a 401."""
+    identity = current_identity()
+    if identity is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    return identity
+
+
+@app.get("/api/account")
+def api_account() -> dict:
+    """The signed-in address and the handle of its workspace (no raw path)."""
+    identity = _identity_or_404()
+    return {"email": identity, "workspace": current_workspace().id[:8]}
+
+
+def _write_workspace_archive(workspace: Workspace, target: Path) -> None:
+    """Write the workspace's database and data files into one ZIP archive."""
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.write(workspace.db_path, arcname="coach.db")
+        data_root = workspace.root / "data"
+        for path in sorted(data_root.rglob("*")):
+            if path.is_file():
+                archive.write(path, arcname=str(path.relative_to(workspace.root)))
+
+
+@app.get("/api/account/export")
+def api_account_export() -> FileResponse:
+    """Download this workspace as one ZIP, built for this request only.
+
+    The archive is temporary and removed after it has been sent, and is never
+    cached by a proxy: it holds the athlete's health data.
+    """
+    workspace = current_workspace()
+    get_store()  # open (and create) coach.db before it is archived
+    handle = tempfile.NamedTemporaryFile(
+        prefix="coach-export-", suffix=".zip", delete=False
+    )
+    handle.close()
+    archive_path = Path(handle.name)
+    try:
+        _write_workspace_archive(workspace, archive_path)
+    except BaseException:
+        archive_path.unlink(missing_ok=True)
+        raise
+    return FileResponse(
+        archive_path,
+        media_type="application/zip",
+        filename=f"coach-{workspace.id[:8]}.zip",
+        headers={"Cache-Control": "no-store"},
+        background=BackgroundTask(archive_path.unlink, missing_ok=True),
+    )
+
+
+@app.post("/api/account/delete")
+async def api_account_delete(request: Request) -> dict:
+    """Delete this identity's workspace: the directory and the cached store.
+
+    There is no CSRF token layer, and the tunnel's session cookie may be
+    SameSite=None, so a form post from another site could otherwise reach this
+    route. It therefore accepts only a JSON content type (a cross-origin form
+    cannot send one without a CORS preflight it will not get) and refuses any
+    Sec-Fetch-Site other than same-origin/none. A missing header is allowed for
+    non-browser clients, which cannot be driven by a third-party page.
+    """
+    identity = _identity_or_404()
+    content_type = request.headers.get("content-type", "").lower()
+    if not content_type.startswith("application/json"):
+        raise HTTPException(status_code=415, detail="A JSON body is required")
+    fetch_site = request.headers.get("sec-fetch-site")
+    if fetch_site is not None and fetch_site.strip().lower() not in (
+        "same-origin",
+        "none",
+    ):
+        raise HTTPException(status_code=403, detail="Cross-site request refused")
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+    confirm = payload.get("confirm") if isinstance(payload, dict) else None
+    if not isinstance(confirm, str) or (
+        confirm.strip().lower() != identity.strip().lower()
+    ):
+        raise HTTPException(
+            status_code=400, detail="The confirmation does not match your address"
+        )
+
+    delete_workspace(identity)
+    # A deleted workspace must not keep serving its parsed activity cache.
+    with _lock:
+        _activities.pop(workspace_id(identity), None)
+        _signatures.pop(workspace_id(identity), None)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
 # Misc
 # ---------------------------------------------------------------------------
+@app.get("/healthz")
+def healthz() -> dict:
+    """Liveness probe: no identity and no workspace, in both modes (ADR-0010)."""
+    return {"ok": True}
+
+
 @app.get("/api/data-version")
 def api_data_version() -> dict:
-    """Cheap fingerprint of the data folders, polled by the UI."""
-    version = hashlib.sha1(repr(_data_signature()).encode()).hexdigest()[:12]
+    """Cheap fingerprint of the current workspace, polled by the UI."""
+    workspace = current_workspace()
+    version = hashlib.sha1(repr(_data_signature(workspace)).encode()).hexdigest()[:12]
     return {"version": version, "watcher_seconds": DATA_WATCH_SECONDS}
 
 
 @app.post("/api/reload")
 def api_reload() -> dict:
+    workspace = current_workspace()
     with _lock:
         _rescan()
-    return {"activities": len(_activities)}
+    return {"activities": len(_activities.get(workspace.id, {}))}
 
 
 @app.get("/")
-def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+def index() -> HTMLResponse:
+    """Serve the single page, stamped with the deployment mode (ADR-0010).
+
+    The frontend needs the mode to hide the coach and connector surfaces, and a
+    data attribute on the document costs neither an endpoint nor a build step.
+    """
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    if is_server_mode():
+        html = html.replace('data-mode="local"', 'data-mode="server"', 1)
+    return HTMLResponse(html)
 
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

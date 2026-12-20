@@ -61,6 +61,34 @@ def _load_dotenv() -> None:
 
 _load_dotenv()
 
+# ---------------------------------------------------------------------------
+# Deployment mode (ADR-0010)
+# ---------------------------------------------------------------------------
+# `local` is the single-user app: one workspace at APP_HOME, no identity.
+# `server` is the hosted deployment where a tunnel identity selects a
+# workspace. An unknown value is rejected rather than silently treated as
+# `local`: a typo must never turn authentication off on a hosted instance.
+COACH_MODE = os.environ.get("COACH_MODE", "local").strip().lower()
+if COACH_MODE not in ("local", "server"):
+    raise ValueError(f"COACH_MODE must be 'local' or 'server', got {COACH_MODE!r}")
+
+
+def is_server_mode() -> bool:
+    """True when the app runs the hosted, multi-user deployment (ADR-0010)."""
+    return COACH_MODE == "server"
+
+
+# Where per-identity workspaces live. The folder is unused in local mode: the
+# single workspace stays at APP_HOME so existing data keeps its exact paths.
+COACH_DATA_ROOT = Path(os.environ.get("COACH_DATA_ROOT") or APP_HOME)
+DATA_USERS_DIR = COACH_DATA_ROOT / "users"
+
+# The tunnel authenticates the visitor and forwards the verified address in
+# this header. Only `app/tenancy.py` reads it (ADR-0010).
+IDENTITY_HEADER = os.environ.get(
+    "IDENTITY_HEADER", "Cf-Access-Authenticated-User-Email"
+)
+
 # Speed threshold (m/s) below which a point is considered stationary
 MOVING_SPEED_THRESHOLD = 0.3
 
@@ -417,7 +445,9 @@ STEPS_SEDENTARY_HIGH = 2500
 # Each data folder only accepts the formats its importer understands, so a file
 # can never land somewhere nothing will read it.
 UPLOAD_ALLOWED_EXTENSIONS = {
-    "running": (".kmz", ".gpx", ".tcx"),
+    # A ZIP bundles a season exported at once (ADR-0010); the archive is
+    # unpacked and only the activity formats inside it are kept.
+    "running": (".kmz", ".gpx", ".tcx", ".zip"),
     "nutrition": (".csv", ".json", ".zip"),
     "workout": (".csv", ".json"),
 }
@@ -429,6 +459,12 @@ UPLOAD_DIRECTORIES = {
 # Refuse anything larger than this: an activity export is a few MB at most, and
 # reading an unbounded body into memory would be a denial-of-service vector.
 UPLOAD_MAX_BYTES = 50 * 1024 * 1024
+# ZIP archives are unpacked in memory-bounded fashion. GPX text compresses
+# well, so the expanded total is allowed to exceed the compressed cap, but only
+# by a fixed factor: an archive must not expand into a disk-filling bomb.
+UPLOAD_ZIP_MAX_BYTES = 4 * UPLOAD_MAX_BYTES
+# One archive is a season of exports, not a backup: a few hundred files.
+UPLOAD_ZIP_MAX_ENTRIES = 500
 
 # ---------------------------------------------------------------------------
 # Injury episodes and exercise correlation

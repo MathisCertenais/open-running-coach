@@ -8,6 +8,9 @@ carry an extension that category's importer understands, be smaller than
 `UPLOAD_MAX_BYTES`, and be **parsed successfully by the real importer** before it
 replaces anything on disk. A running ZIP is unpacked first: only its GPX, TCX
 and KMZ entries are kept, and a hostile member rejects the whole archive.
+
+User-facing rejection messages are available in English (default) and French
+(``lang="fr"``, ADR-0011); the tests pin the English wording.
 """
 
 from __future__ import annotations
@@ -32,6 +35,64 @@ from .parsers import parse_file
 _RUNNING_MEMBER_EXTENSIONS = (".gpx", ".tcx", ".kmz")
 _COPY_CHUNK_BYTES = 64 * 1024
 
+_MESSAGES: dict[str, dict[str, str]] = {
+    "en": {
+        "unknown_category": "Unknown category: {category}",
+        "invalid_filename": "Invalid filename",
+        "no_extension": "no extension",
+        "extension_rejected": "{category} accepts {allowed} (received '{label}')",
+        "unsafe_path": "The archive contains an unsafe path",
+        "entry_too_large": "An archive entry is too large",
+        "archive_unreadable": "The archive could not be read",
+        "archive_too_many_files": "The archive has more than {limit} files",
+        "archive_too_large": "The archive expands beyond the import limit",
+        "archive_no_activities": "The archive contains no GPX, TCX or KMZ files",
+        "archive_duplicate_names": "The archive contains two files with the same name",
+        "empty_file": "Empty file",
+        "file_too_large": "File is too large",
+        "rejected": (
+            "The file was not recognised as {hint}. Accepted extensions: {accepted}."
+        ),
+        "hint_running": (
+            "an OpenTracks KMZ, a GPX, a Garmin TCX activity file, or a ZIP of them"
+        ),
+        "hint_nutrition": "a nutrition export with daily rows: meals, steps or weight",
+        "hint_workout": "a workout export with dated sessions",
+    },
+    "fr": {
+        "unknown_category": "Catégorie inconnue : {category}",
+        "invalid_filename": "Nom de fichier invalide",
+        "no_extension": "sans extension",
+        "extension_rejected": "{category} accepte {allowed} (reçu '{label}')",
+        "unsafe_path": "L'archive contient un chemin non sûr",
+        "entry_too_large": "Une entrée de l'archive est trop volumineuse",
+        "archive_unreadable": "L'archive n'a pas pu être lue",
+        "archive_too_many_files": "L'archive contient plus de {limit} fichiers",
+        "archive_too_large": "L'archive dépasse la limite d'import",
+        "archive_no_activities": "L'archive ne contient aucun fichier GPX, TCX ou KMZ",
+        "archive_duplicate_names": "L'archive contient deux fichiers du même nom",
+        "empty_file": "Fichier vide",
+        "file_too_large": "Fichier trop volumineux",
+        "rejected": (
+            "Le fichier n'a pas été reconnu comme {hint}. "
+            "Extensions acceptées : {accepted}."
+        ),
+        "hint_running": (
+            "une activité OpenTracks KMZ, un GPX, un fichier d'activité Garmin TCX "
+            "ou un ZIP de ceux-ci"
+        ),
+        "hint_nutrition": (
+            "un export nutrition avec des lignes quotidiennes : repas, pas ou poids"
+        ),
+        "hint_workout": "un export de séances datées",
+    },
+}
+
+_CATEGORY_LABELS: dict[str, dict[str, str]] = {
+    "en": {"running": "running", "nutrition": "nutrition", "workout": "workout"},
+    "fr": {"running": "course", "nutrition": "nutrition", "workout": "renforcement"},
+}
+
 
 class UploadError(Exception):
     """A rejected upload, carrying the HTTP status the API should return."""
@@ -42,13 +103,23 @@ class UploadError(Exception):
         self.message = message
 
 
-def check_category(category: str) -> None:
+def _lang(value: str | None) -> str:
+    return "fr" if (value or "").strip().lower().startswith("fr") else "en"
+
+
+def _msg(lang: str, key: str, **params: object) -> str:
+    table = _MESSAGES[_lang(lang)]
+    text = table[key]
+    return text.format(**params) if params else text
+
+
+def check_category(category: str, lang: str = "en") -> None:
     """Raise unless the category is one the app can import."""
     if category not in UPLOAD_ALLOWED_EXTENSIONS:
-        raise UploadError(404, f"Unknown category: {category}")
+        raise UploadError(404, _msg(lang, "unknown_category", category=category))
 
 
-def sanitize_filename(raw: str) -> str:
+def sanitize_filename(raw: str, lang: str = "en") -> str:
     """Reduce a client-supplied name to a bare basename.
 
     A name containing a path (`../x.kmz`, `dir/x.kmz`) is rejected rather than
@@ -57,18 +128,26 @@ def sanitize_filename(raw: str) -> str:
     candidate = (raw or "").strip()
     name = Path(candidate).name
     if not name or name != candidate or name.startswith("."):
-        raise UploadError(400, "Invalid filename")
+        raise UploadError(400, _msg(lang, "invalid_filename"))
     return name
 
 
-def check_extension(category: str, name: str) -> str:
+def check_extension(category: str, name: str, lang: str = "en") -> str:
     """Return the lower-case suffix, or raise if the category rejects it."""
     suffix = Path(name).suffix.lower()
     allowed = UPLOAD_ALLOWED_EXTENSIONS[category]
-    label = suffix or "no extension"
+    label = suffix or _msg(lang, "no_extension")
     if suffix not in allowed:
+        category_label = _CATEGORY_LABELS[_lang(lang)].get(category, category)
         raise UploadError(
-            415, f"{category} accepts {', '.join(allowed)} (received '{label}')"
+            415,
+            _msg(
+                lang,
+                "extension_rejected",
+                category=category_label,
+                allowed=", ".join(allowed),
+                label=label,
+            ),
         )
     return suffix
 
@@ -101,23 +180,18 @@ def validate_file(category: str, path: Path) -> bool:
     return False
 
 
-def rejection_message(category: str, suffix: str) -> str:
+def rejection_message(category: str, suffix: str, lang: str = "en") -> str:
     """Explain what the category expected, in user terms."""
     hints = {
-        "running": (
-            "an OpenTracks KMZ, a GPX, a Garmin TCX activity file, or a ZIP of them"
-        ),
-        "nutrition": "a nutrition export with daily rows: meals, steps or weight",
-        "workout": "a workout export with dated sessions",
+        "running": _msg(lang, "hint_running"),
+        "nutrition": _msg(lang, "hint_nutrition"),
+        "workout": _msg(lang, "hint_workout"),
     }
     accepted = ", ".join(UPLOAD_ALLOWED_EXTENSIONS[category])
-    return (
-        f"The file was not recognised as {hints[category]}. "
-        f"Accepted extensions: {accepted}."
-    )
+    return _msg(lang, "rejected", hint=hints[category], accepted=accepted)
 
 
-def _member_filename(raw: str) -> str:
+def _member_filename(raw: str, lang: str = "en") -> str:
     """Reduce a zip entry name to a bare filename, or reject the archive.
 
     Members are flattened into the target folder, so any path component is a
@@ -128,28 +202,35 @@ def _member_filename(raw: str) -> str:
     path = PurePosixPath(name)
     parts = path.parts
     if not parts or path.is_absolute() or any(part == ".." for part in parts):
-        raise UploadError(400, "The archive contains an unsafe path")
+        raise UploadError(400, _msg(lang, "unsafe_path"))
     if ":" in parts[0]:
-        raise UploadError(400, "The archive contains an unsafe path")
+        raise UploadError(400, _msg(lang, "unsafe_path"))
     filename = path.name
     if not filename or filename.startswith("."):
-        raise UploadError(400, "The archive contains an unsafe path")
+        raise UploadError(400, _msg(lang, "unsafe_path"))
     return filename
 
 
-def _copy_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, target: Path) -> int:
+def _copy_member(
+    archive: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    target: Path,
+    lang: str = "en",
+) -> int:
     """Stream one member to ``target``, never trusting its declared size."""
     written = 0
     with archive.open(info) as source, target.open("wb") as sink:
         while chunk := source.read(_COPY_CHUNK_BYTES):
             written += len(chunk)
             if written > UPLOAD_MAX_BYTES:
-                raise UploadError(400, "An archive entry is too large")
+                raise UploadError(400, _msg(lang, "entry_too_large"))
             sink.write(chunk)
     return written
 
 
-def _extract_running_zip(name: str, body: bytes, target_dir: Path) -> dict:
+def _extract_running_zip(
+    name: str, body: bytes, target_dir: Path, lang: str = "en"
+) -> dict:
     """Import the activities of a running archive, all or nothing.
 
     Only GPX, TCX and KMZ entries are read. Every entry must be a bare
@@ -161,17 +242,17 @@ def _extract_running_zip(name: str, body: bytes, target_dir: Path) -> dict:
     try:
         archive = zipfile.ZipFile(io.BytesIO(body))
     except (zipfile.BadZipFile, OSError) as exc:
-        raise UploadError(400, "The archive could not be read") from exc
+        raise UploadError(400, _msg(lang, "archive_unreadable")) from exc
 
     with archive:
         entries = [info for info in archive.infolist() if not info.is_dir()]
         if len(entries) > UPLOAD_ZIP_MAX_ENTRIES:
             raise UploadError(
                 400,
-                f"The archive has more than {UPLOAD_ZIP_MAX_ENTRIES} files",
+                _msg(lang, "archive_too_many_files", limit=UPLOAD_ZIP_MAX_ENTRIES),
             )
         if sum(info.file_size for info in entries) > UPLOAD_ZIP_MAX_BYTES:
-            raise UploadError(400, "The archive expands beyond the import limit")
+            raise UploadError(400, _msg(lang, "archive_too_large"))
 
         members = []
         for info in entries:
@@ -179,15 +260,15 @@ def _extract_running_zip(name: str, body: bytes, target_dir: Path) -> dict:
             if "__MACOSX" in path.parts:
                 # Finder's metadata folder: not an activity, never imported.
                 continue
-            filename = _member_filename(info.filename)
+            filename = _member_filename(info.filename, lang)
             if Path(filename).suffix.lower() in _RUNNING_MEMBER_EXTENSIONS:
                 members.append((info, filename))
         if not members:
-            raise UploadError(400, "The archive contains no GPX, TCX or KMZ files")
+            raise UploadError(400, _msg(lang, "archive_no_activities"))
 
         names = [filename for _, filename in members]
         if len({filename.lower() for filename in names}) != len(names):
-            raise UploadError(400, "The archive contains two files with the same name")
+            raise UploadError(400, _msg(lang, "archive_duplicate_names"))
 
         with tempfile.TemporaryDirectory(prefix="coach-upload-") as probe_dir:
             probe = Path(probe_dir)
@@ -195,15 +276,13 @@ def _extract_running_zip(name: str, body: bytes, target_dir: Path) -> dict:
             for info, filename in members:
                 extracted = probe / filename
                 try:
-                    expanded += _copy_member(archive, info, extracted)
+                    expanded += _copy_member(archive, info, extracted, lang)
                 except (zipfile.BadZipFile, RuntimeError, OSError) as exc:
-                    raise UploadError(400, "The archive could not be read") from exc
+                    raise UploadError(400, _msg(lang, "archive_unreadable")) from exc
                 if expanded > UPLOAD_ZIP_MAX_BYTES:
-                    raise UploadError(
-                        400, "The archive expands beyond the import limit"
-                    )
+                    raise UploadError(400, _msg(lang, "archive_too_large"))
                 if not validate_file("running", extracted):
-                    raise UploadError(422, rejection_message("running", ".zip"))
+                    raise UploadError(422, rejection_message("running", ".zip", lang))
 
             target_dir.mkdir(parents=True, exist_ok=True)
             replaced = any((target_dir / filename).exists() for filename in names)
@@ -230,6 +309,7 @@ def store_upload(
     raw_filename: str,
     body: bytes,
     target_dir: Path | None = None,
+    lang: str = "en",
 ) -> dict:
     """Validate an upload and atomically place it in its data folder.
 
@@ -240,20 +320,21 @@ def store_upload(
 
     ``target_dir`` is the folder of the workspace the request belongs to; it
     defaults to the local-mode folder, which keeps the pre-tenancy behaviour.
+    ``lang`` selects the language of the rejection message (English default).
     """
-    check_category(category)
-    name = sanitize_filename(raw_filename)
-    suffix = check_extension(category, name)
+    check_category(category, lang)
+    name = sanitize_filename(raw_filename, lang)
+    suffix = check_extension(category, name, lang)
 
     if not body:
-        raise UploadError(400, "Empty file")
+        raise UploadError(400, _msg(lang, "empty_file"))
     if len(body) > UPLOAD_MAX_BYTES:
-        raise UploadError(413, "File is too large")
+        raise UploadError(413, _msg(lang, "file_too_large"))
 
     folder = target_dir or UPLOAD_DIRECTORIES[category]
 
     if category == "running" and suffix == ".zip":
-        return _extract_running_zip(name, body, folder)
+        return _extract_running_zip(name, body, folder, lang)
 
     # Validate in a temporary file that carries the real extension, outside the
     # data folder, so a rejected upload never appears in a scan and parsers see
@@ -262,7 +343,7 @@ def store_upload(
         probe = Path(probe_dir) / name
         probe.write_bytes(body)
         if not validate_file(category, probe):
-            raise UploadError(422, rejection_message(category, suffix))
+            raise UploadError(422, rejection_message(category, suffix, lang))
 
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / name

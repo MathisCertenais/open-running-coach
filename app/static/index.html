@@ -31,25 +31,25 @@
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to main content</a>
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
 
   <!-- ================= First-run onboarding ================= -->
   <div id="onboarding" class="onboarding hidden">
     <div class="onboarding-card">
       <div class="onboarding-logo">🏃</div>
-      <h2>Welcome to Coach Running</h2>
-      <p class="muted">Create your athlete profile to get started. It is stored locally in <code>coach.db</code> and you won't be asked again.</p>
+      <h2 data-i18n="onboarding.title">Welcome to Coach Running</h2>
+      <p class="muted" data-i18n-html="onboarding.lead">Create your athlete profile to get started. It is stored locally in <code>coach.db</code> and you won't be asked again.</p>
       <form id="onboarding-form" class="goal-form">
-        <label>Name
-          <input type="text" id="onboard-name" required placeholder="Your name" autocomplete="name" />
+        <label><span data-i18n="common.name">Name</span>
+          <input type="text" id="onboard-name" required placeholder="Your name" autocomplete="name" data-i18n-attr="placeholder:common.placeholder.your_name" />
         </label>
-        <label>Birth date
+        <label><span data-i18n="common.birth_date">Birth date</span>
           <input type="date" id="onboard-birth" required />
         </label>
-        <label>Height (cm)
-          <input type="number" id="onboard-height" min="50" max="250" step="1" required placeholder="e.g. 178" />
+        <label><span data-i18n="common.height_cm">Height (cm)</span>
+          <input type="number" id="onboard-height" min="50" max="250" step="1" required placeholder="e.g. 178" data-i18n-attr="placeholder:common.placeholder.example_178" />
         </label>
-        <button type="submit" class="btn">Create athlete</button>
+        <button type="submit" class="btn" data-i18n="onboarding.submit">Create athlete</button>
         <p class="onboarding-error hidden" id="onboarding-error"></p>
       </form>
     </div>
@@ -60,32 +60,36 @@
       <span class="brand-logo" aria-hidden="true">🏃</span>
       <span class="brand-name">Coach Running</span>
     </div>
-    <nav class="nav" aria-label="Main navigation">
-      <button class="nav-btn active" data-view="home" aria-current="page">Home</button>
-      <button class="nav-btn" data-view="coaching">Coaching</button>
-      <button class="nav-btn" data-view="planner">Schedule</button>
-      <button class="nav-btn" data-view="activities">Race history</button>
-      <button class="nav-btn" data-view="fuel">Fuel</button>
-      <button class="nav-btn" data-view="import">Import</button>
+    <nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav.aria">
+      <button class="nav-btn active" data-view="home" aria-current="page" data-i18n="nav.home">Home</button>
+      <button class="nav-btn" data-view="coaching" data-i18n="nav.coaching">Coaching</button>
+      <button class="nav-btn" data-view="planner" data-i18n="nav.planner">Schedule</button>
+      <button class="nav-btn" data-view="activities" data-i18n="nav.activities">Race history</button>
+      <button class="nav-btn" data-view="fuel" data-i18n="nav.fuel">Fuel</button>
+      <button class="nav-btn" data-view="import" data-i18n="nav.import">Import</button>
       <details class="nav-more">
-        <summary class="nav-btn">More</summary>
+        <summary class="nav-btn" data-i18n="nav.more">More</summary>
         <div class="nav-more-menu">
-          <button class="nav-btn" data-view="stats">Stats</button>
-          <button class="nav-btn" data-view="profile">Profile</button>
-          <button class="nav-btn" data-view="records">Records</button>
-          <button class="nav-btn" data-view="heatmap">Heatmap</button>
-          <button class="nav-btn" data-view="goals">Goals</button>
+          <button class="nav-btn" data-view="stats" data-i18n="nav.stats">Stats</button>
+          <button class="nav-btn" data-view="profile" data-i18n="nav.profile">Profile</button>
+          <button class="nav-btn" data-view="records" data-i18n="nav.records">Records</button>
+          <button class="nav-btn" data-view="heatmap" data-i18n="nav.heatmap">Heatmap</button>
+          <button class="nav-btn" data-view="goals" data-i18n="nav.goals">Goals</button>
         </div>
       </details>
     </nav>
     <div class="summary" id="summary">
-      <div class="summary-item"><span class="summary-value" id="sum-activities">–</span><span class="summary-label">runs</span></div>
-      <div class="summary-item"><span class="summary-value" id="sum-distance">–</span><span class="summary-label">distance</span></div>
-      <div class="summary-item"><span class="summary-value" id="sum-time">–</span><span class="summary-label">time</span></div>
-      <div class="summary-item"><span class="summary-value" id="sum-elevation">–</span><span class="summary-label">elevation</span></div>
+      <div class="summary-item"><span class="summary-value" id="sum-activities">–</span><span class="summary-label" data-i18n="summary.runs">runs</span></div>
+      <div class="summary-item"><span class="summary-value" id="sum-distance">–</span><span class="summary-label" data-i18n="summary.distance">distance</span></div>
+      <div class="summary-item"><span class="summary-value" id="sum-time">–</span><span class="summary-label" data-i18n="summary.time">time</span></div>
+      <div class="summary-item"><span class="summary-value" id="sum-elevation">–</span><span class="summary-label" data-i18n="summary.elevation">elevation</span></div>
     </div>
-    <button class="btn-icon" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme" title="Switch theme">🌙</button>
-    <button class="btn-icon" id="reload-btn" title="Re-read the data/ folder" aria-label="Reload data">↻</button>
+    <select class="lang-select" id="lang-select" aria-label="Language" title="Language" data-i18n-attr="aria-label:lang.label;title:lang.label">
+      <option value="en">EN</option>
+      <option value="fr">FR</option>
+    </select>
+    <button class="btn-icon" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme" title="Switch theme" data-i18n-attr="aria-label:a11y.theme_toggle;title:a11y.theme_title">🌙</button>
+    <button class="btn-icon" id="reload-btn" title="Re-read the data/ folder" aria-label="Reload data" data-i18n-attr="title:a11y.reload_title;aria-label:a11y.reload_label">↻</button>
   </header>
 
   <main id="main">
@@ -94,26 +98,26 @@
     <div class="home">
       <header class="home-hero">
         <p class="home-kicker">Coach Running</p>
-        <h1 id="home-title">Your training, explained — and planned.</h1>
-        <p class="home-lead">One place for your runs, strength work, nutrition and recovery. See what matters, ask your coach, and follow a plan to race day.</p>
+        <h1 id="home-title" data-i18n="home.title">Your training, explained — and planned.</h1>
+        <p class="home-lead" data-i18n="home.lead">One place for your runs, strength work, nutrition and recovery. See what matters, ask your coach, and follow a plan to race day.</p>
         <div class="home-actions">
-          <button class="btn" data-goto="coaching">Open coaching</button>
-          <button class="btn ghost" data-goto="planner">See this week</button>
+          <button class="btn" data-goto="coaching" data-i18n="home.open_coaching">Open coaching</button>
+          <button class="btn ghost" data-goto="planner" data-i18n="home.see_week">See this week</button>
         </div>
       </header>
 
       <section class="home-section" aria-labelledby="home-coaching-title">
         <div class="home-section-head">
-          <h2 id="home-coaching-title">Coaching</h2>
-          <button class="link-btn" data-goto="coaching">Open coaching →</button>
+          <h2 id="home-coaching-title" data-i18n="nav.coaching">Coaching</h2>
+          <button class="link-btn" data-goto="coaching" data-i18n="home.open_coaching_link">Open coaching →</button>
         </div>
         <div class="home-coaching-grid">
           <div class="panel">
-            <h3>Your KPIs</h3>
+            <h3 data-i18n="home.kpis_title">Your KPIs</h3>
             <div id="home-kpis" class="home-kpi-grid" aria-live="polite"></div>
           </div>
           <div class="panel" id="home-chat-panel">
-            <h3>Ask your coach</h3>
+            <h3 data-i18n="coach.ask_title">Ask your coach</h3>
             <div id="home-chat"></div>
           </div>
         </div>
@@ -121,16 +125,16 @@
 
       <section class="home-section" aria-labelledby="home-schedule-title">
         <div class="home-section-head">
-          <h2 id="home-schedule-title">Schedule</h2>
-          <button class="link-btn" data-goto="planner">Open schedule →</button>
+          <h2 id="home-schedule-title" data-i18n="nav.planner">Schedule</h2>
+          <button class="link-btn" data-goto="planner" data-i18n="home.open_schedule_link">Open schedule →</button>
         </div>
         <div class="panel" id="home-schedule" aria-live="polite"></div>
       </section>
 
       <section class="home-section" aria-labelledby="home-races-title">
         <div class="home-section-head">
-          <h2 id="home-races-title">Race history</h2>
-          <button class="link-btn" data-goto="activities">Open race history →</button>
+          <h2 id="home-races-title" data-i18n="nav.activities">Race history</h2>
+          <button class="link-btn" data-goto="activities" data-i18n="home.open_races_link">Open race history →</button>
         </div>
         <div class="home-split">
           <div class="panel" id="home-races" aria-live="polite"></div>
@@ -140,8 +144,8 @@
 
       <section class="home-section" aria-labelledby="home-stats-title">
         <div class="home-section-head">
-          <h2 id="home-stats-title">Stats &amp; profile</h2>
-          <button class="link-btn" data-goto="profile">Open profile →</button>
+          <h2 id="home-stats-title" data-i18n="home.stats_title">Stats &amp; profile</h2>
+          <button class="link-btn" data-goto="profile" data-i18n="home.open_profile_link">Open profile →</button>
         </div>
         <div class="panel" id="home-stats" aria-live="polite"></div>
       </section>
@@ -153,7 +157,7 @@
     <div class="layout">
       <aside class="sidebar">
         <div class="sidebar-head">
-          <h2>My runs</h2>
+          <h2 data-i18n="activities.my_runs">My runs</h2>
           <span class="count" id="count"></span>
         </div>
         <ul class="activity-list" id="activity-list" role="list"></ul>
@@ -161,7 +165,7 @@
 
       <div class="content">
         <div id="empty-state" class="empty-state">
-          <p>Select a run in the list to display its route and analysis.</p>
+          <p data-i18n="activities.select_hint">Select a run in the list to display its route and analysis.</p>
         </div>
 
         <div id="detail" class="detail hidden">
@@ -172,7 +176,7 @@
               <span class="detail-date" id="d-date"></span>
               <div class="shoe-select-wrap">
                 <label class="shoe-label">👟
-                  <select id="shoe-select"><option value="">No shoe</option></select>
+                  <select id="shoe-select"><option value="" data-i18n="activities.no_shoe">No shoe</option></select>
                 </label>
               </div>
             </div>
@@ -183,25 +187,25 @@
 
           <div class="notes-panel" id="notes-panel">
             <div class="notes-head">
-              <button class="collapse-btn" id="notes-toggle" type="button" title="Collapse / expand" aria-label="Collapse notes" aria-expanded="true" aria-controls="notes-panel">▾</button>
-              <h3>Notes</h3>
+              <button class="collapse-btn" id="notes-toggle" type="button" title="Collapse / expand" aria-label="Collapse notes" aria-expanded="true" aria-controls="notes-panel" data-i18n-attr="title:notes.toggle_title;aria-label:notes.collapse">▾</button>
+              <h3 data-i18n="notes.title">Notes</h3>
               <span class="notes-status" id="notes-status"></span>
             </div>
             <div class="notes-body">
-              <textarea id="note-input" rows="2" placeholder="Add a note to this run (feeling, conditions, goal…)"></textarea>
+              <textarea id="note-input" rows="2" placeholder="Add a note to this run (feeling, conditions, goal…)" data-i18n-attr="placeholder:notes.placeholder"></textarea>
               <div class="notes-actions">
-                <button class="btn" id="save-note-btn">Save note</button>
+                <button class="btn" id="save-note-btn" data-i18n="notes.save">Save note</button>
               </div>
             </div>
           </div>
 
           <div class="analysis-panel">
-            <div class="tabs" id="analysis-tabs" role="tablist" aria-label="Run analysis">
-              <button class="tab-btn active" data-tab="splits">Splits</button>
-              <button class="tab-btn" data-tab="feedback">Feedback</button>
-              <button class="tab-btn" data-tab="laps">Laps</button>
-              <button class="tab-btn" data-tab="zones">Pace zones</button>
-              <button class="tab-btn" data-tab="gap">GAP</button>
+            <div class="tabs" id="analysis-tabs" role="tablist" aria-label="Run analysis" data-i18n-attr="aria-label:activities.analysis_aria">
+              <button class="tab-btn active" data-tab="splits" data-i18n="tabs.splits">Splits</button>
+              <button class="tab-btn" data-tab="feedback" data-i18n="tabs.feedback">Feedback</button>
+              <button class="tab-btn" data-tab="laps" data-i18n="tabs.laps">Laps</button>
+              <button class="tab-btn" data-tab="zones" data-i18n="tabs.zones">Pace zones</button>
+              <button class="tab-btn" data-tab="gap" data-i18n="tabs.gap">GAP</button>
             </div>
             <div class="tab-body" id="analysis-tab-body" role="tabpanel" tabindex="0"></div>
           </div>
@@ -213,24 +217,24 @@
   <!-- ================= Heatmap view ================= -->
   <section id="view-heatmap" class="view hidden">
     <div class="view-head">
-      <h2>Personal heatmap</h2>
-      <p class="view-sub">All your routes overlaid. The more a zone is used, the more intense it is.</p>
+      <h2 data-i18n="heatmap.title">Personal heatmap</h2>
+      <p class="view-sub" data-i18n="heatmap.sub">All your routes overlaid. The more a zone is used, the more intense it is.</p>
     </div>
     <div id="heatmap-map"></div>
   </section>
 
   <!-- ================= Records view ================= -->
   <section id="view-records" class="view hidden">
-    <div class="view-head"><h2>Records &amp; routes</h2></div>
+    <div class="view-head"><h2 data-i18n="records.title">Records &amp; routes</h2></div>
     <div class="records-grid">
       <div class="panel">
-        <h3>Best efforts</h3>
-        <p class="panel-sub">Your best times per reference distance (moving time). Click an effort to open its run.</p>
+        <h3 data-i18n="records.best_efforts">Best efforts</h3>
+        <p class="panel-sub" data-i18n="records.best_efforts_sub">Your best times per reference distance (moving time). Click an effort to open its run.</p>
         <div id="best-efforts"></div>
       </div>
       <div class="panel">
-        <h3>Repeated routes (matched runs)</h3>
-        <p class="panel-sub">Identical routes, to track your progression.</p>
+        <h3 data-i18n="records.matched_title">Repeated routes (matched runs)</h3>
+        <p class="panel-sub" data-i18n="records.matched_sub">Identical routes, to track your progression.</p>
         <div id="matched-runs"></div>
       </div>
     </div>
@@ -238,7 +242,7 @@
 
   <!-- ================= Statistics view ================= -->
   <section id="view-stats" class="view hidden">
-    <div class="view-head"><h2>Monthly statistics</h2></div>
+    <div class="view-head"><h2 data-i18n="stats.title">Monthly statistics</h2></div>
     <div class="panel">
       <div id="monthly-chart"></div>
       <div id="monthly-table"></div>
@@ -247,33 +251,33 @@
 
   <!-- ================= Goals view ================= -->
   <section id="view-goals" class="view hidden">
-    <div class="view-head"><h2>Goals</h2></div>
+    <div class="view-head"><h2 data-i18n="nav.goals">Goals</h2></div>
     <div class="goals-grid">
       <div class="panel">
-        <h3>New goal</h3>
+        <h3 data-i18n="goals.new_title">New goal</h3>
         <form id="goal-form" class="goal-form">
-          <label>Period
+          <label><span data-i18n="goals.period">Period</span>
             <select id="goal-period">
-              <option value="weekly">This week</option>
-              <option value="monthly">This month</option>
-              <option value="yearly">This year</option>
+              <option value="weekly" data-i18n="period.weekly">This week</option>
+              <option value="monthly" data-i18n="period.monthly">This month</option>
+              <option value="yearly" data-i18n="period.yearly">This year</option>
             </select>
           </label>
-          <label>Metric
+          <label><span data-i18n="goals.metric">Metric</span>
             <select id="goal-metric">
-              <option value="distance">Distance</option>
-              <option value="time">Time</option>
-              <option value="elevation">Elevation</option>
+              <option value="distance" data-i18n="metric.distance">Distance</option>
+              <option value="time" data-i18n="metric.time">Time</option>
+              <option value="elevation" data-i18n="metric.elevation">Elevation</option>
             </select>
           </label>
-          <label id="goal-target-label">Target (km)
-            <input type="number" id="goal-target" step="0.1" min="0" placeholder="e.g. 40" />
+          <label id="goal-target-label"><span data-i18n="goals.target_label_km">Target (km)</span>
+            <input type="number" id="goal-target" step="0.1" min="0" placeholder="e.g. 40" data-i18n-attr="placeholder:common.placeholder.example_40" />
           </label>
-          <button type="submit" class="btn">Add</button>
+          <button type="submit" class="btn" data-i18n="common.add">Add</button>
         </form>
       </div>
       <div class="panel">
-        <h3>Progress</h3>
+        <h3 data-i18n="goals.progress_title">Progress</h3>
         <div id="goals-list"></div>
       </div>
     </div>
@@ -282,14 +286,14 @@
   <!-- ================= Planner view ================= -->
   <section id="view-planner" class="view hidden">
     <div class="view-head">
-      <h2>Training planner</h2>
-      <p class="view-sub">Your runs from files, plus strength, mobility, cross-training and rest sessions. Support work protects against injury and improves performance.</p>
+      <h2 data-i18n="planner.title">Training planner</h2>
+      <p class="view-sub" data-i18n="planner.sub">Your runs from files, plus strength, mobility, cross-training and rest sessions. Support work protects against injury and improves performance.</p>
       <div class="planner-toolbar">
-        <button class="btn ghost small" id="planner-prev">‹ Prev</button>
-        <button class="btn ghost small" id="planner-today">Today</button>
-        <button class="btn ghost small" id="planner-next">Next ›</button>
+        <button class="btn ghost small" id="planner-prev" data-i18n="planner.prev">‹ Prev</button>
+        <button class="btn ghost small" id="planner-today" data-i18n="planner.today">Today</button>
+        <button class="btn ghost small" id="planner-next" data-i18n="planner.next">Next ›</button>
         <span class="planner-week-label" id="planner-week-label"></span>
-        <button class="btn small" id="planner-add">＋ Log session</button>
+        <button class="btn small" id="planner-add" data-i18n="planner.add_session">＋ Log session</button>
       </div>
     </div>
     <div id="session-form-wrap" class="panel hidden"></div>
@@ -299,81 +303,81 @@
   <!-- ================= Fuel & recovery view ================= -->
   <section id="view-fuel" class="view hidden">
     <div class="view-head">
-      <h2>Fuel &amp; recovery</h2>
-      <p class="view-sub">Optional daily check-in: hydration, energy, fueling and supplements. You can also import from OpenNutriTracker (export ZIP in <code>data/nutrition/</code>) or workout exports in <code>data/workout/</code> — then reload. Never medical advice.</p>
+      <h2 data-i18n="fuel.title">Fuel &amp; recovery</h2>
+      <p class="view-sub" data-i18n-html="fuel.sub">Optional daily check-in: hydration, energy, fueling and supplements. You can also import from OpenNutriTracker (export ZIP in <code>data/nutrition/</code>) or workout exports in <code>data/workout/</code> — then reload. Never medical advice.</p>
     </div>
     <div class="fuel-grid">
       <div class="panel">
-        <h3>Daily check-in</h3>
+        <h3 data-i18n="fuel.checkin_title">Daily check-in</h3>
         <form id="nutrition-form" class="goal-form">
-          <label>Date
+          <label><span data-i18n="common.date">Date</span>
             <input type="date" id="nut-date" />
           </label>
           <div class="fb-grid">
-            <label>Hydration (L)
-              <input type="number" id="nut-hydration" step="0.25" min="0" max="10" placeholder="e.g. 2.5" />
+            <label><span data-i18n="fuel.hydration">Hydration (L)</span>
+              <input type="number" id="nut-hydration" step="0.25" min="0" max="10" placeholder="e.g. 2.5" data-i18n-attr="placeholder:common.placeholder.example_2_5" />
             </label>
-            <label>Energy (1–5)
-              <input type="number" id="nut-energy" min="1" max="5" placeholder="1–5" />
+            <label><span data-i18n="fuel.energy">Energy (1–5)</span>
+              <input type="number" id="nut-energy" min="1" max="5" placeholder="1–5" data-i18n-attr="placeholder:fuel.placeholder.scale" />
             </label>
-            <label>Appetite (1–5)
-              <input type="number" id="nut-appetite" min="1" max="5" placeholder="1–5" />
+            <label><span data-i18n="fuel.appetite">Appetite (1–5)</span>
+              <input type="number" id="nut-appetite" min="1" max="5" placeholder="1–5" data-i18n-attr="placeholder:fuel.placeholder.scale" />
             </label>
-            <label>Steps
-              <input type="number" id="nut-steps" min="0" step="100" placeholder="e.g. 8000" />
+            <label><span data-i18n="fuel.steps">Steps</span>
+              <input type="number" id="nut-steps" min="0" step="100" placeholder="e.g. 8000" data-i18n-attr="placeholder:common.placeholder.example_8000" />
             </label>
           </div>
           <div class="fb-field">
-            <span class="fb-label">Fueling (long run / hard session)</span>
+            <span class="fb-label" data-i18n="fuel.fueling_label">Fueling (long run / hard session)</span>
             <div class="fb-chips" id="nut-fueling">
-              <button type="button" class="fb-chip" data-value="before">Before</button>
-              <button type="button" class="fb-chip" data-value="during">During</button>
-              <button type="button" class="fb-chip" data-value="after">After</button>
+              <button type="button" class="fb-chip" data-value="before" data-i18n="fuel.before">Before</button>
+              <button type="button" class="fb-chip" data-value="during" data-i18n="fuel.during">During</button>
+              <button type="button" class="fb-chip" data-value="after" data-i18n="fuel.after">After</button>
             </div>
           </div>
-          <label>Fueling notes
-            <input type="text" id="nut-fueling-notes" placeholder="e.g. gels, water, breakfast" />
+          <label><span data-i18n="fuel.fueling_notes">Fueling notes</span>
+            <input type="text" id="nut-fueling-notes" placeholder="e.g. gels, water, breakfast" data-i18n-attr="placeholder:fuel.fueling_notes.placeholder" />
           </label>
           <div class="fb-field">
-            <span class="fb-label">Supplements taken</span>
+            <span class="fb-label" data-i18n="fuel.supplements_taken">Supplements taken</span>
             <div id="nut-supplements"></div>
           </div>
-          <label>Notes
-            <input type="text" id="nut-notes" placeholder="optional" />
+          <label><span data-i18n="common.notes">Notes</span>
+            <input type="text" id="nut-notes" placeholder="optional" data-i18n-attr="placeholder:common.placeholder.optional" />
           </label>
           <div class="fb-actions">
-            <button type="submit" class="btn">Save check-in</button>
+            <button type="submit" class="btn" data-i18n="fuel.save_checkin">Save check-in</button>
             <span class="fb-status" id="nut-status"></span>
           </div>
         </form>
       </div>
 
       <div class="panel">
-        <h3>Recent days</h3>
+        <h3 data-i18n="fuel.recent_days">Recent days</h3>
         <div id="nutrition-list"></div>
       </div>
 
       <div class="panel">
-        <h3>Supplements</h3>
-        <p class="panel-sub">Track adherence only — no efficacy or dosing advice.</p>
+        <h3 data-i18n="fuel.supplements_title">Supplements</h3>
+        <p class="panel-sub" data-i18n="fuel.supplements_sub">Track adherence only — no efficacy or dosing advice.</p>
         <form id="supplement-form" class="goal-form inline-form">
-          <label>Name
-            <input type="text" id="supp-name" placeholder="e.g. Vitamin D" />
+          <label><span data-i18n="common.name">Name</span>
+            <input type="text" id="supp-name" placeholder="e.g. Vitamin D" data-i18n-attr="placeholder:fuel.placeholder.supp_name" />
           </label>
-          <label>Dose
-            <input type="text" id="supp-dose" placeholder="e.g. 1000 IU" />
+          <label><span data-i18n="fuel.dose">Dose</span>
+            <input type="text" id="supp-dose" placeholder="e.g. 1000 IU" data-i18n-attr="placeholder:fuel.placeholder.supp_dose" />
           </label>
-          <label>Frequency
+          <label><span data-i18n="fuel.frequency">Frequency</span>
             <select id="supp-frequency">
-              <option value="daily">Daily</option>
-              <option value="5x_week">5×/week</option>
-              <option value="3x_week">3×/week</option>
-              <option value="2x_week">2×/week</option>
-              <option value="weekly">Weekly</option>
-              <option value="as_needed">As needed</option>
+              <option value="daily" data-i18n="freq.daily">Daily</option>
+              <option value="5x_week" data-i18n="freq.5x_week">5×/week</option>
+              <option value="3x_week" data-i18n="freq.3x_week">3×/week</option>
+              <option value="2x_week" data-i18n="freq.2x_week">2×/week</option>
+              <option value="weekly" data-i18n="freq.weekly">Weekly</option>
+              <option value="as_needed" data-i18n="freq.as_needed">As needed</option>
             </select>
           </label>
-          <button type="submit" class="btn">Add</button>
+          <button type="submit" class="btn" data-i18n="common.add">Add</button>
         </form>
         <div id="supplements-list"></div>
       </div>
@@ -383,16 +387,16 @@
   <!-- ================= Coaching view ================= -->
   <section id="view-coaching" class="view hidden">
     <div class="view-head">
-      <h2>Coaching</h2>
-      <p class="view-sub">Training load, fitness, injury risk, intensity distribution, VO2max and periodized plans — all from pace &amp; duration.</p>
-      <div class="tabs coaching-tabs" id="coaching-tabs" role="tablist" aria-label="Coaching sections">
-        <button class="tab-btn active" data-ctab="fitness">Load &amp; fitness</button>
-        <button class="tab-btn" data-ctab="acwr">Load change</button>
-        <button class="tab-btn" data-ctab="intensity">Intensity (80/20)</button>
-        <button class="tab-btn" data-ctab="vo2max">VO2max &amp; race</button>
-        <button class="tab-btn" data-ctab="plans">Training plans</button>
-        <button class="tab-btn" data-ctab="pacing">Race day</button>
-        <button class="tab-btn" data-ctab="coach">Coach</button>
+      <h2 data-i18n="nav.coaching">Coaching</h2>
+      <p class="view-sub" data-i18n="coaching.sub">Training load, fitness, injury risk, intensity distribution, VO2max and periodized plans — all from pace &amp; duration.</p>
+      <div class="tabs coaching-tabs" id="coaching-tabs" role="tablist" aria-label="Coaching sections" data-i18n-attr="aria-label:coaching.tabs_aria">
+        <button class="tab-btn active" data-ctab="fitness" data-i18n="coaching.tab.fitness">Load &amp; fitness</button>
+        <button class="tab-btn" data-ctab="acwr" data-i18n="coaching.tab.acwr">Load change</button>
+        <button class="tab-btn" data-ctab="intensity" data-i18n="coaching.tab.intensity">Intensity (80/20)</button>
+        <button class="tab-btn" data-ctab="vo2max" data-i18n="coaching.tab.vo2max">VO2max &amp; race</button>
+        <button class="tab-btn" data-ctab="plans" data-i18n="coaching.tab.plans">Training plans</button>
+        <button class="tab-btn" data-ctab="pacing" data-i18n="coaching.tab.pacing">Race day</button>
+        <button class="tab-btn" data-ctab="coach" data-i18n="coaching.tab.coach">Coach</button>
       </div>
     </div>
     <div class="coaching-body" id="coaching-body" role="tabpanel" tabindex="0"></div>
@@ -400,76 +404,76 @@
 
   <!-- ================= Profile view ================= -->
   <section id="view-profile" class="view hidden">
-    <div class="view-head"><h2>Profile</h2></div>
+    <div class="view-head"><h2 data-i18n="nav.profile">Profile</h2></div>
     <div class="profile-grid">
       <div class="panel">
-        <h3>Athlete</h3>
+        <h3 data-i18n="profile.athlete">Athlete</h3>
         <form id="profile-form" class="goal-form">
-          <label>Name
-            <input type="text" id="profile-name" placeholder="Your name" />
+          <label><span data-i18n="common.name">Name</span>
+            <input type="text" id="profile-name" placeholder="Your name" data-i18n-attr="placeholder:common.placeholder.your_name" />
           </label>
-          <label>Height (cm)
-            <input type="number" id="profile-height" step="1" min="0" placeholder="e.g. 178" />
+          <label><span data-i18n="common.height_cm">Height (cm)</span>
+            <input type="number" id="profile-height" step="1" min="0" placeholder="e.g. 178" data-i18n-attr="placeholder:common.placeholder.example_178" />
           </label>
-          <label>Birth date
+          <label><span data-i18n="common.birth_date">Birth date</span>
             <input type="date" id="profile-birth" />
           </label>
-          <button type="submit" class="btn">Save</button>
+          <button type="submit" class="btn" data-i18n="common.save">Save</button>
         </form>
         <div class="profile-derived" id="profile-derived"></div>
       </div>
 
       <div class="panel">
-        <h3>Weight tracking</h3>
-        <p class="panel-sub">Log your weight over time to follow its evolution.</p>
+        <h3 data-i18n="weight.title">Weight tracking</h3>
+        <p class="panel-sub" data-i18n="weight.sub">Log your weight over time to follow its evolution.</p>
         <div id="weight-chart"></div>
         <form id="weight-form" class="goal-form inline-form">
-          <label>Date
+          <label><span data-i18n="common.date">Date</span>
             <input type="date" id="weight-date" />
           </label>
-          <label>Weight (kg)
-            <input type="number" id="weight-kg" step="0.1" min="0" placeholder="e.g. 72.5" />
+          <label><span data-i18n="weight.kg">Weight (kg)</span>
+            <input type="number" id="weight-kg" step="0.1" min="0" placeholder="e.g. 72.5" data-i18n-attr="placeholder:weight.placeholder.example" />
           </label>
-          <button type="submit" class="btn">Add</button>
+          <button type="submit" class="btn" data-i18n="common.add">Add</button>
         </form>
         <div id="weight-list" class="weight-list"></div>
       </div>
 
       <div class="panel shoes-panel">
-        <h3>Shoes</h3>
-        <p class="panel-sub">Track the mileage of each pair. Assign a shoe to each run in the activity view; its mileage adds up automatically.</p>
+        <h3 data-i18n="shoes.title">Shoes</h3>
+        <p class="panel-sub" data-i18n="shoes.sub">Track the mileage of each pair. Assign a shoe to each run in the activity view; its mileage adds up automatically.</p>
         <form id="shoe-form" class="goal-form inline-form">
-          <label>Name
-            <input type="text" id="shoe-name" placeholder="e.g. Asics Gel Nimbus" />
+          <label><span data-i18n="common.name">Name</span>
+            <input type="text" id="shoe-name" placeholder="e.g. Asics Gel Nimbus" data-i18n-attr="placeholder:shoes.placeholder.name" />
           </label>
-          <label>Retirement threshold (km)
+          <label><span data-i18n="shoes.threshold">Retirement threshold (km)</span>
             <input type="number" id="shoe-threshold" step="10" min="0" value="600" />
           </label>
-          <label>Notes
-            <input type="text" id="shoe-notes" placeholder="optional" />
+          <label><span data-i18n="common.notes">Notes</span>
+            <input type="text" id="shoe-notes" placeholder="optional" data-i18n-attr="placeholder:common.placeholder.optional" />
           </label>
-          <button type="submit" class="btn">Add shoe</button>
+          <button type="submit" class="btn" data-i18n="shoes.add">Add shoe</button>
         </form>
         <div id="shoes-list" class="shoes-list"></div>
 
         <div class="shoe-default">
-          <h4>New runs</h4>
-          <label>Default shoe
+          <h4 data-i18n="shoes.new_runs">New runs</h4>
+          <label><span data-i18n="shoes.default_label">Default shoe</span>
             <select id="shoe-default">
-              <option value="">— none —</option>
+              <option value="" data-i18n="common.none">— none —</option>
             </select>
           </label>
           <label class="checkbox-row">
             <input type="checkbox" id="shoe-auto" />
-            Assign it automatically to runs that have no shoe
+            <span data-i18n="shoes.auto_assign">Assign it automatically to runs that have no shoe</span>
           </label>
           <p class="panel-sub" id="shoe-default-status" role="status" aria-live="polite"></p>
         </div>
       </div>
 
       <div class="panel" id="injury-panel">
-        <h3>Injury watch</h3>
-        <p class="panel-sub">
+        <h3 data-i18n="injuries.title">Injury watch</h3>
+        <p class="panel-sub" data-i18n="injuries.sub">
           Built from the pain you report in each run's post-run check-in — there
           is nothing to record twice. A hard strength session in the two days
           before the pain first appeared is shown as a possible link, with the
@@ -479,32 +483,32 @@
       </div>
 
       <div class="panel" id="export-panel">
-        <h3>Export for a coach or physiotherapist</h3>
-        <p class="panel-sub">
+        <h3 data-i18n="export.title">Export for a coach or physiotherapist</h3>
+        <p class="panel-sub" data-i18n="export.sub">
           One page: totals, load, intensity distribution, injury episodes with
           the days before them, recent strength sessions and shoe mileage.
           Generated locally; nothing is uploaded.
         </p>
         <div class="export-actions">
-          <a class="btn" href="/api/export/markdown">Download Markdown</a>
-          <a class="btn ghost" href="/report" target="_blank" rel="noopener">Print / Save as PDF</a>
+          <a class="btn" id="export-markdown-link" href="/api/export/markdown" data-i18n="export.download_markdown">Download Markdown</a>
+          <a class="btn ghost" id="export-report-link" href="/report" target="_blank" rel="noopener" data-i18n="export.print_pdf">Print / Save as PDF</a>
         </div>
       </div>
 
       <div class="panel hidden" id="account-panel">
-        <h3>Your data</h3>
+        <h3 data-i18n="account.title">Your data</h3>
         <p class="panel-sub">
-          Signed in as <strong id="account-email">…</strong>. This deployment
-          keeps one workspace per verified address, and nobody else can read it.
+          <span data-i18n-html="account.sub">Signed in as <strong id="account-email">…</strong>. This deployment
+          keeps one workspace per verified address, and nobody else can read it.</span>
         </p>
         <div class="export-actions">
-          <a class="btn" id="account-export" href="/api/account/export" download>Download all my data</a>
+          <a class="btn" id="account-export" href="/api/account/export" download data-i18n="account.download_all">Download all my data</a>
         </div>
         <form id="account-delete-form" class="goal-form">
-          <label>Type your email address to confirm deletion
-            <input type="email" id="account-confirm" autocomplete="off" spellcheck="false" placeholder="you@example.com" />
+          <label><span data-i18n="account.confirm_label">Type your email address to confirm deletion</span>
+            <input type="email" id="account-confirm" autocomplete="off" spellcheck="false" placeholder="you@example.com" data-i18n-attr="placeholder:account.confirm_placeholder" />
           </label>
-          <button type="submit" class="btn ghost" id="account-delete" disabled>Delete my data</button>
+          <button type="submit" class="btn ghost" id="account-delete" disabled data-i18n="account.delete_button">Delete my data</button>
         </form>
         <p class="panel-sub" id="account-status" role="status" aria-live="polite"></p>
       </div>
@@ -514,9 +518,9 @@
   <!-- ================= Import ================= -->
   <section id="view-import" class="view hidden" aria-labelledby="import-title">
     <div class="view-head">
-      <h2 id="import-title">Import data</h2>
+      <h2 id="import-title" data-i18n="import.title">Import data</h2>
     </div>
-    <p class="view-sub">
+    <p class="view-sub" data-i18n-html="import.sub">
       Drop files into the matching zone, or press <kbd>Enter</kbd> on a zone to
       choose them. Each folder only accepts the formats its importer understands,
       so a file cannot land somewhere nothing will read it. Files are written to
@@ -525,59 +529,59 @@
 
     <div class="drop-grid">
       <div class="panel drop-zone" data-category="running">
-        <h3>Running activities</h3>
-        <p class="panel-sub">
+        <h3 data-i18n="import.running.title">Running activities</h3>
+        <p class="panel-sub" data-i18n-html="import.running.sub">
           OpenTracks <strong>KMZ</strong>, Strava <strong>GPX</strong>,
           Garmin <strong>TCX</strong>, or a <strong>ZIP</strong> of them.
         </p>
         <div class="drop-target" tabindex="0" role="button" aria-describedby="drop-running-hint">
           <span class="drop-icon" aria-hidden="true">⬇</span>
-          <span class="drop-text">Drag activity files here, or press Enter to choose</span>
+          <span class="drop-text" data-i18n="import.running.drop">Drag activity files here, or press Enter to choose</span>
           <input type="file" class="sr-only" id="file-running" multiple accept=".kmz,.gpx,.tcx,.zip" tabindex="-1" />
         </div>
-        <p class="drop-hint" id="drop-running-hint">Stored in <code>data/running/</code>.</p>
+        <p class="drop-hint" id="drop-running-hint" data-i18n-html="import.running.hint">Stored in <code>data/running/</code>.</p>
         <div class="drop-status" id="status-running" role="status" aria-live="polite"></div>
       </div>
 
       <div class="panel drop-zone" data-category="nutrition">
-        <h3>Nutrition, weight &amp; steps</h3>
-        <p class="panel-sub">
+        <h3 data-i18n="import.nutrition.title">Nutrition, weight &amp; steps</h3>
+        <p class="panel-sub" data-i18n-html="import.nutrition.sub">
           Waistline or OpenNutriTracker <strong>CSV</strong>, <strong>JSON</strong>
           exports, or an OpenNutriTracker <strong>ZIP</strong>.
         </p>
         <div class="drop-target" tabindex="0" role="button" aria-describedby="drop-nutrition-hint">
           <span class="drop-icon" aria-hidden="true">⬇</span>
-          <span class="drop-text">Drag a nutrition export here, or press Enter to choose</span>
+          <span class="drop-text" data-i18n="import.nutrition.drop">Drag a nutrition export here, or press Enter to choose</span>
           <input type="file" class="sr-only" id="file-nutrition" multiple accept=".csv,.json,.zip" tabindex="-1" />
         </div>
-        <p class="drop-hint" id="drop-nutrition-hint">Stored in <code>data/nutrition/</code>.</p>
+        <p class="drop-hint" id="drop-nutrition-hint" data-i18n-html="import.nutrition.hint">Stored in <code>data/nutrition/</code>.</p>
         <div class="drop-status" id="status-nutrition" role="status" aria-live="polite"></div>
       </div>
 
       <div class="panel drop-zone" data-category="workout">
-        <h3>Strength &amp; mobility</h3>
-        <p class="panel-sub">
+        <h3 data-i18n="import.workout.title">Strength &amp; mobility</h3>
+        <p class="panel-sub" data-i18n-html="import.workout.sub">
           wger <strong>JSON</strong> or a generic <strong>CSV</strong> of dated sessions.
         </p>
         <div class="drop-target" tabindex="0" role="button" aria-describedby="drop-workout-hint">
           <span class="drop-icon" aria-hidden="true">⬇</span>
-          <span class="drop-text">Drag a workout export here, or press Enter to choose</span>
+          <span class="drop-text" data-i18n="import.workout.drop">Drag a workout export here, or press Enter to choose</span>
           <input type="file" class="sr-only" id="file-workout" multiple accept=".csv,.json" tabindex="-1" />
         </div>
-        <p class="drop-hint" id="drop-workout-hint">Stored in <code>data/workout/</code>.</p>
+        <p class="drop-hint" id="drop-workout-hint" data-i18n-html="import.workout.hint">Stored in <code>data/workout/</code>.</p>
         <div class="drop-status" id="status-workout" role="status" aria-live="polite"></div>
       </div>
 
       <div class="panel" id="wger-panel">
-        <h3>wger over its REST API</h3>
-        <p class="panel-sub">
+        <h3 data-i18n="import.wger.title">wger over its REST API</h3>
+        <p class="panel-sub" data-i18n-html="import.wger.sub">
           Pull weight, nutrition and strength sessions from a
           <a href="https://wger.de" target="_blank" rel="noopener noreferrer">wger</a>
           account. Needs an API key in <code>.env</code>; nothing is fetched until
           you press the button, and nothing is ever written back to wger.
         </p>
-        <button class="btn" type="button" id="wger-pull" disabled>Connect to wger</button>
-        <p class="drop-hint">
+        <button class="btn" type="button" id="wger-pull" disabled data-i18n="import.wger.connect">Connect to wger</button>
+        <p class="drop-hint" data-i18n="import.wger.hint">
           Reads the account once and writes the same JSON you would drop here.
         </p>
         <div class="drop-status" id="status-wger" role="status" aria-live="polite"></div>
@@ -590,6 +594,7 @@
 
   <script src="/static/vendor/leaflet/leaflet.js"></script>
   <script src="/static/vendor/leaflet-heat/leaflet-heat.js"></script>
+  <script src="/static/i18n.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

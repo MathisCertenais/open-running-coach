@@ -6,8 +6,11 @@ file and the code disagree, the code is wrong — except for decisions recorded 
 
 ## Language and voice
 
-1. **English only.** Code, identifiers, comments, docstrings, UI strings, commit
-   messages, issue text. A French string in a public repo is a bug.
+1. **Code in English; UI bilingual (EN/FR).** Code, identifiers, comments,
+   docstrings, test names and commit messages stay English. User-facing UI
+   strings and `/report` are bilingual (ADR-0011): English is the default and
+   fallback, French lives only in the `fr` dictionary in `app/static/i18n.js`
+   and the French report strings.
 2. **Comments explain why, not what.** A comment restating the code is noise.
    A comment naming the paper behind a formula, or the quirk a branch works
    around, is required.
@@ -103,7 +106,8 @@ file and the code disagree, the code is wrong — except for decisions recorded 
 
 A diff is ready when every line below is true.
 
-- [ ] English only, no leftover debug output or commented-out code
+- [ ] English code/comments; every UI string exists in both `en` and `fr`
+- [ ] No leftover debug output or commented-out code
 - [ ] No new runtime dependency; dev tooling not imported by `app/`
 - [ ] New tunable values live in `app/config.py`
 - [ ] Public functions typed and documented

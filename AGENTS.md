@@ -30,8 +30,11 @@ and renders them in a vanilla HTML/CSS/JS interface served by FastAPI on
 
 ## Hard rules
 
-- **English only** — code, comments, docstrings, UI text, commit messages. The
-  one exception is `site/`, the French marketing page.
+- **Code in English, UI bilingual (EN/FR)** — code, comments, docstrings and
+  commit messages stay English. User-facing UI text and the `/report` page are
+  bilingual English + French, defaulting to the browser language (ADR-0011):
+  French lives only in the `fr` dictionary in `app/static/i18n.js` and the
+  French report strings. `site/` remains the French marketing page.
 - **Runtime dependencies**: `fastapi` and `uvicorn`. Nothing else. Prefer the
   standard library. Dev-only tooling lives in `requirements-dev.txt`.
 - **Tunable constants belong in `app/config.py`**, never inline in logic.

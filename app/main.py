@@ -1565,9 +1565,9 @@ def _report_data() -> dict:
 
 
 @app.get("/api/export/markdown")
-def api_export_markdown() -> PlainTextResponse:
+def api_export_markdown(lang: str = "en") -> PlainTextResponse:
     """Download the report as Markdown (for a coach, a physio, or an archive)."""
-    text = report_mod.markdown(_report_data())
+    text = report_mod.markdown(_report_data(), lang=report_mod.resolve_lang(lang))
     filename = f"training-report-{datetime.now(timezone.utc).date().isoformat()}.md"
     return PlainTextResponse(
         text,
@@ -1577,25 +1577,34 @@ def api_export_markdown() -> PlainTextResponse:
 
 
 @app.get("/report")
-def report_page() -> HTMLResponse:
+def report_page(lang: str = "en") -> HTMLResponse:
     """Print-styled report: the browser's Save as PDF produces the document."""
-    return HTMLResponse(report_mod.html(_report_data()))
+    return HTMLResponse(
+        report_mod.html(_report_data(), lang=report_mod.resolve_lang(lang))
+    )
 
 
 # ---------------------------------------------------------------------------
 # Uploads (drag and drop)
 # ---------------------------------------------------------------------------
 @app.post("/api/upload/{category}")
-async def api_upload(category: str, filename: str, request: Request) -> dict:
+async def api_upload(
+    category: str, filename: str, request: Request, lang: str = "en"
+) -> dict:
     """Store an uploaded file in the matching data/ folder and import it.
 
     The file is sent as a raw request body rather than multipart/form-data, so
     the runtime keeps its two dependencies (python-multipart is not needed).
-    All validation lives in app/uploads.py.
+    All validation lives in app/uploads.py. ``lang=fr`` localises the rejection
+    messages and the summary shown by the UI (ADR-0011).
     """
+    fr = report_mod.resolve_lang(lang) == "fr"
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > UPLOAD_MAX_BYTES:
-        raise HTTPException(status_code=413, detail="File is too large")
+        raise HTTPException(
+            status_code=413,
+            detail="Fichier trop volumineux" if fr else "File is too large",
+        )
 
     body = await request.body()
     workspace = current_workspace()
@@ -1605,7 +1614,7 @@ async def api_upload(category: str, filename: str, request: Request) -> dict:
         target_dir = getattr(workspace, _UPLOAD_DIRECTORY_FIELDS[category])
     try:
         stored = uploads_mod.store_upload(
-            category, filename, body, target_dir=target_dir
+            category, filename, body, target_dir=target_dir, lang=lang
         )
     except uploads_mod.UploadError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.message)
@@ -1618,17 +1627,33 @@ async def api_upload(category: str, filename: str, request: Request) -> dict:
         if imported:
             summary = ", ".join(imported)
         elif len(names) == 1:
-            summary = "file stored, no activity parsed"
+            summary = (
+                "fichier enregistré, aucune activité analysée"
+                if fr
+                else "file stored, no activity parsed"
+            )
         else:
-            summary = "files stored, no activity parsed"
+            summary = (
+                "fichiers enregistrés, aucune activité analysée"
+                if fr
+                else "files stored, no activity parsed"
+            )
     elif category == "nutrition":
         stats = connectors_mod.import_nutrition_dir(
             get_store(), workspace.nutrition_dir
         )
-        summary = f"{stats['logs']} day(s) of nutrition, {stats['weights']} weight(s)"
+        summary = (
+            f"{stats['logs']} jour(s) de nutrition, {stats['weights']} poids"
+            if fr
+            else f"{stats['logs']} day(s) of nutrition, {stats['weights']} weight(s)"
+        )
     else:
         stats = connectors_mod.import_workout_dir(get_store(), workspace.workout_dir)
-        summary = f"{stats['sessions']} session(s)"
+        summary = (
+            f"{stats['sessions']} séance(s)"
+            if fr
+            else f"{stats['sessions']} session(s)"
+        )
 
     return {
         "category": category,
@@ -1802,15 +1827,20 @@ def api_reload() -> dict:
 
 
 @app.get("/")
-def index() -> HTMLResponse:
+def index(lang: str = "en") -> HTMLResponse:
     """Serve the single page, stamped with the deployment mode (ADR-0010).
 
     The frontend needs the mode to hide the coach and connector surfaces, and a
     data attribute on the document costs neither an endpoint nor a build step.
+    ``?lang=fr`` stamps ``<html lang="fr">`` server-side so the language is
+    testable without executing JavaScript (ADR-0011); the script resolves the
+    browser and stored choice at runtime.
     """
     html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
     if is_server_mode():
         html = html.replace('data-mode="local"', 'data-mode="server"', 1)
+    if report_mod.resolve_lang(lang) == "fr":
+        html = html.replace('<html lang="en"', '<html lang="fr"', 1)
     return HTMLResponse(html)
 
 

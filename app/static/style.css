@@ -153,6 +153,20 @@ html, body {
 }
 .btn-icon:hover { color: var(--orange); border-color: var(--orange); }
 
+.lang-select {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.lang-select:hover { color: var(--orange); border-color: var(--orange); }
+
 /* ----- Views ----- */
 .view { height: calc(100vh - 60px); overflow: auto; }
 .view-head { padding: 20px 24px 8px; }

@@ -45,3 +45,6 @@ bench/data/
 
 # Herdr / agent sandboxes
 .worktrees/
+
+# Cloudflare Wrangler local cache
+.wrangler/

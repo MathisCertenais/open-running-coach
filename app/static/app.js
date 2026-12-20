@@ -30,15 +30,23 @@ const state = {
 };
 
 const ACTIVITY_LABELS = {
-  running: "Running",
-  trail_running: "Trail",
-  street_running: "Road",
-  track_running: "Track",
-  unknown: "Activity",
+  running: t("activity.running"),
+  trail_running: t("activity.trail"),
+  street_running: t("activity.road"),
+  track_running: t("activity.track"),
+  unknown: t("activity.unknown"),
 };
 
-const PERIOD_LABELS = { weekly: "This week", monthly: "This month", yearly: "This year" };
-const METRIC_LABELS = { distance: "Distance", time: "Time", elevation: "Elevation" };
+const PERIOD_LABELS = {
+  weekly: t("period.weekly"),
+  monthly: t("period.monthly"),
+  yearly: t("period.yearly"),
+};
+const METRIC_LABELS = {
+  distance: t("metric.distance"),
+  time: t("metric.time"),
+  elevation: t("metric.elevation"),
+};
 
 // Deployment mode, stamped on the document by the server (ADR-0010). Server
 // mode has no per-user secrets, so the LLM coach and the wger connector are
@@ -65,6 +73,14 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[c]));
+}
+
+// Server-side detail strings are English unless the endpoint was given ?lang=
+// (uploads, report). In French, show the translated fallback rather than raw
+// English text (ADR-0011).
+function serverError(detail, fallbackKey) {
+  if (detail && I18N.lang === "en") return detail;
+  return t(fallbackKey);
 }
 
 function fmtDistance(m) {
@@ -96,28 +112,126 @@ function fmtSpeed(ms) {
 
 function fmtDate(iso) {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
 function fmtDateTime(iso) {
   if (!iso) return "";
   const d = new Date(iso);
-  return d.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-    + " · " + d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    + " · " + d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtTime(iso) {
   if (!iso) return "";
-  return new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtMonth(key) {
   const [y, m] = key.split("-");
   return new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1)
-    .toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    .toLocaleDateString(locale(), { month: "short", year: "numeric" });
 }
 
 function typeLabel(t) { return ACTIVITY_LABELS[t] || t; }
+
+const ZONE_LABELS = {
+  "Z1 Recovery": t("zone.z1"),
+  "Z2 Endurance": t("zone.z2"),
+  "Z3 Tempo": t("zone.z3"),
+  "Z4 Threshold": t("zone.z4"),
+  "Z5 VO2max": t("zone.z5"),
+  "Z6 Sprint": t("zone.z6"),
+};
+function zoneLabel(name) { return ZONE_LABELS[name] || name; }
+
+function raceLabel(label) {
+  if (label === "Half marathon") return t("race.half_marathon");
+  if (label === "Marathon") return t("race.marathon");
+  return label;
+}
+
+const BODY_LABELS = {
+  glutes: t("body.glutes"),
+  quads: t("body.quads"),
+  hamstrings: t("body.hamstrings"),
+  calves: t("body.calves"),
+  achilles: t("body.achilles"),
+  hip: t("body.hip"),
+  hip_flexors: t("body.hip_flexors"),
+  adductors: t("body.adductors"),
+  abductors: t("body.abductors"),
+  ankle: t("body.ankle"),
+  foot: t("body.foot"),
+  core: t("body.core"),
+  obliques: t("body.obliques"),
+  back: t("body.back"),
+  chest: t("body.chest"),
+  shoulders: t("body.shoulders"),
+  biceps: t("body.biceps"),
+  triceps: t("body.triceps"),
+  forearms: t("body.forearms"),
+  lats: t("body.lats"),
+  neck: t("body.neck"),
+};
+function bodyLabel(value) { return BODY_LABELS[value] || value; }
+
+const LOCATION_LABELS = {
+  knee: t("loc.knee"),
+  shin: t("loc.shin"),
+  calf: t("loc.calf"),
+  achilles: t("loc.achilles"),
+  foot: t("loc.foot"),
+  ankle: t("loc.ankle"),
+  hip: t("loc.hip"),
+  hamstring: t("loc.hamstring"),
+  quad: t("loc.quad"),
+  back: t("loc.back"),
+  other: t("loc.other"),
+};
+function locationLabel(value) { return LOCATION_LABELS[value] || value; }
+
+const SIDE_LABELS = {
+  left: t("side.left"),
+  right: t("side.right"),
+  both: t("side.both"),
+};
+function sideLabel(value) { return SIDE_LABELS[value] || value; }
+
+const SESSION_STATUS_LABELS = {
+  planned: t("session.status.planned"),
+  completed: t("session.status.completed"),
+  skipped: t("session.status.skipped"),
+};
+function sessionStatusLabel(value) { return SESSION_STATUS_LABELS[value] || value; }
+
+const FORM_BAND_LABELS = {
+  fresh: t("form.band.fresh"),
+  neutral: t("form.band.neutral"),
+  fatigued: t("form.band.fatigued"),
+};
+function formBandLabel(value) { return FORM_BAND_LABELS[value] || value; }
+
+const INJURY_READING_LABELS = {
+  "more often than your usual weeks": t("injuries.reading.more"),
+  "no different from your usual weeks": t("injuries.reading.same"),
+  "not enough history to compare with chance": t("injuries.reading.not_enough"),
+  "too few episodes to compare with chance": t("injuries.reading.too_few"),
+};
+function injuryReading(value) { return INJURY_READING_LABELS[value] || value; }
+
+const INJURY_TREND_LABELS = {
+  worse: t("injuries.trend.worse"),
+  better: t("injuries.trend.better"),
+  same: t("injuries.trend.same"),
+};
+function injuryTrend(value) { return INJURY_TREND_LABELS[value] || value; }
+
+function verdictLabel(value) {
+  if (value === "plausible") return t("injuries.plausible");
+  if (value === "coincidence") return t("injuries.coincidence");
+  return value;
+}
 
 function percentile(values, p) {
   if (!values.length) return 0;
@@ -171,7 +285,7 @@ function renderSummary(summary) {
 function renderList(activities) {
   const ul = $("#activity-list");
   ul.innerHTML = "";
-  $("#count").textContent = activities.length + " run" + (activities.length > 1 ? "s" : "");
+  $("#count").textContent = tn("activities.count_one", "activities.count_other", activities.length);
 
   for (const a of activities) {
     const li = document.createElement("li");
@@ -266,8 +380,8 @@ function drawTrack(detail) {
   }
 
   const start = vp[0], end = vp[vp.length - 1];
-  const startIcon = L.divIcon({ className: "marker-start", html: "<span>Start</span>", iconSize: [0, 0] });
-  const endIcon = L.divIcon({ className: "marker-end", html: "<span>Finish</span>", iconSize: [0, 0] });
+  const startIcon = L.divIcon({ className: "marker-start", html: `<span>${esc(t("map.start"))}</span>`, iconSize: [0, 0] });
+  const endIcon = L.divIcon({ className: "marker-end", html: `<span>${esc(t("map.finish"))}</span>`, iconSize: [0, 0] });
   L.marker([start.lat, start.lon], { icon: startIcon }).addTo(group);
   L.marker([end.lat, end.lon], { icon: endIcon }).addTo(group);
 
@@ -275,7 +389,7 @@ function drawTrack(detail) {
     if (m.lat == null || m.lon == null) continue;
     L.circleMarker([m.lat, m.lon], {
       radius: 5, color: "#1f2937", weight: 1, fillColor: "#fff", fillOpacity: 1,
-    }).bindPopup(m.description || m.name || "Marker").addTo(group);
+    }).bindPopup(m.description || m.name || t("map.marker")).addTo(group);
   }
 
   state.trackLayer = group;
@@ -290,7 +404,7 @@ function showLegend(maxSpeed) {
   state.legendControl.onAdd = () => {
     const div = L.DomUtil.create("div", "speed-legend");
     div.innerHTML =
-      '<div class="legend-title">Speed</div>' +
+      `<div class="legend-title">${esc(t("map.speed"))}</div>` +
       '<div class="legend-gradient"></div>' +
       '<div class="legend-labels"><span>0 km/h</span><span>' + maxKmh.toFixed(1) + ' km/h</span></div>';
     return div;
@@ -318,22 +432,22 @@ function renderDetail(detail) {
   $("#d-type").className = "badge " + esc(detail.activity_type);
   $("#d-type").textContent = typeLabel(detail.activity_type);
   $("#d-title").textContent = detail.has_note && detail.note
-    ? detail.note : ("Run of " + fmtDate(detail.start_time));
+    ? detail.note : t("activities.run_of", { date: fmtDate(detail.start_time) });
   $("#d-date").textContent = fmtDateTime(detail.start_time);
 
   const st = detail.stats;
   const gap = detail.analysis?.gap?.gap_pace_s_per_km;
   const statsHtml = [
-    statHtml(fmtDistance(st.distance_m), "Distance"),
-    statHtml(fmtDuration(st.moving_time_s), "Moving time"),
-    statHtml(fmtPace(st.avg_pace_s_per_km), "Avg pace"),
-    gap ? statHtml(fmtPace(gap), "GAP pace", "gap") : "",
-    statHtml(Math.round(st.elevation_gain_m) + " m", "Elevation gain"),
-    statHtml(fmtSpeed(st.max_speed_ms), "Max speed"),
+    statHtml(fmtDistance(st.distance_m), t("stat.distance")),
+    statHtml(fmtDuration(st.moving_time_s), t("stat.moving_time")),
+    statHtml(fmtPace(st.avg_pace_s_per_km), t("stat.avg_pace")),
+    gap ? statHtml(fmtPace(gap), t("stat.gap_pace"), "gap") : "",
+    statHtml(Math.round(st.elevation_gain_m) + " m", t("stat.elevation_gain")),
+    statHtml(fmtSpeed(st.max_speed_ms), t("stat.max_speed")),
   ];
   if (st.has_hr) {
-    statsHtml.push(statHtml((st.avg_hr ?? "—") + " bpm", "Avg HR"));
-    statsHtml.push(statHtml((st.max_hr ?? "—") + " bpm", "Max HR"));
+    statsHtml.push(statHtml((st.avg_hr ?? "—") + " bpm", t("stat.avg_hr")));
+    statsHtml.push(statHtml((st.max_hr ?? "—") + " bpm", t("stat.max_hr")));
   }
   $("#d-stats").innerHTML = statsHtml.join("");
 
@@ -364,7 +478,7 @@ function renderTab() {
 }
 
 function renderSplits(splits) {
-  if (!splits.length) return '<p class="empty-note">No splits available.</p>';
+  if (!splits.length) return `<p class="empty-note">${esc(t("splits.empty"))}</p>`;
   let rows = splits.map((s) => `
     <tr>
       <td class="num">${s.index}</td>
@@ -374,14 +488,14 @@ function renderSplits(splits) {
       <td class="num">${Math.round(s.elevation_gain_m)} m</td>
     </tr>`).join("");
   return `
-    <table class="data" aria-label="Splits per kilometre">
-      <thead><tr><th scope="col" class="num">Km</th><th scope="col" class="num">Distance</th><th scope="col" class="num">Time</th><th scope="col" class="num">Pace</th><th scope="col" class="num">Elev. gain</th></tr></thead>
+    <table class="data" aria-label="${esc(t("splits.aria"))}">
+      <thead><tr><th scope="col" class="num">${esc(t("splits.km"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }
 
 function renderLaps(laps) {
-  if (!laps.length) return '<p class="empty-note">No segment (lap) detected on this run.</p>';
+  if (!laps.length) return `<p class="empty-note">${esc(t("laps.empty"))}</p>`;
   let rows = laps.map((l) => `
     <tr>
       <td class="num">${l.index}</td>
@@ -392,19 +506,19 @@ function renderLaps(laps) {
       <td class="num">${Math.round(l.elevation_gain_m)} m</td>
     </tr>`).join("");
   return `
-    <table class="data" aria-label="Laps">
-      <thead><tr><th scope="col" class="num">#</th><th scope="col">Start</th><th scope="col" class="num">Distance</th><th scope="col" class="num">Time</th><th scope="col" class="num">Pace</th><th scope="col" class="num">Elev. gain</th></tr></thead>
+    <table class="data" aria-label="${esc(t("laps.aria"))}">
+      <thead><tr><th scope="col" class="num">#</th><th scope="col">${esc(t("laps.start"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }
 
 function renderZones(zones) {
   if (!zones || !zones.zones || !zones.zones.some((z) => z.time_s > 0)) {
-    return '<p class="empty-note">No usable speed data for pace zones.</p>';
+    return `<p class="empty-note">${esc(t("zones.empty"))}</p>`;
   }
   return zones.zones.map((z) => `
     <div class="zone-bar-row">
-      <div class="zone-bar-label">${esc(z.name)}</div>
+      <div class="zone-bar-label">${esc(zoneLabel(z.name))}</div>
       <div class="zone-bar-track">
         <div class="zone-bar-fill" style="width:${z.percent}%;background:${z.color}"></div>
       </div>
@@ -414,25 +528,22 @@ function renderZones(zones) {
 
 function renderGap(detail) {
   const g = detail.analysis?.gap;
-  if (!g) return '<p class="empty-note">GAP not available.</p>';
+  if (!g) return `<p class="empty-note">${esc(t("gap.empty"))}</p>`;
   const real = detail.stats.avg_pace_s_per_km;
   const delta = Math.round(real - g.gap_pace_s_per_km);
   const sign = delta >= 0 ? "+" : "−";
   return `
-    <p><strong>What is GAP (Grade-Adjusted Pace)?</strong> It estimates the pace you would have run
-       on flat ground for the same effort, by correcting for the grade of each section.</p>
-    <p>Concretely: a hilly 6:00/km run can be a <em>stronger</em> effort than a flat 5:40/km run —
-       GAP makes them comparable. Use it to compare workouts run on different routes, gauge your
-       true effort on hilly terrain, and set realistic pace targets for flat races.</p>
+    <p><strong>${esc(t("gap.what_title"))}</strong> ${esc(t("gap.what_body"))}</p>
+    <p>${t("gap.example")}</p>
     <table class="data" style="max-width:480px">
       <tbody>
-        <tr><td>Actual pace</td><td class="num">${fmtPace(real)}</td></tr>
-        <tr><td>GAP pace (flat equivalent)</td><td class="num"><b>${fmtPace(g.gap_pace_s_per_km)}</b></td></tr>
-        <tr><td>Difference due to terrain</td><td class="num">${sign}${fmtDuration(Math.abs(delta))} /km</td></tr>
-        <tr><td>Average grade (signed)</td><td class="num">${g.avg_grade_pct} %</td></tr>
+        <tr><td>${esc(t("gap.actual"))}</td><td class="num">${fmtPace(real)}</td></tr>
+        <tr><td>${esc(t("gap.flat_equiv"))}</td><td class="num"><b>${fmtPace(g.gap_pace_s_per_km)}</b></td></tr>
+        <tr><td>${esc(t("gap.difference"))}</td><td class="num">${sign}${fmtDuration(Math.abs(delta))} /km</td></tr>
+        <tr><td>${esc(t("gap.avg_grade"))}</td><td class="num">${g.avg_grade_pct} %</td></tr>
       </tbody>
     </table>
-    <p class="muted" style="font-size:12px;margin-top:10px">A GAP faster than the actual pace means a hilly route.</p>`;
+    <p class="muted" style="font-size:12px;margin-top:10px">${esc(t("gap.note"))}</p>`;
 }
 
 /* -------------------------- Selection ----------------------------- */
@@ -467,11 +578,11 @@ async function saveNote() {
       body: JSON.stringify({ note }),
     });
     if (!res.ok) throw new Error("save failed");
-    status.textContent = "Note saved ✓";
+    status.textContent = t("notes.saved");
     status.classList.add("saved");
     await loadActivities(true);
   } catch (err) {
-    status.textContent = "Error while saving";
+    status.textContent = t("errors.save");
     status.classList.remove("saved");
   }
 }
@@ -527,7 +638,7 @@ async function loadRecords() {
 function renderBestEfforts(container, efforts) {
   if (!container) return;
   const medals = ["🥇", "🥈", "🥉"];
-  if (!efforts.length) { container.innerHTML = '<p class="empty-note">No record to display.</p>'; return; }
+  if (!efforts.length) { container.innerHTML = `<p class="empty-note">${esc(t("records.empty_best"))}</p>`; return; }
   container.innerHTML = efforts.map((e, i) => `
     <div class="record-row" data-id="${esc(e.activity_id)}">
       <span class="record-medal">${medals[i] || "🏅"}</span>
@@ -551,7 +662,7 @@ function renderBestEfforts(container, efforts) {
 function renderMatchedRuns(groups) {
   const el = $("#matched-runs");
   if (!groups.length) {
-    el.innerHTML = '<p class="empty-note">No repeated route detected (requires at least 2 runs on a similar route).</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("records.empty_matched"))}</p>`;
     return;
   }
   el.innerHTML = groups.map((g) => {
@@ -559,11 +670,11 @@ function renderMatchedRuns(groups) {
     const cards = g.map((m) => `
       <div class="match-card" data-id="${esc(m.id)}">
         <span class="match-date">${fmtDate(m.date)}</span>
-        <span class="match-note">${esc(m.note || "Run")}</span>
+        <span class="match-note">${esc(m.note || t("records.run_fallback"))}</span>
         <span class="match-pace" ${m.pace_s_per_km === bestPace ? 'style="color:var(--orange)"' : ""}>${fmtPace(m.pace_s_per_km)}</span>
       </div>`).join("");
     return `<div class="match-group">
-      <div class="match-group-head">${fmtDate(g[0].date)} → ${fmtDate(g[g.length - 1].date)} · ${g.length} runs · ${fmtDistance(g[0].distance_m)}</div>
+      <div class="match-group-head">${fmtDate(g[0].date)} → ${fmtDate(g[g.length - 1].date)} · ${esc(tn("records.runs_one", "records.runs_other", g.length))} · ${fmtDistance(g[0].distance_m)}</div>
       ${cards}
     </div>`;
   }).join("");
@@ -592,14 +703,14 @@ function renderMonthly(months) {
   const chart = $("#monthly-chart");
   const table = $("#monthly-table");
   if (!months.length) {
-    chart.innerHTML = '<p class="empty-note">No monthly data.</p>';
+    chart.innerHTML = `<p class="empty-note">${esc(t("stats.empty"))}</p>`;
     table.innerHTML = "";
     return;
   }
   const maxDist = Math.max(...months.map((m) => m.distance_m));
   chart.innerHTML = months.map((m) => {
     const short = new Date(parseInt(m.month.slice(0, 4), 10), parseInt(m.month.slice(5, 7), 10) - 1, 1)
-      .toLocaleDateString("en-US", { month: "short" });
+      .toLocaleDateString(locale(), { month: "short" });
     return `
     <div class="month-col" title="${esc(fmtMonth(m.month))}: ${fmtDistance(m.distance_m)}">
       <span class="month-value">${(m.distance_m / 1000).toFixed(0)} km</span>
@@ -627,8 +738,8 @@ function renderMonthly(months) {
   }).join("");
 
   table.innerHTML = `
-    <table class="data" aria-label="Monthly statistics">
-      <thead><tr><th scope="col">Month</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Distance</th><th scope="col" class="num">Δ vs prev.</th><th scope="col" class="num">Time</th><th scope="col" class="num">Pace</th><th scope="col" class="num">Elev. gain</th></tr></thead>
+    <table class="data" aria-label="${esc(t("stats.aria"))}">
+      <thead><tr><th scope="col">${esc(t("stats.month"))}</th><th scope="col" class="num">${esc(t("stats.runs"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("stats.delta"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }
@@ -636,7 +747,7 @@ function renderMonthly(months) {
 /* ---------------------------- Goals ------------------------------- */
 
 function goalTargetUnit(metric) {
-  return { distance: "km", time: "minutes", elevation: "m" }[metric] || "";
+  return { distance: "km", time: t("goals.unit.time"), elevation: "m" }[metric] || "";
 }
 
 function goalToApi(metric, value) {
@@ -660,7 +771,7 @@ async function loadGoals() {
 function renderGoals(goals) {
   const el = $("#goals-list");
   if (!goals.length) {
-    el.innerHTML = '<p class="empty-note">No goal defined yet. Add one on the left.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("goals.empty"))}</p>`;
     return;
   }
   el.innerHTML = goals.map((g) => {
@@ -676,7 +787,7 @@ function renderGoals(goals) {
         <div class="goal-progress-track"><div class="goal-progress-fill" style="width:${pct}%"></div></div>
         <div class="goal-progress-text">
           <span>${fmtGoalValue(g.metric, p.current)}</span>
-          <span>out of ${fmtGoalValue(g.metric, g.target)}</span>
+          <span>${esc(t("goals.out_of", { target: fmtGoalValue(g.metric, g.target) }))}</span>
         </div>
       </div>`;
   }).join("");
@@ -688,7 +799,7 @@ function renderGoals(goals) {
 
 function updateGoalLabel() {
   const metric = $("#goal-metric").value;
-  $("#goal-target-label").firstChild.textContent = "Target (" + goalTargetUnit(metric) + ") ";
+  $("#goal-target-label").firstChild.textContent = t("goals.target_label", { unit: goalTargetUnit(metric) }) + " ";
 }
 
 async function addGoal(e) {
@@ -711,20 +822,20 @@ async function addGoal(e) {
 
 // Load-change bands. They describe the direction of the change, not a risk.
 const ACWR_BAND_META = {
-  ramping_down: { label: "Ramping down", color: "#3b82f6", textColor: "var(--accent-blue)" },
-  steady: { label: "Steady", color: "#10b981", textColor: "var(--success)" },
-  ramping_up: { label: "Ramping up", color: "#f59e0b", textColor: "var(--warning)" },
-  sharp_increase: { label: "Sharp increase", color: "#ef4444", textColor: "var(--danger)" },
-  after_gap: { label: "After a break", color: "#cbd5e1", textColor: "var(--text-subtle)" },
-  no_data: { label: "No data", color: "#cbd5e1", textColor: "var(--text-subtle)" },
+  ramping_down: { label: t("acwr.band.ramping_down"), color: "#3b82f6", textColor: "var(--accent-blue)" },
+  steady: { label: t("acwr.band.steady"), color: "#10b981", textColor: "var(--success)" },
+  ramping_up: { label: t("acwr.band.ramping_up"), color: "#f59e0b", textColor: "var(--warning)" },
+  sharp_increase: { label: t("acwr.band.sharp_increase"), color: "#ef4444", textColor: "var(--danger)" },
+  after_gap: { label: t("acwr.band.after_gap"), color: "#cbd5e1", textColor: "var(--text-subtle)" },
+  no_data: { label: t("acwr.band.no_data"), color: "#cbd5e1", textColor: "var(--text-subtle)" },
 };
 
 const WORKOUT_TYPE_META = {
-  recovery: { label: "Recovery", icon: "🧘" },
-  easy: { label: "Easy", icon: "🟢" },
-  long_run: { label: "Long run", icon: "🛣️" },
-  tempo: { label: "Tempo", icon: "🟡" },
-  intervals: { label: "Intervals", icon: "🔴" },
+  recovery: { label: t("workout.recovery"), icon: "🧘" },
+  easy: { label: t("workout.easy"), icon: "🟢" },
+  long_run: { label: t("workout.long_run"), icon: "🛣️" },
+  tempo: { label: t("workout.tempo"), icon: "🟡" },
+  intervals: { label: t("workout.intervals"), icon: "🔴" },
 };
 
 async function loadCoaching() {
@@ -743,10 +854,10 @@ function renderCoachingTab() {
   });
   const body = $("#coaching-body");
   const tab = state.coachingTab;
-  if (tab === "fitness") { body.innerHTML = '<p class="empty-note">Loading…</p>'; loadFitness(); }
-  else if (tab === "acwr") { body.innerHTML = '<p class="empty-note">Loading…</p>'; loadAcwr(); }
-  else if (tab === "intensity") { body.innerHTML = '<p class="empty-note">Loading…</p>'; loadIntensity(); }
-  else if (tab === "vo2max") { body.innerHTML = '<p class="empty-note">Loading…</p>'; loadVo2max(); }
+  if (tab === "fitness") { body.innerHTML = `<p class="empty-note">${esc(t("common.loading"))}</p>`; loadFitness(); }
+  else if (tab === "acwr") { body.innerHTML = `<p class="empty-note">${esc(t("common.loading"))}</p>`; loadAcwr(); }
+  else if (tab === "intensity") { body.innerHTML = `<p class="empty-note">${esc(t("common.loading"))}</p>`; loadIntensity(); }
+  else if (tab === "vo2max") { body.innerHTML = `<p class="empty-note">${esc(t("common.loading"))}</p>`; loadVo2max(); }
   else if (tab === "plans") renderPlans();
   else if (tab === "pacing") renderPacing();
   else if (tab === "coach") renderCoach();
@@ -768,7 +879,7 @@ function svgLineChart(el, datasets, opts = {}) {
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const n = Math.max(0, ...datasets.map((d) => d.points.length));
-  if (n < 1) { el.innerHTML = '<p class="empty-note">Not enough data.</p>'; return; }
+  if (n < 1) { el.innerHTML = `<p class="empty-note">${esc(t("chart.not_enough"))}</p>`; return; }
 
   let lo = Infinity, hi = -Infinity;
   for (const d of datasets) for (const p of d.points) {
@@ -787,7 +898,7 @@ function svgLineChart(el, datasets, opts = {}) {
 
   const ariaLabel = opts.ariaLabel
     || datasets.map((d) => d.name).filter(Boolean).join(", ")
-    || "Chart";
+    || t("chart.aria_fallback");
   el.setAttribute("role", "img");
   el.setAttribute("aria-label", ariaLabel);
 
@@ -848,19 +959,22 @@ function renderLoadBars(el, days) {
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const n = days.length;
-  if (n < 1) { el.innerHTML = '<p class="empty-note">No activity data.</p>'; return; }
+  if (n < 1) { el.innerHTML = `<p class="empty-note">${esc(t("chart.no_activity"))}</p>`; return; }
   const maxLoad = Math.max(1, ...days.map((d) => d.load));
   const bw = plotW / n;
   el.setAttribute("role", "img");
-  el.setAttribute("aria-label", "Daily training load");
-  let svg = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-hidden="true"><title>Daily training load</title>`;
+  el.setAttribute("aria-label", t("fitness.load_title"));
+  let svg = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-hidden="true"><title>${esc(t("fitness.load_title"))}</title>`;
   days.forEach((d, i) => {
     const h = (d.load / maxLoad) * plotH;
     const x = padL + i * bw;
     const y = padT + plotH - h;
     const source = d.source || (d.has_rpe ? "rpe" : "pace");
+    const sourceLabel = source === "mixed"
+      ? t("fitness.source.mixed")
+      : source === "rpe" ? t("fitness.source.rpe") : t("fitness.source.pace");
     const color = source === "rpe" ? "#f59e0b" : source === "mixed" ? "#a855f7" : "#1e90ff";
-    svg += `<rect x="${x + 1}" y="${y}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, h)}" fill="${color}" opacity="0.75"><title>${d.date} — ${d.load} (${source === "mixed" ? "RPE + pace" : source})</title></rect>`;
+    svg += `<rect x="${x + 1}" y="${y}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, h)}" fill="${color}" opacity="0.75"><title>${d.date} — ${d.load} (${esc(sourceLabel)})</title></rect>`;
   });
   const step = Math.max(1, Math.floor(n / 8));
   for (let i = 0; i < n; i += step) {
@@ -876,7 +990,7 @@ function shortDate(iso) {
   if (!iso) return "";
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(iso);
-  return d.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+  return d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }
 
 /* --- Fitness (load + CTL/ATL/TSB) --- */
@@ -896,41 +1010,44 @@ function renderFitness(load, fitness) {
   const html = [];
   html.push(`
     <div class="panel coaching-panel">
-      <h3>Load &amp; fitness</h3>
-      <p class="panel-sub">Fitness (CTL), fatigue (ATL) and form (TSB) follow the Coggan Performance Management Chart (Banister impulse-response model). Load comes from pace zones, or from your RPE × duration when you log an effort.</p>
+      <h3>${esc(t("coaching.tab.fitness"))}</h3>
+      <p class="panel-sub">${esc(t("fitness.sub"))}</p>
       ${cur ? `
       <div class="metric-cards">
-        <div class="metric-card"><span class="metric-value">${cur.ctl}</span><span class="metric-label">Chronic load (CTL)</span></div>
-        <div class="metric-card"><span class="metric-value">${cur.atl}</span><span class="metric-label">Acute load (ATL)</span></div>
-        <div class="metric-card"><span class="metric-value form-${cur.form}">${cur.tsb >= 0 ? "+" : ""}${cur.tsb}<small>${cur.tsb_pct != null && !cur.calibrating ? ` · ${cur.tsb_pct > 0 ? "+" : ""}${cur.tsb_pct}%` : ""}</small></span><span class="metric-label">Form (TSB)${cur.calibrating ? " — calibrating" : ""}</span></div>
+        <div class="metric-card"><span class="metric-value">${cur.ctl}</span><span class="metric-label">${esc(t("metric.ctl"))}</span></div>
+        <div class="metric-card"><span class="metric-value">${cur.atl}</span><span class="metric-label">${esc(t("metric.atl"))}</span></div>
+        <div class="metric-card"><span class="metric-value form-${cur.form}">${cur.tsb >= 0 ? "+" : ""}${cur.tsb}<small>${cur.tsb_pct != null && !cur.calibrating ? ` · ${cur.tsb_pct > 0 ? "+" : ""}${cur.tsb_pct}%` : ""}</small></span><span class="metric-label">${esc(cur.calibrating ? t("metric.tsb_calibrating") : t("metric.tsb"))}</span></div>
       </div>` : ""}
-      <h4 class="chart-title">Daily training load</h4>
+      <h4 class="chart-title">${esc(t("fitness.load_title"))}</h4>
       <div class="chart" id="load-bars"></div>
-      <p class="muted legend-line"><span class="dot" style="background:#1e90ff"></span> pace-based load · <span class="dot" style="background:#f59e0b"></span> RPE-based load</p>
+      <p class="muted legend-line"><span class="dot" style="background:#1e90ff"></span> ${esc(t("fitness.legend_pace"))} · <span class="dot" style="background:#f59e0b"></span> ${esc(t("fitness.legend_rpe"))}</p>
       ${
         (load.divergence || []).length
-          ? `<h4 class="chart-title">Felt harder or easier than the pace</h4>
+          ? `<h4 class="chart-title">${esc(t("fitness.divergence_title"))}</h4>
              <ul class="divergence-list">${load.divergence
                .map(
                  (d) =>
                    `<li><span class="muted">${fmtDate(d.date)}</span> · ${esc(d.name)} —
-                    RPE ${d.rpe} reads <b>${d.ratio}×</b> the pace estimate
-                    (${d.direction}). Heat, fatigue or illness can all do this.</li>`,
+                    ${t("fitness.divergence_reads", {
+                      rpe: d.rpe,
+                      ratio: d.ratio,
+                      direction: d.direction === "harder" ? t("fitness.direction.harder") : t("fitness.direction.easier"),
+                    })} ${esc(t("fitness.divergence_cause"))}</li>`,
                )
                .join("")}</ul>`
           : ""
       }
-      <h4 class="chart-title">Fitness vs fatigue</h4>
+      <h4 class="chart-title">${esc(t("fitness.chart_fitness"))}</h4>
       <div class="chart" id="fitness-chart"></div>
-      <p class="muted legend-line"><span class="dot" style="background:#1e90ff"></span> Fitness (CTL) · <span class="dot" style="background:#ef4444"></span> Fatigue (ATL)</p>
-      <h4 class="chart-title">Form (fresh / neutral / fatigued)</h4>
+      <p class="muted legend-line"><span class="dot" style="background:#1e90ff"></span> ${esc(t("fitness.legend_fitness"))} · <span class="dot" style="background:#ef4444"></span> ${esc(t("fitness.legend_fatigue"))}</p>
+      <h4 class="chart-title">${esc(t("fitness.chart_form"))}</h4>
       <div class="chart" id="form-chart"></div>
-      <p class="muted legend-line"><span class="dot" style="background:#10b981"></span> Form (TSB) — above +5 fresh, below −5 fatigued</p>
-      <details class="explain"><summary>How is this computed?</summary>
-        <p>Each day, Training Load (TL) = sum of your runs' load. Then:</p>
-        <p><code>CTL = CTL + (TL − CTL) / 42</code> — long-term fitness (42-day constant).</p>
-        <p><code>ATL = ATL + (TL − ATL) / 7</code> — short-term fatigue (7-day constant).</p>
-        <p><code>Form = CTL − ATL</code>. Positive = fresh, negative = fatigued. Aim to be fresh (positive form) before key workouts or races.</p>
+      <p class="muted legend-line"><span class="dot" style="background:#10b981"></span> ${esc(t("fitness.legend_form"))}</p>
+      <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
+        <p>${esc(t("fitness.explain_1"))}</p>
+        <p>${t("fitness.explain_2")}</p>
+        <p>${t("fitness.explain_3")}</p>
+        <p>${t("fitness.explain_4")}</p>
       </details>
     </div>`);
 
@@ -970,31 +1087,31 @@ function renderAcwr(data) {
   const html = [];
   html.push(`
     <div class="panel coaching-panel">
-      <h3>Load change</h3>
-      <p class="panel-sub">Your last 7 days of load compared with the 28 days before them. It describes how fast your training is changing — it is not a risk score and cannot predict an injury.</p>
+      <h3>${esc(t("coaching.tab.acwr"))}</h3>
+      <p class="panel-sub">${esc(t("acwr.sub"))}</p>
       ${cur ? `
       <div class="acwr-gauge">
         <div class="acwr-value" style="color:${band.textColor}">${cur.acwr != null ? cur.acwr.toFixed(2) : "—"}</div>
-        <div class="acwr-band-label" style="color:${band.textColor}">${band.label}</div>
+        <div class="acwr-band-label" style="color:${band.textColor}">${esc(band.label)}</div>
         <div class="acwr-scale">
-          <div class="acwr-seg" style="flex:0.8;background:#3b82f6" title="below 0.8: ramping down"></div>
-          <div class="acwr-seg" style="flex:0.5;background:#10b981" title="0.8–1.3: steady"></div>
-          <div class="acwr-seg" style="flex:0.2;background:#f59e0b" title="1.3–1.5: ramping up"></div>
-          <div class="acwr-seg" style="flex:0.7;background:#ef4444" title="1.5 and above: sharp increase"></div>
+          <div class="acwr-seg" style="flex:0.8;background:#3b82f6" title="${esc(t("acwr.seg.ramping_down"))}"></div>
+          <div class="acwr-seg" style="flex:0.5;background:#10b981" title="${esc(t("acwr.seg.steady"))}"></div>
+          <div class="acwr-seg" style="flex:0.2;background:#f59e0b" title="${esc(t("acwr.seg.ramping_up"))}"></div>
+          <div class="acwr-seg" style="flex:0.7;background:#ef4444" title="${esc(t("acwr.seg.sharp_increase"))}"></div>
           <div class="acwr-marker" style="left:${acwrMarkerLeft(cur.acwr)}%"></div>
         </div>
-        <div class="acwr-scale-labels"><span>&lt; 0.8 ramping down</span><span>0.8–1.3 steady</span><span>1.3–1.5 ramping up</span><span>≥ 1.5 sharp increase</span></div>
+        <div class="acwr-scale-labels"><span>${esc(t("acwr.scale.ramping_down"))}</span><span>${esc(t("acwr.scale.steady"))}</span><span>${esc(t("acwr.scale.ramping_up"))}</span><span>${esc(t("acwr.scale.sharp_increase"))}</span></div>
       </div>
-      <p class="muted" style="margin-top:10px">Acute (7d): <b>${cur.acute}</b> · Chronic (28d): <b>${cur.chronic}</b></p>` : ""}
-      <h4 class="chart-title">ACWR over time</h4>
+      <p class="muted" style="margin-top:10px">${t("acwr.acute_chronic", { acute: cur.acute, chronic: cur.chronic })}</p>` : ""}
+      <h4 class="chart-title">${esc(t("acwr.chart_title"))}</h4>
       <div class="chart" id="acwr-chart"></div>
-      <details class="explain"><summary>How is this computed?</summary>
-        <p><code>Recent = average load over the last 7 days</code></p>
-        <p><code>Baseline = average load over the 28 days before that (the last week is excluded)</code></p>
-        <p><code>Ratio = Recent / Baseline</code></p>
-        <p>The week is excluded from the baseline on purpose: including it makes the denominator partly the numerator, which is the coupling criticised by Lolli et al. (2019). The ratio is hidden after more than a week without training, because a break is not a decrease in fitness.</p>
-        <p><b>Not a risk score.</b> The injury-prediction claim attached to this metric does not replicate in running cohorts (Impellizzeri et al. 2020). Read it as "my load went up 40%", then decide.</p>
-        <p>See <code>docs/research/04-acwr.md</code>.</p>
+      <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
+        <p>${t("acwr.explain_1")}</p>
+        <p>${t("acwr.explain_2")}</p>
+        <p>${t("acwr.explain_3")}</p>
+        <p>${esc(t("acwr.explain_4"))}</p>
+        <p>${t("acwr.explain_5")}</p>
+        <p>${t("acwr.explain_6")}</p>
       </details>
     </div>`);
   body.innerHTML = html.join("");
@@ -1033,12 +1150,12 @@ function intensityBar(label, group, targetPct) {
   const target = Math.round(targetPct * 100);
   return `
     <div class="intensity-row">
-      <div class="intensity-label">${label}</div>
+      <div class="intensity-label">${esc(label)}</div>
       <div class="intensity-track">
         <div class="intensity-fill" style="width:${pct}%;background:${group.color}"></div>
         <div class="intensity-target" style="left:${target}%"></div>
       </div>
-      <div class="intensity-val">${pct}% <span class="muted">(target ~${target}%)</span></div>
+      <div class="intensity-val">${pct}% <span class="muted">${esc(t("intensity.target_note", { target }))}</span></div>
     </div>`;
 }
 
@@ -1049,18 +1166,21 @@ function renderIntensity(data) {
   const g = rolling.groups;
   const html = `
     <div class="panel coaching-panel">
-      <h3>Intensity distribution (80/20)</h3>
-      <p class="panel-sub">Polarized training (Seiler 2010): most of your time should be easy (Z1+Z2), a little hard (Z4–Z6), and very little "grey zone" moderate (Z3). Below is the last ${rolling.window_days} days of training.</p>
+      <h3>${esc(t("intensity.title"))}</h3>
+      <p class="panel-sub">${esc(t("intensity.sub", { days: rolling.window_days }))}</p>
       <div class="intensity-chart">
-        ${intensityBar("Easy (Z1–Z2)", g.easy, target.easy)}
-        ${intensityBar("Moderate (Z3)", g.moderate, target.moderate)}
-        ${intensityBar("Hard (Z4–Z6)", g.hard, target.hard)}
+        ${intensityBar(t("intensity.easy"), g.easy, target.easy)}
+        ${intensityBar(t("intensity.moderate"), g.moderate, target.moderate)}
+        ${intensityBar(t("intensity.hard"), g.hard, target.hard)}
       </div>
-      <p class="muted" style="margin-top:14px">Total time: <b>${fmtDuration(rolling.total_time_s)}</b> · Total distance: <b>${fmtDistance(rolling.total_distance_m)}</b> — the dashed marker shows the polarized ideal.</p>
-      <details class="explain"><summary>How is this computed?</summary>
-        <p>Each moving second is assigned to a pace zone (Z1 recovery → Z6 sprint). Zones are grouped into <b>Easy</b> (Z1+Z2), <b>Moderate</b> (Z3) and <b>Hard</b> (Z4–Z6). The % is the share of moving time spent in each group.</p>
-        <p>The 80/20 ideal: ~80% easy, and the remaining ~20% should favour hard work over moderate. Too much moderate ("grey zone") is the classic endurance-training mistake.</p>
-        <p><b>Measured by effort, not by speed.</b> Each step is classified on its grade-adjusted pace (Minetti et al. 2002, grade measured over 50&nbsp;m). On hilly terrain a week therefore looks harder here than a raw-pace chart would show — because it was.</p>
+      <p class="muted" style="margin-top:14px">${t("intensity.total", {
+        time: fmtDuration(rolling.total_time_s),
+        distance: fmtDistance(rolling.total_distance_m),
+      })}</p>
+      <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
+        <p>${t("intensity.explain_1")}</p>
+        <p>${esc(t("intensity.explain_2"))}</p>
+        <p>${t("intensity.explain_3")}</p>
       </details>
     </div>`;
   body.innerHTML = html;
@@ -1080,12 +1200,12 @@ function renderVo2max(data) {
   let predRows = preds.map((p) => {
     const actual = p.actual_time_s != null
       ? `${fmtDuration(p.actual_time_s)} <span class="muted">(${fmtDate(p.actual_date)})</span>`
-      : '<span class="muted">no race logged</span>';
+      : `<span class="muted">${esc(t("vo2.no_race"))}</span>`;
     const extrapolated = p.reliable === false
-      ? ` <span class="muted" title="Extrapolated ${p.extrapolation}× from your seed effort — treat as indicative">~</span>`
+      ? ` <span class="muted" title="${esc(t("vo2.extrapolated_title", { factor: p.extrapolation }))}">~</span>`
       : "";
     return `<tr>
-      <td>${esc(p.label)}</td>
+      <td>${esc(raceLabel(p.label))}</td>
       <td class="num">${extrapolated}${fmtDuration(p.predicted_time_s)}</td>
       <td class="num">${fmtPace(p.predicted_pace_s_per_km)}</td>
       <td class="num">${actual}</td>
@@ -1094,29 +1214,29 @@ function renderVo2max(data) {
 
   const html = `
     <div class="panel coaching-panel">
-      <h3>VO2max &amp; race predictor</h3>
-      <p class="panel-sub">"Effective VO2max" is estimated from your best efforts using the Daniels VDOT model. Race times are predicted with the Riegel formula <code>T2 = T1 × (D2/D1)^1.06</code>.</p>
+      <h3>${esc(t("vo2.title"))}</h3>
+      <p class="panel-sub">${t("vo2.sub")}</p>
       <div class="vo2max-head">
-        <div class="metric-card"><span class="metric-value">${data.effective_vo2max != null ? data.effective_vo2max.toFixed(1) : "—"}</span><span class="metric-label">Effective VO2max (ml/kg/min)</span></div>
-        ${seed ? `<div class="metric-card"><span class="metric-value">${fmtDuration(seed.time_s)}</span><span class="metric-label">Best effort ${esc(seed.label)} (${fmtDate(seed.date)})</span></div>` : ""}
+        <div class="metric-card"><span class="metric-value">${data.effective_vo2max != null ? data.effective_vo2max.toFixed(1) : "—"}</span><span class="metric-label">${esc(t("vo2.effective_label"))}</span></div>
+        ${seed ? `<div class="metric-card"><span class="metric-value">${fmtDuration(seed.time_s)}</span><span class="metric-label">${esc(t("vo2.best_effort", { label: raceLabel(seed.label), date: fmtDate(seed.date) }))}</span></div>` : ""}
       </div>
-      <table class="data" aria-label="Race time predictions" style="margin-top:12px">
-        <thead><tr><th scope="col">Distance</th><th scope="col" class="num">Predicted</th><th scope="col" class="num">Predicted pace</th><th scope="col" class="num">Your best</th></tr></thead>
+      <table class="data" aria-label="${esc(t("vo2.table_aria"))}" style="margin-top:12px">
+        <thead><tr><th scope="col">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.predicted"))}</th><th scope="col" class="num">${esc(t("vo2.predicted_pace"))}</th><th scope="col" class="num">${esc(t("vo2.your_best"))}</th></tr></thead>
         <tbody>${predRows}</tbody>
       </table>
-      <h4 class="chart-title">Critical speed</h4>
+      <h4 class="chart-title">${esc(t("vo2.critical_speed"))}</h4>
       ${renderCriticalSpeed(data.critical_speed)}
 
-      <h4 class="chart-title">Durability (fade)</h4>
+      <h4 class="chart-title">${esc(t("vo2.durability"))}</h4>
       ${renderDurability(data.durability)}
 
-      <details class="explain"><summary>How is this computed?</summary>
-        <p><b>VO2max (Daniels VDOT)</b>: from a performance (distance D, time T), velocity v = D/T and time t = T. Then:</p>
-        <p><code>%VO2max = 0.8 + 0.1894·e^(−0.012778·t) + 0.2990·e^(−0.19326·t)</code></p>
-        <p><code>VO2 = −4.60 + 0.1823·v + 0.000104·v²</code> and <code>VDOT = VO2 / %VO2max</code>.</p>
-        <p>We take the highest VDOT across your best efforts. Predictions use the Riegel exponent 1.06. Short-distance efforts predict long races less reliably — use them as a rough guide.</p>
-        <p><b>Critical speed</b> fits <code>distance = CS × time + D′</code> to your efforts between 2 and 60 minutes: the slope is the speed you can hold without emptying a finite reserve (D′). Unlike a table built from other athletes, it comes from your own points.</p>
-        <p><b>Fade</b> compares grade-adjusted pace in the two halves of a run. Positive means you slowed down; it is the dimension VO2max does not measure.</p>
+      <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
+        <p>${t("vo2.explain_1")}</p>
+        <p>${t("vo2.explain_2")}</p>
+        <p>${t("vo2.explain_3")}</p>
+        <p>${esc(t("vo2.explain_4"))}</p>
+        <p>${t("vo2.explain_5")}</p>
+        <p>${t("vo2.explain_6")}</p>
       </details>
     </div>`;
   body.innerHTML = html;
@@ -1124,23 +1244,23 @@ function renderVo2max(data) {
 
 function renderCriticalSpeed(cs) {
   if (!cs) {
-    return '<p class="empty-note">Not enough efforts between 2 and 60 minutes to fit a curve.</p>';
+    return `<p class="empty-note">${esc(t("vo2.cs_empty"))}</p>`;
   }
   const warnings = (cs.warnings || [])
     .map((w) => `<li>${esc(w)}</li>`)
     .join("");
   return `
     <div class="vo2max-head">
-      <div class="metric-card"><span class="metric-value">${fmtPace(cs.pace_s_per_km)}</span><span class="metric-label">Critical pace</span></div>
-      <div class="metric-card"><span class="metric-value">${cs.d_prime_m} m</span><span class="metric-label">D′ distance reserve</span></div>
-      <div class="metric-card"><span class="metric-value">${cs.r2 != null ? cs.r2.toFixed(3) : "—"}</span><span class="metric-label">Fit R² · ${cs.points} efforts</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtPace(cs.pace_s_per_km)}</span><span class="metric-label">${esc(t("vo2.cs_pace"))}</span></div>
+      <div class="metric-card"><span class="metric-value">${cs.d_prime_m} m</span><span class="metric-label">${esc(t("vo2.cs_dprime"))}</span></div>
+      <div class="metric-card"><span class="metric-value">${cs.r2 != null ? cs.r2.toFixed(3) : "—"}</span><span class="metric-label">${esc(t("vo2.cs_fit", { points: cs.points }))}</span></div>
     </div>
     ${warnings ? `<ul class="divergence-list">${warnings}</ul>` : ""}`;
 }
 
 function renderDurability(d) {
   if (!d || !(d.runs || []).length) {
-    return '<p class="empty-note">No run long enough yet to measure a fade.</p>';
+    return `<p class="empty-note">${esc(t("vo2.fade_empty"))}</p>`;
   }
   const rows = d.runs
     .map(
@@ -1155,11 +1275,17 @@ function renderDurability(d) {
     .join("");
   const trend =
     d.trend_pct != null
-      ? `<p class="muted">Recent ${d.runs_compared[0]} long runs fade ${d.recent_avg_fade_pct}% on average, versus ${d.previous_avg_fade_pct}% for the ${d.runs_compared[1]} before → ${d.trend_pct > 0 ? "+" : ""}${d.trend_pct} points.</p>`
+      ? `<p class="muted">${esc(t("vo2.fade_trend", {
+        recent: d.runs_compared[0],
+        recent_avg: d.recent_avg_fade_pct,
+        previous_avg: d.previous_avg_fade_pct,
+        previous: d.runs_compared[1],
+        trend: `${d.trend_pct > 0 ? "+" : ""}${d.trend_pct}`,
+      }))}</p>`
       : "";
   return `${trend}
-    <table class="data" aria-label="Fade by run">
-      <thead><tr><th scope="col">Date</th><th scope="col" class="num">Distance</th><th scope="col" class="num">First half</th><th scope="col" class="num">Second half</th><th scope="col" class="num">Fade</th></tr></thead>
+    <table class="data" aria-label="${esc(t("vo2.fade_aria"))}">
+      <thead><tr><th scope="col">${esc(t("common.date"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.first_half"))}</th><th scope="col" class="num">${esc(t("vo2.second_half"))}</th><th scope="col" class="num">${esc(t("vo2.fade"))}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }
@@ -1170,25 +1296,25 @@ async function renderPacing() {
   const body = $("#coaching-body");
   body.innerHTML = `
     <div class="panel coaching-panel">
-      <h3>Race-day pacing plan</h3>
-      <p class="panel-sub">Import the <b>course</b> GPX — a track or a route file, not one of your runs. The plan holds a constant <b>effort</b>: uphill kilometres are slower and downhill ones faster, using the same grade correction as GAP, so the total lands on your target time.</p>
+      <h3>${esc(t("pacing.title"))}</h3>
+      <p class="panel-sub">${t("pacing.sub")}</p>
       <form id="pacing-form" class="goal-form">
-        <label for="pacing-file">Course GPX
+        <label for="pacing-file"><span>${esc(t("pacing.course"))}</span>
           <input type="file" id="pacing-file" accept=".gpx,application/gpx+xml" required />
         </label>
-        <label for="pacing-distance">Target distance
+        <label for="pacing-distance"><span>${esc(t("pacing.target_distance"))}</span>
           <select id="pacing-distance"></select>
         </label>
-        <label for="pacing-minutes">Target time (minutes)
+        <label for="pacing-minutes"><span>${esc(t("pacing.target_time"))}</span>
           <input type="number" id="pacing-minutes" min="5" max="1440" step="1" />
         </label>
-        <button class="btn" type="submit">Build plan</button>
+        <button class="btn" type="submit">${esc(t("pacing.build"))}</button>
       </form>
       <p class="muted" id="pacing-hint"></p>
       <div id="pacing-result"></div>
-      <details class="explain"><summary>How is this computed?</summary>
-        <p>Each course segment gets a grade, corrected with the Minetti (2002) energy-cost polynomial. With <code>s = Σ length / factor</code>, a flat speed <code>v0 = s / target</code> makes the total exactly the target, so the plan hits the time by construction.</p>
-        <p>It is as good as the grade correction and the course file: a route with sparse or noisy elevation will produce a rougher plan.</p>
+      <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
+        <p>${t("pacing.explain_1")}</p>
+        <p>${esc(t("pacing.explain_2"))}</p>
       </details>
     </div>`;
 
@@ -1199,20 +1325,20 @@ async function renderPacing() {
     const data = await fetch("/api/coaching/vo2max").then((r) => r.json());
     const preds = (data.predictions || []).filter((p) => p.predicted_time_s);
     select.innerHTML = preds
-      .map((p) => `<option value="${Math.round(p.predicted_time_s / 60)}">${esc(p.label)} — ${fmtDuration(p.predicted_time_s)}</option>`)
+      .map((p) => `<option value="${Math.round(p.predicted_time_s / 60)}">${esc(raceLabel(p.label))} — ${fmtDuration(p.predicted_time_s)}</option>`)
       .join("");
     if (preds.length) {
       const half = preds.find((p) => /half|21/i.test(p.label)) || preds[preds.length - 1];
       minutes.value = Math.round((half.predicted_time_s || 0) / 60);
-      hint.textContent = "Default target is your predicted time; change the distance or type a time to override.";
+      hint.textContent = t("pacing.hint_default");
     } else {
-      hint.textContent = "No race prediction yet: type a target time.";
+      hint.textContent = t("pacing.hint_no_prediction");
     }
     select.addEventListener("change", () => {
       minutes.value = select.value;
     });
   } catch (err) {
-    hint.textContent = "Could not load your predictions; type a target time.";
+    hint.textContent = t("pacing.hint_load_error");
   }
 
   $("#pacing-form").addEventListener("submit", async (event) => {
@@ -1222,10 +1348,10 @@ async function renderPacing() {
     if (!file) return;
     const seconds = Math.round(Number(minutes.value) * 60);
     if (!seconds || seconds < 300) {
-      result.innerHTML = '<p class="empty-note">Enter a target time of at least 5 minutes.</p>';
+      result.innerHTML = `<p class="empty-note">${esc(t("pacing.min_time"))}</p>`;
       return;
     }
-    result.innerHTML = '<p class="empty-note">Building the plan…</p>';
+    result.innerHTML = `<p class="empty-note">${esc(t("pacing.building"))}</p>`;
     const res = await fetch(`/api/coaching/pacing?target_time_s=${seconds}`, {
       method: "POST",
       headers: { "Content-Type": "application/gpx+xml" },
@@ -1233,7 +1359,7 @@ async function renderPacing() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      result.innerHTML = `<p class="empty-note">${esc(data.detail || "Could not read the course.")}</p>`;
+      result.innerHTML = `<p class="empty-note">${esc(serverError(data.detail, "pacing.read_error"))}</p>`;
       return;
     }
     renderPacingPlan(result, data);
@@ -1254,16 +1380,16 @@ function renderPacingPlan(host, plan) {
     .join("");
   host.innerHTML = `
     <div class="vo2max-head" style="margin-top:14px">
-      <div class="metric-card"><span class="metric-value">${(plan.distance_m / 1000).toFixed(1)} km</span><span class="metric-label">Course · ${plan.elevation_gain_m} m climb</span></div>
-      <div class="metric-card"><span class="metric-value">${fmtDuration(plan.target_time_s)}</span><span class="metric-label">Target time</span></div>
-      <div class="metric-card"><span class="metric-value">${fmtPace(plan.average_pace_s_per_km)}</span><span class="metric-label">Average pace</span></div>
-      <div class="metric-card"><span class="metric-value">${fmtPace(plan.flat_equivalent_pace_s_per_km)}</span><span class="metric-label">Flat-equivalent effort</span></div>
+      <div class="metric-card"><span class="metric-value">${(plan.distance_m / 1000).toFixed(1)} km</span><span class="metric-label">${esc(t("pacing.card_course", { climb: plan.elevation_gain_m }))}</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtDuration(plan.target_time_s)}</span><span class="metric-label">${esc(t("pacing.card_target"))}</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtPace(plan.average_pace_s_per_km)}</span><span class="metric-label">${esc(t("pacing.card_avg_pace"))}</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtPace(plan.flat_equivalent_pace_s_per_km)}</span><span class="metric-label">${esc(t("pacing.card_flat_effort"))}</span></div>
     </div>
-    <table class="data" aria-label="Pacing splits" style="margin-top:12px">
-      <thead><tr><th scope="col" class="num">Km</th><th scope="col" class="num">Climb</th><th scope="col" class="num">Grade</th><th scope="col" class="num">Pace</th><th scope="col" class="num">Elapsed</th></tr></thead>
+    <table class="data" aria-label="${esc(t("pacing.table_aria"))}" style="margin-top:12px">
+      <thead><tr><th scope="col" class="num">${esc(t("splits.km"))}</th><th scope="col" class="num">${esc(t("pacing.climb"))}</th><th scope="col" class="num">${esc(t("pacing.grade"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("pacing.elapsed"))}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <p class="muted" style="margin-top:8px">${esc(plan.model)}. Constraint: constant effort — a hilly course is not run at a constant pace.</p>`;
+    <p class="muted" style="margin-top:8px">${esc(t("pacing.constraint", { model: plan.model }))}</p>`;
 }
 
 /* --- Plans --- */
@@ -1273,38 +1399,38 @@ function renderPlans() {
   body.innerHTML = `
     <div class="coaching-grid">
       <div class="panel">
-        <h3>New training plan</h3>
-        <p class="panel-sub">Build a periodized plan: 80/20 distribution, ~+10% weekly volume, deload every 4th week.</p>
+        <h3>${esc(t("plans.new_title"))}</h3>
+        <p class="panel-sub">${esc(t("plans.sub"))}</p>
         <form id="plan-form" class="goal-form">
-          <label>Plan name
-            <input type="text" id="plan-name" placeholder="e.g. Spring marathon" />
+          <label><span>${esc(t("plans.name"))}</span>
+            <input type="text" id="plan-name" placeholder="${esc(t("plans.placeholder_name"))}" />
           </label>
-          <label>Goal type
+          <label><span>${esc(t("plans.goal_type"))}</span>
             <select id="plan-mode">
-              <option value="race">Race (distance + date)</option>
-              <option value="km">Weekly distance target</option>
-              <option value="time">Weekly time target</option>
+              <option value="race">${esc(t("plans.mode.race"))}</option>
+              <option value="km">${esc(t("plans.mode.km"))}</option>
+              <option value="time">${esc(t("plans.mode.time"))}</option>
             </select>
           </label>
           <div id="plan-race-fields">
-            <label>Race distance
+            <label><span>${esc(t("plans.race_distance"))}</span>
               <select id="plan-distance">
                 <option value="5000">5 km</option>
                 <option value="10000">10 km</option>
-                <option value="21097">Half marathon</option>
-                <option value="42195">Marathon</option>
+                <option value="21097">${esc(t("race.half_marathon"))}</option>
+                <option value="42195">${esc(t("race.marathon"))}</option>
               </select>
             </label>
-            <label>Race date
+            <label><span>${esc(t("plans.race_date"))}</span>
               <input type="date" id="plan-date" />
             </label>
           </div>
           <div id="plan-volume-fields" class="hidden">
-            <label id="plan-volume-label">Weekly volume (km)
-              <input type="number" id="plan-volume" step="1" min="5" placeholder="e.g. 40" />
+            <label id="plan-volume-label"><span>${esc(t("plans.volume_km"))}</span>
+              <input type="number" id="plan-volume" step="1" min="5" placeholder="${esc(t("common.placeholder.example_40"))}" />
             </label>
           </div>
-          <label>Sessions per week
+          <label><span>${esc(t("plans.sessions_per_week"))}</span>
             <select id="plan-sessions">
               <option value="3">3</option>
               <option value="4" selected>4</option>
@@ -1312,11 +1438,11 @@ function renderPlans() {
               <option value="6">6</option>
             </select>
           </label>
-          <button type="submit" class="btn">Generate plan</button>
+          <button type="submit" class="btn">${esc(t("plans.generate"))}</button>
         </form>
       </div>
       <div class="panel">
-        <h3>Saved plans</h3>
+        <h3>${esc(t("plans.saved"))}</h3>
         <div id="plans-list"></div>
       </div>
     </div>
@@ -1332,8 +1458,8 @@ function updatePlanMode() {
   $("#plan-race-fields").classList.toggle("hidden", mode !== "race");
   $("#plan-volume-fields").classList.toggle("hidden", mode === "race");
   const volLabel = $("#plan-volume-label");
-  if (mode === "km") { volLabel.innerHTML = "Weekly volume (km) <input type=\"number\" id=\"plan-volume\" step=\"1\" min=\"5\" placeholder=\"e.g. 40\" />"; }
-  else if (mode === "time") { volLabel.innerHTML = "Weekly volume (minutes) <input type=\"number\" id=\"plan-volume\" step=\"15\" min=\"30\" placeholder=\"e.g. 240\" />"; }
+  if (mode === "km") { volLabel.innerHTML = `<span>${esc(t("plans.volume_km"))}</span> <input type="number" id="plan-volume" step="1" min="5" placeholder="${esc(t("common.placeholder.example_40"))}" />`; }
+  else if (mode === "time") { volLabel.innerHTML = `<span>${esc(t("plans.volume_min"))}</span> <input type="number" id="plan-volume" step="15" min="30" placeholder="${esc(t("plans.placeholder_volume_min"))}" />`; }
 }
 
 async function submitPlan(e) {
@@ -1345,15 +1471,15 @@ async function submitPlan(e) {
   if (mode === "race") {
     payload.goal_distance_m = parseInt($("#plan-distance").value, 10);
     const d = $("#plan-date").value;
-    if (!d) { alert("Please choose a race date."); return; }
+    if (!d) { alert(t("plans.err_date")); return; }
     payload.goal_date = d;
   } else if (mode === "km") {
     const km = parseFloat($("#plan-volume").value);
-    if (!km || km <= 0) { alert("Please enter a weekly volume."); return; }
+    if (!km || km <= 0) { alert(t("plans.err_volume")); return; }
     payload.weekly_target_m = km * 1000;
   } else {
     const min = parseFloat($("#plan-volume").value);
-    if (!min || min <= 0) { alert("Please enter a weekly volume."); return; }
+    if (!min || min <= 0) { alert(t("plans.err_volume")); return; }
     payload.weekly_target_s = min * 60;
   }
   const res = await fetch("/api/coaching/plans", {
@@ -1378,8 +1504,9 @@ function renderPlanDetail(plan) {
         <span class="plan-session-meta">${s.duration_min} min · ${s.distance_km} km · ${esc(s.zones)}</span>
       </div>`;
     }).join("");
+    const weekType = w.type === "deload" ? t("plans.week_type.deload") : t("plans.week_type.build");
     return `<div class="plan-week ${w.type}">
-      <div class="plan-week-head"><b>Week ${w.week}</b> <span class="badge ${w.type}">${w.type}</span> <span class="muted">${w.volume_min} min / week</span></div>
+      <div class="plan-week-head"><b>${esc(t("plans.week", { week: w.week }))}</b> <span class="badge ${w.type}">${esc(weekType)}</span> <span class="muted">${esc(t("plans.min_per_week", { minutes: w.volume_min }))}</span></div>
       ${sessions}
     </div>`;
   }).join("");
@@ -1387,13 +1514,22 @@ function renderPlanDetail(plan) {
   el.innerHTML = `
     <div class="panel">
       <h3>${esc(plan.name)}</h3>
-      <p class="panel-sub">${esc(plan.goal_description)} · ${plan.weeks} weeks · peak ${plan.peak_weekly_min} min/week (${(plan.peak_weekly_min / 60).toFixed(1)} h)</p>
+      <p class="panel-sub">${esc(t("plans.meta", {
+        goal: plan.goal_description,
+        weeks: plan.weeks,
+        peak: plan.peak_weekly_min,
+        peak_h: (plan.peak_weekly_min / 60).toFixed(1),
+      }))}</p>
       ${
         plan.projection
-          ? `<p class="panel-sub">Projected chronic load: <b>${plan.projection.start_ctl}</b> → <b>${plan.projection.final_ctl}</b> at the end (peak ${plan.projection.peak_ctl}). Estimate from session minutes × type weight, not a promise.</p>`
+          ? `<p class="panel-sub">${t("plans.projection", {
+            start: plan.projection.start_ctl,
+            end: plan.projection.final_ctl,
+            peak: plan.projection.peak_ctl,
+          })}</p>`
           : ""
       }
-      <p class="panel-sub">Strength, mobility and rest sessions are scheduled automatically — see the <b>Planner</b> tab to view, complete or edit them.</p>
+      <p class="panel-sub">${t("plans.support_note")}</p>
       <div class="plan-weeks">${weekCards}</div>
     </div>`;
 }
@@ -1404,16 +1540,16 @@ async function loadPlansList() {
   const el = $("#plans-list");
   const plans = data.plans || [];
   if (!plans.length) {
-    el.innerHTML = '<p class="empty-note">No saved plan yet.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("plans.empty"))}</p>`;
     return;
   }
   el.innerHTML = plans.map((p) => `
     <div class="plan-row" data-id="${p.id}">
       <div class="plan-row-info">
         <b>${esc(p.name)}</b>
-        <span class="muted">${esc(p.goal_description)} · ${p.weeks} weeks</span>
+        <span class="muted">${esc(p.goal_description)} · ${esc(t("plans.weeks", { count: p.weeks }))}</span>
       </div>
-      <button class="btn ghost small plan-open">Open</button>
+      <button class="btn ghost small plan-open">${esc(t("common.open"))}</button>
       <button class="btn ghost small plan-delete">✕</button>
     </div>`).join("");
   el.querySelectorAll(".plan-open").forEach((b) => b.addEventListener("click", async () => {
@@ -1429,12 +1565,22 @@ async function loadPlansList() {
 
 /* --- Coach (insight cards + optional LLM chat) --- */
 
+// Canonical English prompts, frozen against bench/fixtures (test_bench_fixtures
+// checks they match the UI). The displayed text is translated per language.
 const COACH_SUGGESTIONS = [
   "What should I do this week?",
   "Why did my load change?",
   "How is my 80/20 balance?",
   "Am I ready for a 10k?",
   "Review my last 4 weeks.",
+];
+
+const COACH_SUGGESTIONS_I18N = [
+  t("coach.suggestion_1"),
+  t("coach.suggestion_2"),
+  t("coach.suggestion_3"),
+  t("coach.suggestion_4"),
+  t("coach.suggestion_5"),
 ];
 
 /* --------------------------- Coach chat --------------------------- */
@@ -1444,25 +1590,25 @@ function renderChatPanel(hostId, prefix) {
   if (!host) return;
   if (SERVER_MODE) return;
   host.innerHTML = `
-    <div class="coach-status" id="${prefix}-status">Checking…</div>
+    <div class="coach-status" id="${prefix}-status">${esc(t("coach.status_checking"))}</div>
     <div class="coach-model-row">
-      <label class="coach-model-label" for="${prefix}-model">Model</label>
+      <label class="coach-model-label" for="${prefix}-model">${esc(t("coach.model"))}</label>
       <select id="${prefix}-model" class="coach-model"></select>
-      <button class="btn ghost small hidden" type="button" id="${prefix}-model-edit">Edit</button>
-      <button class="btn ghost small hidden" type="button" id="${prefix}-model-delete">Delete</button>
+      <button class="btn ghost small hidden" type="button" id="${prefix}-model-edit">${esc(t("common.edit"))}</button>
+      <button class="btn ghost small hidden" type="button" id="${prefix}-model-delete">${esc(t("common.delete"))}</button>
       <button class="btn ghost small hidden" type="button" id="${prefix}-model-restore"
-        title="Bring back the shipped models you deleted">Restore</button>
+        title="${esc(t("coach.restore_title"))}">${esc(t("coach.restore"))}</button>
     </div>
     <div id="${prefix}-model-form" class="model-form-host hidden"></div>
     <div class="coach-messages" id="${prefix}-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
     <div class="coach-suggestions" id="${prefix}-suggestions"></div>
     <form id="${prefix}-form" class="coach-input-row">
-      <label class="sr-only" for="${prefix}-input">Message to the coach</label>
-      <textarea id="${prefix}-input" rows="2" placeholder="Ask about your training, load, race readiness…"></textarea>
+      <label class="sr-only" for="${prefix}-input">${esc(t("coach.message_label"))}</label>
+      <textarea id="${prefix}-input" rows="2" placeholder="${esc(t("coach.input_placeholder"))}"></textarea>
       <div class="coach-actions">
-        <button class="btn" type="submit" id="${prefix}-send">Send</button>
-        <button class="btn ghost" type="button" id="${prefix}-review">Weekly review</button>
-        <button class="btn ghost" type="button" id="${prefix}-clear">Clear</button>
+        <button class="btn" type="submit" id="${prefix}-send">${esc(t("coach.send"))}</button>
+        <button class="btn ghost" type="button" id="${prefix}-review">${esc(t("coach.weekly_review"))}</button>
+        <button class="btn ghost" type="button" id="${prefix}-clear">${esc(t("coach.clear"))}</button>
       </div>
     </form>`;
   renderChatHistory(prefix);
@@ -1492,7 +1638,7 @@ function renderChatPanel(hostId, prefix) {
 function renderChatSuggestions(prefix) {
   const el = document.getElementById(prefix + "-suggestions");
   if (!el) return;
-  el.innerHTML = COACH_SUGGESTIONS.map((s) =>
+  el.innerHTML = COACH_SUGGESTIONS_I18N.map((s) =>
     `<button type="button" class="coach-chip">${esc(s)}</button>`).join("");
   el.querySelectorAll(".coach-chip").forEach((b) =>
     b.addEventListener("click", () => sendChatFrom(prefix, b.textContent)));
@@ -1517,7 +1663,7 @@ function addChatBubble(prefix, role, text) {
 }
 
 function addChatThinking(prefix) {
-  return addChatBubble(prefix, "assistant thinking", "Coach is thinking…");
+  return addChatBubble(prefix, "assistant thinking", t("coach.thinking"));
 }
 
 function renderCoachText(text) {
@@ -1558,10 +1704,10 @@ async function loadChatStatus(prefix, preferredId = null) {
       select.innerHTML =
         chatModels
           .map((m) => {
-            const missing = m.configured ? "" : " (missing key)";
+            const missing = m.configured ? "" : ` ${t("coach.missing_key")}`;
             return `<option value="${esc(m.id)}"${m.configured ? "" : " disabled"}>${esc(m.name)}${missing}</option>`;
           })
-          .join("") + `<option value="${NEW_MODEL_VALUE}">＋ New model…</option>`;
+          .join("") + `<option value="${NEW_MODEL_VALUE}">${esc(t("coach.new_model"))}</option>`;
       const stored = preferredId || localStorage.getItem("coachModel");
       const preferred =
         chatModels.find((m) => m.id === stored && m.configured) ||
@@ -1588,7 +1734,7 @@ async function loadChatStatus(prefix, preferredId = null) {
     });
   } catch (err) {
     console.error(err);
-    el.textContent = "Could not check coach status.";
+    el.textContent = t("coach.err_status");
   }
 }
 
@@ -1624,12 +1770,12 @@ async function restoreHiddenModels(prefix) {
     const res = await fetch("/api/coaching/models/restore", { method: "POST" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      showModelError(prefix, data.detail || "Could not restore the models.");
+      showModelError(prefix, serverError(data.detail, "coach.err_restore"));
       return;
     }
   } catch (err) {
     console.error(err);
-    showModelError(prefix, "Network error while restoring the models.");
+    showModelError(prefix, t("coach.err_restore_network"));
     return;
   }
   await loadChatStatus(prefix);
@@ -1640,9 +1786,8 @@ async function deleteSelectedModel(prefix) {
   if (!model) return;
   const shipped = model.source !== "local";
   const message = shipped
-    ? `Delete the AI model "${model.name}"? It is a shipped model: it will be ` +
-      "hidden on this machine (models.json is not modified) and its key stays in .env."
-    : `Delete the AI model "${model.name}"? Its stored key is removed from .env.`;
+    ? t("coach.confirm_delete_shipped", { name: model.name })
+    : t("coach.confirm_delete_local", { name: model.name });
   if (!confirm(message)) return;
   try {
     const res = await fetch(`/api/coaching/models/${encodeURIComponent(model.id)}`, {
@@ -1650,12 +1795,12 @@ async function deleteSelectedModel(prefix) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      showModelError(prefix, data.detail || "Could not delete the model.");
+      showModelError(prefix, serverError(data.detail, "coach.err_delete"));
       return;
     }
   } catch (err) {
     console.error(err);
-    showModelError(prefix, "Network error while deleting the model.");
+    showModelError(prefix, t("coach.err_delete_network"));
     return;
   }
   hideNewModelForm(prefix);
@@ -1692,40 +1837,38 @@ function renderModelForm(prefix, model = null) {
   host.classList.remove("hidden");
   host.innerHTML = `
     <form class="model-form" id="${prefix}-mf">
-      <h4>${isEdit ? "Edit model" : "Add a model"}</h4>
+      <h4>${esc(isEdit ? t("coach.form_edit_title") : t("coach.form_add_title"))}</h4>
       <p class="panel-sub">${isEdit
-        ? "Change this endpoint. The stored key is kept unless you type a new one."
-        : `Any OpenAI-compatible endpoint. The key is written to <code>.env</code> on this
-      machine — never to the database, never back to the browser.`}</p>
-      <label for="${prefix}-m-name">Display name
-        <input type="text" id="${prefix}-m-name" required placeholder="e.g. My gateway" value="${value(model && model.name)}" />
+        ? esc(t("coach.form_edit_sub"))
+        : t("coach.form_add_sub")}</p>
+      <label for="${prefix}-m-name"><span>${esc(t("coach.form_name"))}</span>
+        <input type="text" id="${prefix}-m-name" required placeholder="${esc(t("coach.placeholder_name"))}" value="${value(model && model.name)}" />
       </label>
-      <label for="${prefix}-m-model">Model id
-        <input type="text" id="${prefix}-m-model" required placeholder="e.g. gpt-4o-mini" value="${value(model && model.model)}" />
+      <label for="${prefix}-m-model"><span>${esc(t("coach.form_model"))}</span>
+        <input type="text" id="${prefix}-m-model" required placeholder="${esc(t("coach.placeholder_model"))}" value="${value(model && model.model)}" />
       </label>
-      <label for="${prefix}-m-base">Base URL
+      <label for="${prefix}-m-base"><span>${esc(t("coach.form_base"))}</span>
         <input type="url" id="${prefix}-m-base" required placeholder="https://api.example.com/v1" value="${value(model && model.apiBase)}" />
       </label>
-      <label for="${prefix}-m-key">API key <span class="muted">(${isEdit
-        ? "leave empty to keep the stored key"
-        : "leave empty for a local server"})</span>
+      <label for="${prefix}-m-key"><span>${esc(t("coach.form_key"))} <span class="muted">(${esc(isEdit
+        ? t("coach.form_key_edit_hint")
+        : t("coach.form_key_add_hint"))})</span></span>
         <input type="password" id="${prefix}-m-key" autocomplete="off" placeholder="sk-…" />
       </label>
       <details class="model-advanced">
-        <summary>Advanced</summary>
-        <label for="${prefix}-m-path">Chat path
+        <summary>${esc(t("coach.form_advanced"))}</summary>
+        <label for="${prefix}-m-path"><span>${esc(t("coach.form_path"))}</span>
           <input type="text" id="${prefix}-m-path" placeholder="/chat/completions" value="${value(model && model.chatPath)}" />
         </label>
-        <label for="${prefix}-m-headers">Extra headers (JSON, non-secret)
+        <label for="${prefix}-m-headers"><span>${esc(t("coach.form_headers"))}</span>
           <input type="text" id="${prefix}-m-headers" placeholder='{"x-opencode-session": "{session}"}'
             value="${value(headersJson)}" />
         </label>
-        <p class="panel-sub">For gateways that need a routing hint. <code>{session}</code> is
-        replaced by a stable id per server run. Never put a secret here — use the API key.</p>
+        <p class="panel-sub">${t("coach.form_headers_note")}</p>
       </details>
       <div class="model-form-actions">
-        <button class="btn" type="submit">${isEdit ? "Save changes" : "Add model"}</button>
-        <button class="btn ghost" type="button" id="${prefix}-m-cancel">Cancel</button>
+        <button class="btn" type="submit">${esc(isEdit ? t("coach.save_changes") : t("coach.add_model"))}</button>
+        <button class="btn ghost" type="button" id="${prefix}-m-cancel">${esc(t("common.cancel"))}</button>
         <span class="fb-status" id="${prefix}-m-status" role="status" aria-live="polite"></span>
       </div>
     </form>`;
@@ -1735,7 +1878,7 @@ function renderModelForm(prefix, model = null) {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    statusEl.textContent = isEdit ? "Saving…" : "Adding…";
+    statusEl.textContent = isEdit ? t("coach.saving") : t("coach.adding");
     const payload = {
       name: document.getElementById(`${prefix}-m-name`).value.trim(),
       model: document.getElementById(`${prefix}-m-model`).value.trim(),
@@ -1754,7 +1897,9 @@ function renderModelForm(prefix, model = null) {
     );
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      statusEl.textContent = data.detail || `Could not ${isEdit ? "save" : "add"} the model.`;
+      statusEl.textContent = isEdit
+        ? serverError(data.detail, "coach.err_save_model")
+        : serverError(data.detail, "coach.err_add_model");
       return;
     }
     document.getElementById(`${prefix}-m-key`).value = "";
@@ -1776,10 +1921,10 @@ function updateChatStatusLine(prefix, status) {
   const chosen = select ? select.value : "";
   const model = (status.models || []).find((m) => m.id === chosen);
   if (status.configured) {
-    el.innerHTML = `<span class="coach-ok">● Coach online</span>${model ? ` · ${esc(model.name)}` : ""}`;
+    el.innerHTML = `<span class="coach-ok">${esc(t("coach.online"))}</span>${model ? ` · ${esc(model.name)}` : ""}`;
     el.classList.remove("warn");
   } else {
-    el.innerHTML = `<span class="coach-off">● Coach not configured</span> — add the model key in <code>.env</code> (see <code>models.json</code>) and restart. The insight cards still work offline.`;
+    el.innerHTML = `<span class="coach-off">${t("coach.not_configured")}</span>`;
     el.classList.add("warn");
   }
 }
@@ -1788,7 +1933,7 @@ async function sendChatFrom(prefix, text) {
   text = (text || "").trim();
   if (!text) return;
   if (!state.coachConfigured) {
-    addChatBubble(prefix, "assistant", "⚠️ The coach is not configured yet.");
+    addChatBubble(prefix, "assistant", "⚠️ " + t("coach.not_configured_yet"));
     return;
   }
   const history = state.chatHistory.slice();
@@ -1807,23 +1952,23 @@ async function sendChatFrom(prefix, text) {
     const data = await res.json().catch(() => ({}));
     if (thinking) thinking.remove();
     if (!res.ok) {
-      addChatBubble(prefix, "assistant", "⚠️ " + (data.detail || "The coach is unavailable right now."));
+      addChatBubble(prefix, "assistant", "⚠️ " + serverError(data.detail, "coach.unavailable"));
       return;
     }
     addChatBubble(prefix, "assistant", data.reply);
     state.chatHistory.push({ role: "assistant", content: data.reply });
   } catch (err) {
     if (thinking) thinking.remove();
-    addChatBubble(prefix, "assistant", "⚠️ Network error while contacting the coach.");
+    addChatBubble(prefix, "assistant", "⚠️ " + t("coach.network_error"));
   }
 }
 
 async function chatReviewFrom(prefix) {
   if (!state.coachConfigured) {
-    addChatBubble(prefix, "assistant", "⚠️ The coach is not configured yet.");
+    addChatBubble(prefix, "assistant", "⚠️ " + t("coach.not_configured_yet"));
     return;
   }
-  const prompt = "Give me a weekly review.";
+  const prompt = t("coach.review_prompt");
   addChatBubble(prefix, "user", prompt);
   const thinking = addChatThinking(prefix);
   const model = document.getElementById(prefix + "-model")?.value || null;
@@ -1836,7 +1981,7 @@ async function chatReviewFrom(prefix) {
     const data = await res.json().catch(() => ({}));
     if (thinking) thinking.remove();
     if (!res.ok) {
-      addChatBubble(prefix, "assistant", "⚠️ " + (data.detail || "The coach is unavailable right now."));
+      addChatBubble(prefix, "assistant", "⚠️ " + serverError(data.detail, "coach.unavailable"));
       return;
     }
     addChatBubble(prefix, "assistant", data.review);
@@ -1844,7 +1989,7 @@ async function chatReviewFrom(prefix) {
     state.chatHistory.push({ role: "assistant", content: data.review });
   } catch (err) {
     if (thinking) thinking.remove();
-    addChatBubble(prefix, "assistant", "⚠️ Network error while contacting the coach.");
+    addChatBubble(prefix, "assistant", "⚠️ " + t("coach.network_error"));
   }
 }
 
@@ -1853,12 +1998,12 @@ function renderCoach() {
   body.innerHTML = `
     <div class="coach-grid">
       <div class="panel coach-insights-panel">
-        <h3>What your data says</h3>
-        <p class="panel-sub">Automatic, rule-based observations — always available, even offline.</p>
-        <div id="coach-insights"><p class="empty-note">Loading…</p></div>
+        <h3>${esc(t("coach.insights_title"))}</h3>
+        <p class="panel-sub">${esc(t("coach.insights_sub"))}</p>
+        <div id="coach-insights"><p class="empty-note">${esc(t("common.loading"))}</p></div>
       </div>
       <div class="panel coach-chat-panel">
-        <h3>Ask your coach</h3>
+        <h3>${esc(t("coach.ask_title"))}</h3>
         <div id="coach-chat"></div>
       </div>
     </div>`;
@@ -1873,7 +2018,7 @@ async function loadCoachInsights() {
     const data = await fetch("/api/coaching/insights").then((r) => r.json());
     const insights = data.insights || [];
     if (!insights.length) {
-      el.innerHTML = '<p class="empty-note">Not enough training data yet.</p>';
+      el.innerHTML = `<p class="empty-note">${esc(t("coach.insights_empty"))}</p>`;
       return;
     }
     el.innerHTML = insights.map((i) => `
@@ -1883,7 +2028,7 @@ async function loadCoachInsights() {
       </div>`).join("");
   } catch (err) {
     console.error(err);
-    el.innerHTML = '<p class="empty-note">Could not load insights.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("coach.insights_error"))}</p>`;
   }
 }
 
@@ -1943,18 +2088,18 @@ async function loadHomeKpis() {
     const supportCount = (sessions.sessions || [])
       .filter((s) => week.includes(s.date) && s.status !== "skipped").length;
     el.innerHTML = [
-      kpiCard("Chronic load (CTL)", cur.ctl ?? "—", "what other apps call fitness", "coaching", "fitness"),
-      kpiCard("Acute load (ATL)", cur.atl ?? "—", "short-term load", "coaching", "fitness"),
-      kpiCard("Form (TSB)", cur.tsb != null ? `${cur.tsb >= 0 ? "+" : ""}${cur.tsb}` : "—", cur.calibrating ? "calibrating" : cur.form || "", "coaching", "fitness"),
-      kpiCard("Load change (7d/28d)", a.acwr ?? "—", (ACWR_BAND_META[a.band] || {}).label || a.band || "", "coaching", "acwr"),
-      kpiCard("Easy share", g.easy ? `${g.easy.time_pct}%` : "—", "80/10/10 target: 80% easy", "coaching", "intensity"),
-      kpiCard("VO2max", vo2.effective_vo2max ?? "—", "ml/kg/min", "coaching", "vo2max"),
-      kpiCard("Steps (7d avg)", stepsAvg != null ? stepsAvg.toLocaleString() : "—", "add in Fuel", "fuel"),
-      kpiCard("Support this week", String(supportCount), "sessions", "planner"),
+      kpiCard(t("metric.ctl"), cur.ctl ?? "—", t("kpi.ctl_hint"), "coaching", "fitness"),
+      kpiCard(t("metric.atl"), cur.atl ?? "—", t("kpi.atl_hint"), "coaching", "fitness"),
+      kpiCard(t("metric.tsb"), cur.tsb != null ? `${cur.tsb >= 0 ? "+" : ""}${cur.tsb}` : "—", cur.calibrating ? t("metric.calibrating") : formBandLabel(cur.form || ""), "coaching", "fitness"),
+      kpiCard(t("kpi.acwr"), a.acwr ?? "—", (ACWR_BAND_META[a.band] || {}).label || a.band || "", "coaching", "acwr"),
+      kpiCard(t("kpi.easy_share"), g.easy ? `${g.easy.time_pct}%` : "—", t("kpi.easy_share_hint"), "coaching", "intensity"),
+      kpiCard(t("kpi.vo2max"), vo2.effective_vo2max ?? "—", "ml/kg/min", "coaching", "vo2max"),
+      kpiCard(t("kpi.steps"), stepsAvg != null ? stepsAvg.toLocaleString(locale()) : "—", t("kpi.steps_hint"), "fuel"),
+      kpiCard(t("kpi.support"), String(supportCount), t("kpi.support_hint"), "planner"),
     ].join("");
   } catch (err) {
     console.error(err);
-    el.innerHTML = '<p class="empty-note">Could not load KPIs.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("home.err_kpis"))}</p>`;
   }
 }
 
@@ -1971,7 +2116,7 @@ async function loadHomeSchedule() {
       ...sessions.map((s) => ({
         date: s.date,
         label: `${SESSION_ICONS[s.kind] || "•"} ${s.title || SESSION_LABELS[s.kind] || s.kind}`,
-        meta: `${s.status}${s.duration_min ? ` · ${s.duration_min} min` : ""}`,
+        meta: `${sessionStatusLabel(s.status)}${s.duration_min ? ` · ${s.duration_min} min` : ""}`,
       })),
       ...runs.map((a) => ({
         date: isoDateLocal(new Date(a.start_time)),
@@ -1980,7 +2125,7 @@ async function loadHomeSchedule() {
       })),
     ].sort((x, y) => x.date.localeCompare(y.date));
     if (!items.length) {
-      el.innerHTML = '<p class="empty-note">Nothing planned this week. Open the schedule to add a session.</p>';
+      el.innerHTML = `<p class="empty-note">${esc(t("home.schedule_empty"))}</p>`;
       return;
     }
     el.innerHTML = `<ul class="home-list">${items.slice(0, 6).map((i) => `
@@ -1989,7 +2134,7 @@ async function loadHomeSchedule() {
       <span class="home-list-meta">${esc(i.meta)}</span></li>`).join("")}</ul>`;
   } catch (err) {
     console.error(err);
-    el.innerHTML = '<p class="empty-note">Could not load the schedule.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("home.err_schedule"))}</p>`;
   }
 }
 
@@ -1999,10 +2144,10 @@ async function loadHomeSchedule() {
 function renderRecentRuns(container, activities) {
   if (!container) return;
   if (!activities.length) {
-    container.innerHTML = '<h3>Recent runs</h3><p class="empty-note">No run yet.</p>';
+    container.innerHTML = `<h3>${esc(t("home.recent_runs"))}</h3><p class="empty-note">${esc(t("home.no_runs"))}</p>`;
     return;
   }
-  container.innerHTML = `<h3>Recent runs</h3><ul class="home-run-list">${activities.map((a) => {
+  container.innerHTML = `<h3>${esc(t("home.recent_runs"))}</h3><ul class="home-run-list">${activities.map((a) => {
     const st = a.stats;
     const note = a.has_note && a.note
       ? `<span class="home-run-note">📝 ${esc(a.note.length > 70 ? a.note.slice(0, 70) + "…" : a.note)}</span>`
@@ -2036,13 +2181,13 @@ async function loadHomeRaces() {
   renderRecentRuns(racesEl, (state.activities || []).slice(0, 5));
   try {
     const data = await fetch("/api/best-efforts").then((r) => r.json());
-    recordsEl.innerHTML = "<h3>Best efforts</h3>";
+    recordsEl.innerHTML = `<h3>${esc(t("records.best_efforts"))}</h3>`;
     const body = document.createElement("div");
     recordsEl.appendChild(body);
     renderBestEfforts(body, data.best_efforts || []);
   } catch (err) {
     console.error(err);
-    recordsEl.innerHTML = '<h3>Best efforts</h3><p class="empty-note">Could not load records.</p>';
+    recordsEl.innerHTML = `<h3>${esc(t("records.best_efforts"))}</h3><p class="empty-note">${esc(t("home.err_records"))}</p>`;
   }
 }
 
@@ -2064,15 +2209,18 @@ async function loadHomeStats() {
     const goal = (goals.goals || [])[0];
     el.innerHTML = `
       <div class="home-stats-grid">
-        <div class="home-stat"><span class="home-stat-value">${activities.length}</span><span class="home-stat-label">runs</span></div>
-        <div class="home-stat"><span class="home-stat-value">${esc(fmtDistance(total.distance))}</span><span class="home-stat-label">distance</span></div>
-        <div class="home-stat"><span class="home-stat-value">${esc(fmtDuration(total.time))}</span><span class="home-stat-label">time</span></div>
-        <div class="home-stat"><span class="home-stat-value">${weight != null ? esc(`${weight} kg`) : "—"}</span><span class="home-stat-label">weight</span></div>
+        <div class="home-stat"><span class="home-stat-value">${activities.length}</span><span class="home-stat-label">${esc(t("summary.runs"))}</span></div>
+        <div class="home-stat"><span class="home-stat-value">${esc(fmtDistance(total.distance))}</span><span class="home-stat-label">${esc(t("summary.distance"))}</span></div>
+        <div class="home-stat"><span class="home-stat-value">${esc(fmtDuration(total.time))}</span><span class="home-stat-label">${esc(t("summary.time"))}</span></div>
+        <div class="home-stat"><span class="home-stat-value">${weight != null ? esc(`${weight} kg`) : "—"}</span><span class="home-stat-label">${esc(t("home.weight"))}</span></div>
       </div>
-      ${goal ? `<p class="panel-sub">Goal: ${esc(goal.metric)} — ${esc(String(goal.progress.percent))}% of target.</p>` : ""}`;
+      ${goal ? `<p class="panel-sub">${esc(t("home.goal_line", {
+        metric: METRIC_LABELS[goal.metric] || goal.metric,
+        percent: String(goal.progress.percent),
+      }))}</p>` : ""}`;
   } catch (err) {
     console.error(err);
-    el.innerHTML = '<p class="empty-note">Could not load stats.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("home.err_stats"))}</p>`;
   }
 }
 
@@ -2095,7 +2243,7 @@ async function submitOnboarding(e) {
   const birth = $("#onboard-birth").value;
   const height = $("#onboard-height").value;
   const err = $("#onboarding-error");
-  if (!name) { err.textContent = "Please enter your name."; err.classList.remove("hidden"); return; }
+  if (!name) { err.textContent = t("onboarding.err_name"); err.classList.remove("hidden"); return; }
   try {
     const res = await fetch("/api/profile", {
       method: "PUT",
@@ -2109,7 +2257,7 @@ async function submitOnboarding(e) {
     await loadActivities();
     switchView("activities");
   } catch (ex) {
-    err.textContent = "Could not save your profile. Please retry.";
+    err.textContent = t("onboarding.err_save");
     err.classList.remove("hidden");
   }
 }
@@ -2153,14 +2301,14 @@ function shortDay(dateStr) {
   if (!dateStr) return "";
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(dateStr);
-  return d.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+  return d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }
 
 function fmtDay(dateStr) {
   if (!dateStr) return "";
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(dateStr);
-  return d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
 function computeAge(iso) {
@@ -2224,15 +2372,15 @@ function renderProfileDerived() {
   const p = state.profile || {};
   const parts = [];
   const age = computeAge(p.birth_date);
-  if (age != null) parts.push(`<span class="derived-item"><b>${age}</b> years</span>`);
+  if (age != null) parts.push(`<span class="derived-item"><b>${age}</b> ${esc(t("profile.years"))}</span>`);
   const w = state.weights.length ? state.weights[0].weight_kg : null;
   if (w != null) parts.push(`<span class="derived-item"><b>${w}</b> kg</span>`);
   const h = parseFloat(p.height_cm);
   if (w != null && h > 0) {
     const bmi = w / Math.pow(h / 100, 2);
-    parts.push(`<span class="derived-item"><b>${bmi.toFixed(1)}</b> BMI</span>`);
+    parts.push(`<span class="derived-item"><b>${bmi.toFixed(1)}</b> ${esc(t("profile.bmi"))}</span>`);
   }
-  el.innerHTML = parts.length ? parts.join("") : '<span class="muted">Complete your profile to see derived stats.</span>';
+  el.innerHTML = parts.length ? parts.join("") : `<span class="muted">${esc(t("profile.derived_empty"))}</span>`;
 }
 
 async function submitProfile(e) {
@@ -2267,9 +2415,9 @@ async function loadAccount() {
     state.accountEmail = account.email || "";
   } catch (err) {
     state.accountEmail = "";
-    status.textContent = "Could not read the account details.";
+    status.textContent = t("account.err_read");
   }
-  $("#account-email").textContent = state.accountEmail || "an unknown address";
+  $("#account-email").textContent = state.accountEmail || t("account.unknown_address");
   $("#account-confirm").value = "";
   syncAccountDelete();
 }
@@ -2287,9 +2435,9 @@ async function deleteAccount(e) {
   const typed = $("#account-confirm").value.trim();
   const email = state.accountEmail || "";
   if (!email || typed.toLowerCase() !== email.trim().toLowerCase()) return;
-  if (!window.confirm(`Delete all data for ${email}? This cannot be undone.`)) return;
+  if (!window.confirm(t("account.confirm_delete", { email }))) return;
   const status = $("#account-status");
-  status.textContent = "Deleting…";
+  status.textContent = t("account.deleting");
   try {
     const res = await fetch("/api/account/delete", {
       method: "POST",
@@ -2299,18 +2447,18 @@ async function deleteAccount(e) {
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       status.textContent = typeof data.detail === "string"
-        ? data.detail
-        : "Could not delete your data.";
+        ? serverError(data.detail, "account.err_delete")
+        : t("account.err_delete");
       return;
     }
     state.accountEmail = "";
-    $("#account-email").textContent = "deleted";
+    $("#account-email").textContent = t("account.deleted");
     $("#account-confirm").value = "";
     syncAccountDelete();
-    status.textContent = "Your data has been deleted.";
+    status.textContent = t("account.deleted_status");
     await reloadData();
   } catch (err) {
-    status.textContent = "Network error while deleting your data.";
+    status.textContent = t("account.err_network");
   }
 }
 
@@ -2328,7 +2476,7 @@ function renderWeights(weights, currentWeight) {
   const list = $("#weight-list");
   if (!chart || !list) return;
   if (!weights.length) {
-    chart.innerHTML = '<p class="empty-note">No weight entry yet. Add your first measurement above.</p>';
+    chart.innerHTML = `<p class="empty-note">${esc(t("weight.empty"))}</p>`;
     list.innerHTML = "";
     return;
   }
@@ -2373,7 +2521,7 @@ function renderDefaultShoe(data) {
     .filter((s) => !s.retired)
     .map((s) => `<option value="${s.id}">${esc(s.name)}</option>`)
     .join("");
-  select.innerHTML = `<option value="">— none —</option>${options}`;
+  select.innerHTML = `<option value="">${esc(t("common.none"))}</option>${options}`;
   select.value = data && data.shoe_id ? String(data.shoe_id) : "";
   toggle.checked = Boolean(data && data.auto_assign);
 }
@@ -2391,17 +2539,17 @@ async function saveDefaultShoe() {
     body: JSON.stringify({ shoe_id: shoeId, auto_assign: autoAssign }),
   });
   if (!res.ok) {
-    if (status) status.textContent = "Could not save the default shoe.";
+    if (status) status.textContent = t("shoes.err_default");
     return;
   }
   const data = await res.json();
   if (status) {
     status.textContent =
       data.assigned > 0
-        ? `Assigned to ${data.assigned} run${data.assigned === 1 ? "" : "s"} that had no shoe.`
+        ? tn("shoes.assigned_one", "shoes.assigned_other", data.assigned)
         : autoAssign
-          ? "No unassigned run to update."
-          : "Automatic assignment is off.";
+          ? t("shoes.none_unassigned")
+          : t("shoes.auto_off");
   }
   if (data.assigned > 0) {
     await reloadData();
@@ -2415,7 +2563,7 @@ function renderInjuries(data) {
   const episodes = (data && data.episodes) || [];
   if (!episodes.length) {
     el.innerHTML =
-      '<p class="empty-note">No pain reported yet. Pain is captured in the post-run check-in of each activity.</p>';
+      `<p class="empty-note">${esc(t("injuries.empty"))}</p>`;
     return;
   }
 
@@ -2431,12 +2579,19 @@ function renderInjuries(data) {
   const lowerCount = summary.episodes_lower_limb || 0;
   const plural = lowerCount === 1 ? "" : "s";
   const pct = (value) => `${Math.round((value || 0) * 100)}%`;
+  const reading = injuryReading(summary.reading || "");
   const summaryLine =
     lowerCount === 0
       ? ""
       : summary.base_rate != null
-        ? `<p class="muted">A hard session falls before <b>${pct(summary.observed_rate)}</b> of your ${lowerCount} lower-limb episode${plural}, versus <b>${pct(summary.base_rate)}</b> of all your days — ${esc(summary.reading)}.</p>`
-        : `<p class="muted">${esc(summary.reading)}.</p>`;
+        ? `<p class="muted">${t("injuries.summary", {
+          observed: pct(summary.observed_rate),
+          count: lowerCount,
+          plural,
+          base: pct(summary.base_rate),
+          reading: esc(reading),
+        })}</p>`
+        : `<p class="muted">${esc(t("injuries.summary_reading", { reading }))}</p>`;
 
   const cards = episodes
     .map((ep) => {
@@ -2446,9 +2601,9 @@ function renderInjuries(data) {
         .map(
           (l) => `
           <li class="injury-link">
-            <b>${esc(l.session_title || "Session")}</b> · ${fmtDate(l.session_date)}
+            <b>${esc(l.session_title || t("injuries.session_fallback"))}</b> · ${fmtDate(l.session_date)}
             · RPE ${l.session_rpe} — ${esc(l.explanation)}
-            <span class="muted">(${l.hours_before} h before the first report)</span>
+            <span class="muted">(${esc(t("injuries.hours_before", { hours: l.hours_before }))})</span>
           </li>`,
         )
         .join("");
@@ -2463,38 +2618,38 @@ function renderInjuries(data) {
         .join("");
 
       const badge = ep.active
-        ? '<span class="badge caution">active</span>'
-        : '<span class="badge unknown">settled</span>';
+        ? `<span class="badge caution">${esc(t("injuries.active"))}</span>`
+        : `<span class="badge unknown">${esc(t("injuries.settled"))}</span>`;
 
       const verdictButtons = ep.explainable
-        ? `<div class="injury-verdict" role="group" aria-label="Is this link plausible?">
+        ? `<div class="injury-verdict" role="group" aria-label="${esc(t("injuries.verdict_aria"))}">
              <button class="link-btn ${ep.verdict === "plausible" ? "active" : ""}"
                data-verdict="plausible" data-loc="${esc(ep.location)}"
-               data-side="${esc(ep.side)}" data-date="${esc(ep.first_date)}">Plausible</button>
+               data-side="${esc(ep.side)}" data-date="${esc(ep.first_date)}">${esc(t("injuries.plausible"))}</button>
              <button class="link-btn ${ep.verdict === "coincidence" ? "active" : ""}"
                data-verdict="coincidence" data-loc="${esc(ep.location)}"
-               data-side="${esc(ep.side)}" data-date="${esc(ep.first_date)}">Coincidence</button>
-             <span class="muted">${ep.verdict ? `you said: ${esc(ep.verdict)}` : "not reviewed"}</span>
+               data-side="${esc(ep.side)}" data-date="${esc(ep.first_date)}">${esc(t("injuries.coincidence"))}</button>
+             <span class="muted">${ep.verdict ? esc(t("injuries.you_said", { verdict: verdictLabel(ep.verdict) })) : esc(t("injuries.not_reviewed"))}</span>
            </div>`
         : "";
 
       return `
         <div class="injury-card ${ep.active ? "active" : ""}">
           <div class="injury-head">
-            <b>${esc(ep.location)}${ep.side ? ` · ${esc(ep.side)}` : ""}</b>
+            <b>${esc(locationLabel(ep.location))}${ep.side ? ` · ${esc(sideLabel(ep.side))}` : ""}</b>
             ${badge}
-            ${ep.last_severity != null ? `<span class="muted">severity ${ep.last_severity}/10${ep.last_trend ? ` · ${esc(ep.last_trend)}` : ""}</span>` : ""}
+            ${ep.last_severity != null ? `<span class="muted">${esc(t("injuries.severity", { value: ep.last_severity }))}${ep.last_trend ? ` · ${esc(injuryTrend(ep.last_trend))}` : ""}</span>` : ""}
           </div>
           <div class="muted">
             ${fmtDate(ep.first_date)} → ${fmtDate(ep.last_date)} ·
-            ${ep.reports} report${ep.reports === 1 ? "" : "s"}${ep.max_severity != null ? ` · max ${ep.max_severity}/10` : ""}
+            ${esc(tn("injuries.reports_one", "injuries.reports_other", ep.reports))}${ep.max_severity != null ? ` · ${esc(t("injuries.max", { value: ep.max_severity }))}` : ""}
           </div>
           ${
             preceding
-              ? `<details class="injury-timeline"><summary>The week before</summary><ul>${preceding}</ul></details>`
+              ? `<details class="injury-timeline"><summary>${esc(t("injuries.week_before"))}</summary><ul>${preceding}</ul></details>`
               : ""
           }
-          ${linkHtml ? `<ul class="injury-links">${linkHtml}</ul>` : ep.explainable ? '<p class="muted">No hard session loading these muscles in the 48 h before.</p>' : ""}
+          ${linkHtml ? `<ul class="injury-links">${linkHtml}</ul>` : ep.explainable ? `<p class="muted">${esc(t("injuries.no_link"))}</p>` : ""}
           ${verdictButtons}
         </div>`;
     })
@@ -2520,7 +2675,7 @@ function renderShoes() {
   const el = $("#shoes-list");
   if (!el) return;
   if (!state.shoes.length) {
-    el.innerHTML = '<p class="empty-note">No shoe yet. Add your first pair above.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("shoes.empty"))}</p>`;
     return;
   }
   el.innerHTML = state.shoes.map((s) => {
@@ -2532,14 +2687,14 @@ function renderShoes() {
       <div class="shoe-card ${s.retired ? "retired" : ""}" data-id="${s.id}">
         <div class="shoe-card-head">
           <b>${esc(s.name)}</b>
-          ${s.retired ? '<span class="badge unknown">retired</span>' : ""}
+          ${s.retired ? `<span class="badge unknown">${esc(t("shoes.retired"))}</span>` : ""}
           <span class="shoe-km">${km.toFixed(0)} / ${s.threshold_km.toFixed(0)} km</span>
         </div>
         ${s.notes ? `<div class="shoe-notes muted">${esc(s.notes)}</div>` : ""}
         <div class="shoe-bar"><div class="shoe-bar-fill ${cls}" style="width:${pct}%"></div></div>
         <div class="shoe-actions">
-          <span class="muted">${s.activities_count} run${s.activities_count === 1 ? "" : "s"}</span>
-          <button class="btn ghost small shoe-retire" data-id="${s.id}">${s.retired ? "Restore" : "Retire"}</button>
+          <span class="muted">${esc(tn("shoes.runs_one", "shoes.runs_other", s.activities_count))}</span>
+          <button class="btn ghost small shoe-retire" data-id="${s.id}">${esc(s.retired ? t("shoes.restore") : t("shoes.retire"))}</button>
           <button class="btn ghost small shoe-delete" data-id="${s.id}">✕</button>
         </div>
       </div>`;
@@ -2591,11 +2746,11 @@ async function deleteShoe(id) {
 function populateShoeSelect(selectedId) {
   const sel = $("#shoe-select");
   if (!sel) return;
-  let opts = '<option value="">No shoe</option>';
+  let opts = `<option value="">${esc(t("activities.no_shoe"))}</option>`;
   for (const s of state.shoes) {
     // Hide retired shoes unless it is the one already assigned to this run.
     if (s.retired && String(s.id) !== String(selectedId)) continue;
-    opts += `<option value="${s.id}">${esc(s.name)}${s.retired ? " (retired)" : ""}</option>`;
+    opts += `<option value="${s.id}">${esc(s.name)}${s.retired ? " " + esc(t("shoes.retired_suffix")) : ""}</option>`;
   }
   sel.innerHTML = opts;
   sel.value = selectedId != null ? String(selectedId) : "";
@@ -2626,19 +2781,19 @@ function toggleNotes() {
   const toggle = $("#notes-toggle");
   toggle.textContent = collapsed ? "▸" : "▾";
   toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-  toggle.setAttribute("aria-label", collapsed ? "Expand notes" : "Collapse notes");
+  toggle.setAttribute("aria-label", collapsed ? t("notes.expand") : t("notes.collapse"));
 }
 
 /* ------------------- Feedback (post-run check-in) ----------------- */
 
-const FB_SESSION_TYPES = [["recovery", "Recovery"], ["easy", "Easy"], ["long", "Long run"], ["tempo", "Tempo"], ["intervals", "Intervals"], ["race", "Race"], ["other", "Other"]];
-const FB_SURFACES = [["road", "Road"], ["trail", "Trail"], ["track", "Track"], ["treadmill", "Treadmill"], ["mixed", "Mixed"]];
-const FB_CONDITIONS = [["cool", "Cool"], ["temperate", "Temperate"], ["warm", "Warm"], ["hot", "Hot"], ["humid", "Humid"]];
-const FB_COMPLETION = [["full", "Full"], ["partial", "Partial"], ["aborted", "Aborted"]];
-const FB_LOCATIONS = [["knee", "Knee"], ["shin", "Shin"], ["calf", "Calf"], ["achilles", "Achilles"], ["foot", "Foot"], ["ankle", "Ankle"], ["hip", "Hip"], ["hamstring", "Hamstring"], ["quad", "Quad"], ["back", "Back"], ["other", "Other"]];
-const FB_SIDES = [["left", "Left"], ["right", "Right"], ["both", "Both"]];
-const FB_TIMINGS = [["during", "During"], ["after", "After"], ["next_morning", "Next morning"], ["multiple", "Multiple"]];
-const FB_TRENDS = [["better", "Better"], ["same", "Same"], ["worse", "Worse"]];
+const FB_SESSION_TYPES = [["recovery", t("fb.session.recovery")], ["easy", t("fb.session.easy")], ["long", t("fb.session.long")], ["tempo", t("fb.session.tempo")], ["intervals", t("fb.session.intervals")], ["race", t("fb.session.race")], ["other", t("fb.session.other")]];
+const FB_SURFACES = [["road", t("fb.surface.road")], ["trail", t("fb.surface.trail")], ["track", t("fb.surface.track")], ["treadmill", t("fb.surface.treadmill")], ["mixed", t("fb.surface.mixed")]];
+const FB_CONDITIONS = [["cool", t("fb.conditions.cool")], ["temperate", t("fb.conditions.temperate")], ["warm", t("fb.conditions.warm")], ["hot", t("fb.conditions.hot")], ["humid", t("fb.conditions.humid")]];
+const FB_COMPLETION = [["full", t("fb.completed.full")], ["partial", t("fb.completed.partial")], ["aborted", t("fb.completed.aborted")]];
+const FB_LOCATIONS = [["knee", t("loc.knee")], ["shin", t("loc.shin")], ["calf", t("loc.calf")], ["achilles", t("loc.achilles")], ["foot", t("loc.foot")], ["ankle", t("loc.ankle")], ["hip", t("loc.hip")], ["hamstring", t("loc.hamstring")], ["quad", t("loc.quad")], ["back", t("loc.back")], ["other", t("loc.other")]];
+const FB_SIDES = [["left", t("side.left")], ["right", t("side.right")], ["both", t("side.both")]];
+const FB_TIMINGS = [["during", t("fb.timing.during")], ["after", t("fb.timing.after")], ["next_morning", t("fb.timing.next_morning")], ["multiple", t("fb.timing.multiple")]];
+const FB_TRENDS = [["better", t("fb.trend.better")], ["same", t("fb.trend.same")], ["worse", t("fb.trend.worse")]];
 
 function chipGroupHtml(id, options, selected, multi = false, label = "") {
   const sel = Array.isArray(selected) ? selected : (selected ? [selected] : []);
@@ -2651,15 +2806,15 @@ function chipGroupHtml(id, options, selected, multi = false, label = "") {
     + "</div>";
 }
 
-function scaleHtml(id, max, selected, lowLabel, highLabel, min = 1) {
+function scaleHtml(id, max, selected, lowLabel, highLabel, min = 1, label = "") {
   let btns = "";
   for (let i = min; i <= max; i++) {
     const on = selected === i;
     btns += `<button type="button" class="fb-chip${on ? " active" : ""}" data-value="${i}" aria-pressed="${on}">${i}</button>`;
   }
   return `<div class="fb-scale-wrap">
-    <div class="fb-chips fb-scale" id="${id}" role="group" aria-label="${esc(id)}" data-value="${selected ?? ""}">${btns}</div>
-    <div class="fb-scale-labels"><span>${lowLabel}</span><span>${highLabel}</span></div>
+    <div class="fb-chips fb-scale" id="${id}" role="group" aria-label="${esc(label || id)}" data-value="${selected ?? ""}">${btns}</div>
+    <div class="fb-scale-labels"><span>${esc(lowLabel)}</span><span>${esc(highLabel)}</span></div>
   </div>`;
 }
 
@@ -2719,40 +2874,40 @@ function renderFeedbackTab(detail) {
   body.innerHTML = `
     <div class="fb-form" id="fb-form">
       <div class="fb-field">
-        <span class="fb-label">RPE — session effort (1–10)</span>
-        ${scaleHtml("fb-rpe", 10, detail.rpe, "0 · rest", "10 · maximal", 0)}
-        <p class="fb-help">Anchoring: compare this session with your hardest recent race — not with an easy day. Foster CR-10 scale.</p>
+        <span class="fb-label">${esc(t("fb.rpe_label"))}</span>
+        ${scaleHtml("fb-rpe", 10, detail.rpe, t("fb.rpe_low"), t("fb.rpe_high"), 0, t("fb.rpe_label"))}
+        <p class="fb-help">${esc(t("fb.rpe_help"))}</p>
       </div>
       <div class="fb-grid">
-        <div class="fb-field"><span class="fb-label">Session intent</span>${chipGroupHtml("fb-session", FB_SESSION_TYPES, fb.session_type, false, "Session intent")}</div>
-        <div class="fb-field"><span class="fb-label">Surface</span>${chipGroupHtml("fb-surface", FB_SURFACES, fb.surface, false, "Surface")}</div>
-        <div class="fb-field"><span class="fb-label">Conditions</span>${chipGroupHtml("fb-conditions", FB_CONDITIONS, fb.conditions, false, "Conditions")}</div>
-        <div class="fb-field"><span class="fb-label">Completed as planned?</span>${chipGroupHtml("fb-completed", FB_COMPLETION, fb.completed, false, "Completed as planned")}</div>
-        <div class="fb-field"><span class="fb-label">Race / time trial</span>
-          <label class="fb-toggle"><input type="checkbox" id="fb-race" ${fb.is_race ? "checked" : ""}> This was a race</label>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.session_intent"))}</span>${chipGroupHtml("fb-session", FB_SESSION_TYPES, fb.session_type, false, t("fb.session_intent"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.surface"))}</span>${chipGroupHtml("fb-surface", FB_SURFACES, fb.surface, false, t("fb.surface"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.conditions"))}</span>${chipGroupHtml("fb-conditions", FB_CONDITIONS, fb.conditions, false, t("fb.conditions"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.completed_q"))}</span>${chipGroupHtml("fb-completed", FB_COMPLETION, fb.completed, false, t("fb.completed_q"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.race_label"))}</span>
+          <label class="fb-toggle"><input type="checkbox" id="fb-race" ${fb.is_race ? "checked" : ""}> ${esc(t("fb.is_race"))}</label>
         </div>
       </div>
       <div class="fb-grid">
-        <div class="fb-field"><span class="fb-label">Readiness (before)</span>${scaleHtml("fb-readiness", 5, fb.readiness, "flat", "fresh")}</div>
-        <div class="fb-field"><span class="fb-label">Sleep quality</span>${scaleHtml("fb-sleep", 5, fb.sleep_quality, "poor", "great")}</div>
-        <div class="fb-field"><span class="fb-label">Life stress</span>${scaleHtml("fb-stress", 5, fb.stress, "low", "high")}</div>
-        <div class="fb-field"><span class="fb-label">Legs</span>${scaleHtml("fb-legs", 5, fb.legs, "fresh", "heavy")}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.readiness"))}</span>${scaleHtml("fb-readiness", 5, fb.readiness, t("fb.scale.flat"), t("fb.scale.fresh"), 1, t("fb.readiness"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.sleep"))}</span>${scaleHtml("fb-sleep", 5, fb.sleep_quality, t("fb.scale.poor"), t("fb.scale.great"), 1, t("fb.sleep"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.stress"))}</span>${scaleHtml("fb-stress", 5, fb.stress, t("fb.scale.low"), t("fb.scale.high"), 1, t("fb.stress"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.legs"))}</span>${scaleHtml("fb-legs", 5, fb.legs, t("fb.scale.fresh"), t("fb.scale.heavy"), 1, t("fb.legs"))}</div>
       </div>
-      <label class="fb-toggle"><input type="checkbox" id="fb-pain" ${pain ? "checked" : ""}> Pain / discomfort</label>
+      <label class="fb-toggle"><input type="checkbox" id="fb-pain" ${pain ? "checked" : ""}> ${esc(t("fb.pain"))}</label>
       <div id="fb-pain-details" class="${pain ? "" : "hidden"}">
-        <div class="fb-field"><span class="fb-label">Location</span>${chipGroupHtml("fb-pain-location", FB_LOCATIONS, fb.pain_location, false, "Pain location")}</div>
-        <div class="fb-field"><span class="fb-label">Side</span>${chipGroupHtml("fb-pain-side", FB_SIDES, fb.pain_side, false, "Pain side")}</div>
-        <div class="fb-field"><span class="fb-label">Severity (0–10)</span>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.location"))}</span>${chipGroupHtml("fb-pain-location", FB_LOCATIONS, fb.pain_location, false, t("fb.location"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.side"))}</span>${chipGroupHtml("fb-pain-side", FB_SIDES, fb.pain_side, false, t("fb.side"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.severity"))}</span>
           <div class="fb-severity">
-            <input type="range" id="fb-pain-severity" min="0" max="10" step="1" value="${fb.pain_severity ?? 0}">
+            <input type="range" id="fb-pain-severity" min="0" max="10" step="1" value="${fb.pain_severity ?? 0}" aria-label="${esc(t("fb.severity"))}">
             <span id="fb-pain-severity-val">${fb.pain_severity ?? 0}</span>
           </div>
         </div>
-        <div class="fb-field"><span class="fb-label">Timing</span>${chipGroupHtml("fb-pain-timing", FB_TIMINGS, fb.pain_timing, false, "Pain timing")}</div>
-        <div class="fb-field"><span class="fb-label">Trend</span>${chipGroupHtml("fb-pain-trend", FB_TRENDS, fb.pain_trend, false, "Pain trend")}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.timing"))}</span>${chipGroupHtml("fb-pain-timing", FB_TIMINGS, fb.pain_timing, false, t("fb.timing"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.trend"))}</span>${chipGroupHtml("fb-pain-trend", FB_TRENDS, fb.pain_trend, false, t("fb.trend"))}</div>
       </div>
       <div class="fb-actions">
-        <button class="btn" id="fb-save">Save feedback</button>
+        <button class="btn" id="fb-save">${esc(t("fb.save"))}</button>
         <span class="fb-status" id="fb-status"></span>
       </div>
     </div>`;
@@ -2799,10 +2954,10 @@ async function saveFeedback(activityId) {
       state.currentDetail.feedback = data.feedback;
       state.currentDetail.rpe = data.rpe;
     }
-    status.textContent = "Saved ✓";
+    status.textContent = t("common.saved");
     status.classList.add("saved");
   } catch (err) {
-    status.textContent = "Error while saving";
+    status.textContent = t("errors.save");
     status.classList.remove("saved");
   }
 }
@@ -2810,17 +2965,17 @@ async function saveFeedback(activityId) {
 /* ----------------------------- Planner ---------------------------- */
 
 const SESSION_ICONS = { strength: "🏋️", mobility: "🧘", cross: "🚴", rest: "😴", physio: "🩺", other: "•" };
-const SESSION_LABELS = { strength: "Strength", mobility: "Mobility", cross: "Cross-training", rest: "Rest", physio: "Physio", other: "Other" };
-const SESSION_KINDS = [["strength", "Strength"], ["mobility", "Mobility"], ["cross", "Cross-training"], ["rest", "Rest"], ["physio", "Physio"], ["other", "Other"]];
-const SESSION_STATUSES = [["planned", "Planned"], ["completed", "Completed"], ["skipped", "Skipped"]];
+const SESSION_LABELS = { strength: t("session.kind.strength"), mobility: t("session.kind.mobility"), cross: t("session.kind.cross"), rest: t("session.kind.rest"), physio: t("session.kind.physio"), other: t("session.kind.other") };
+const SESSION_KINDS = [["strength", t("session.kind.strength")], ["mobility", t("session.kind.mobility")], ["cross", t("session.kind.cross")], ["rest", t("session.kind.rest")], ["physio", t("session.kind.physio")], ["other", t("session.kind.other")]];
+const SESSION_STATUSES = [["planned", t("session.status.planned")], ["completed", t("session.status.completed")], ["skipped", t("session.status.skipped")]];
 const BODY_AREAS = [
-  ["glutes", "Glutes"], ["quads", "Quads"], ["hamstrings", "Hamstrings"],
-  ["calves", "Calves"], ["achilles", "Achilles"], ["hip", "Hip"],
-  ["hip_flexors", "Hip flexors"], ["adductors", "Adductors"], ["abductors", "Abductors"],
-  ["ankle", "Ankle"], ["foot", "Foot"],
-  ["core", "Core"], ["obliques", "Obliques"], ["back", "Back"],
-  ["chest", "Chest"], ["shoulders", "Shoulders"], ["biceps", "Biceps"],
-  ["triceps", "Triceps"], ["forearms", "Forearms"], ["lats", "Lats"], ["neck", "Neck"],
+  ["glutes", t("body.glutes")], ["quads", t("body.quads")], ["hamstrings", t("body.hamstrings")],
+  ["calves", t("body.calves")], ["achilles", t("body.achilles")], ["hip", t("body.hip")],
+  ["hip_flexors", t("body.hip_flexors")], ["adductors", t("body.adductors")], ["abductors", t("body.abductors")],
+  ["ankle", t("body.ankle")], ["foot", t("body.foot")],
+  ["core", t("body.core")], ["obliques", t("body.obliques")], ["back", t("body.back")],
+  ["chest", t("body.chest")], ["shoulders", t("body.shoulders")], ["biceps", t("body.biceps")],
+  ["triceps", t("body.triceps")], ["forearms", t("body.forearms")], ["lats", t("body.lats")], ["neck", t("body.neck")],
 ];
 
 function isoDateLocal(d) {
@@ -2869,7 +3024,7 @@ function plannedRunHtml(run) {
   if (run.duration_min) details.push(`${run.duration_min} min`);
   if (run.distance_km) details.push(`${run.distance_km} km`);
   if (run.zones) details.push(run.zones);
-  return `<div class="planner-run planned" title="Planned in ${esc(String(meta.label))} — week ${run.week} of your plan">
+  return `<div class="planner-run planned" title="${esc(t("planner.planned_title", { label: meta.label, week: run.week }))}">
     <span>${meta.icon}</span>
     <span class="planner-run-main">${esc(meta.label)} · ${esc(details.join(" · "))}</span>
   </div>`;
@@ -2884,12 +3039,12 @@ function sessionCardHtml(s) {
   const badge = s.status === "completed" ? "completed" : (s.status === "skipped" ? "skipped" : "planned");
   return `<div class="planner-session status-${badge}">
     <div class="planner-session-head"><span>${icon}</span><span class="planner-session-title">${esc(label)}</span></div>
-    <div class="planner-session-meta">${esc(meta.join(" · "))} <span class="badge ${badge === "completed" ? "running" : "unknown"}">${badge}</span></div>
+    <div class="planner-session-meta">${esc(meta.join(" · "))} <span class="badge ${badge === "completed" ? "running" : "unknown"}">${esc(sessionStatusLabel(badge))}</span></div>
     ${exerciseSummary(s)}
     <div class="planner-session-actions">
-      ${s.status !== "completed" ? `<button class="link-btn" data-session-action="complete" data-id="${s.id}">Done</button>` : ""}
-      ${s.status !== "skipped" ? `<button class="link-btn" data-session-action="skip" data-id="${s.id}">Skip</button>` : ""}
-      <button class="link-btn" data-session-action="edit" data-id="${s.id}">Edit</button>
+      ${s.status !== "completed" ? `<button class="link-btn" data-session-action="complete" data-id="${s.id}">${esc(t("planner.done"))}</button>` : ""}
+      ${s.status !== "skipped" ? `<button class="link-btn" data-session-action="skip" data-id="${s.id}">${esc(t("planner.skip"))}</button>` : ""}
+      <button class="link-btn" data-session-action="edit" data-id="${s.id}">${esc(t("common.edit"))}</button>
       <button class="link-btn danger" data-session-action="delete" data-id="${s.id}">✕</button>
     </div>
   </div>`;
@@ -2929,9 +3084,9 @@ function renderPlanner() {
         <span class="planner-run-main">${esc(fmtDistance(a.stats.distance_m))} · ${esc(fmtPace(a.stats.avg_pace_s_per_km))}</span>
       </div>`).join("");
     const sessionsHtml = sessions.map(sessionCardHtml).join("");
-    const empty = !runs.length && !sessions.length && !planned.length ? '<div class="planner-empty">Rest / no entry</div>' : "";
+    const empty = !runs.length && !sessions.length && !planned.length ? `<div class="planner-empty">${esc(t("planner.empty_day"))}</div>` : "";
     return `<div class="planner-day ${day.isToday ? "today" : ""}">
-      <div class="planner-day-head">${esc(day.date.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }))}</div>
+      <div class="planner-day-head">${esc(day.date.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }))}</div>
       ${runsHtml}${sessionsHtml}${plannedHtml}${empty}
     </div>`;
   }).join("");
@@ -2964,7 +3119,7 @@ async function handleSessionAction(action, id) {
   if (!session) return;
   if (action === "edit") { renderSessionForm(session); return; }
   if (action === "delete") {
-    if (!confirm("Delete this session?")) return;
+    if (!confirm(t("planner.confirm_delete"))) return;
     await fetch(`/api/sessions/${id}`, { method: "DELETE" });
     await refreshPlanner();
     return;
@@ -3004,25 +3159,25 @@ function renderSessionForm(session) {
   const wrap = $("#session-form-wrap");
   wrap.classList.remove("hidden");
   wrap.innerHTML = `
-    <h3>${session ? "Edit session" : "Log a session"}</h3>
+    <h3>${esc(session ? t("planner.edit_session") : t("planner.log_session"))}</h3>
     <div class="fb-grid">
-      <div class="fb-field"><span class="fb-label">Date</span><input type="date" id="sf-date" value="${esc(s.date)}"></div>
-      <div class="fb-field"><span class="fb-label">Kind</span>${chipGroupHtml("sf-kind", SESSION_KINDS, s.kind, false, "Session kind")}</div>
-      <div class="fb-field"><span class="fb-label">Status</span>${chipGroupHtml("sf-status", SESSION_STATUSES, s.status, false, "Session status")}</div>
-      <div class="fb-field"><span class="fb-label">Title</span><input type="text" id="sf-title" value="${esc(s.title || "")}" placeholder="e.g. Lower-body strength"></div>
-      <div class="fb-field"><span class="fb-label">Duration (min)</span><input type="number" id="sf-duration" min="0" step="5" value="${s.duration_min ?? ""}"></div>
-      <div class="fb-field"><span class="fb-label">RPE (0–10)</span><input type="number" id="sf-rpe" min="0" max="10" value="${s.rpe ?? ""}"></div>
+      <div class="fb-field"><span class="fb-label">${esc(t("common.date"))}</span><input type="date" id="sf-date" value="${esc(s.date)}" aria-label="${esc(t("common.date"))}"></div>
+      <div class="fb-field"><span class="fb-label">${esc(t("planner.kind"))}</span>${chipGroupHtml("sf-kind", SESSION_KINDS, s.kind, false, t("planner.kind"))}</div>
+      <div class="fb-field"><span class="fb-label">${esc(t("planner.status"))}</span>${chipGroupHtml("sf-status", SESSION_STATUSES, s.status, false, t("planner.status"))}</div>
+      <div class="fb-field"><span class="fb-label">${esc(t("planner.session_title"))}</span><input type="text" id="sf-title" value="${esc(s.title || "")}" placeholder="${esc(t("planner.placeholder_title"))}" aria-label="${esc(t("planner.session_title"))}"></div>
+      <div class="fb-field"><span class="fb-label">${esc(t("planner.duration"))}</span><input type="number" id="sf-duration" min="0" step="5" value="${s.duration_min ?? ""}" aria-label="${esc(t("planner.duration"))}"></div>
+      <div class="fb-field"><span class="fb-label">${esc(t("planner.rpe"))}</span><input type="number" id="sf-rpe" min="0" max="10" value="${s.rpe ?? ""}" aria-label="${esc(t("planner.rpe"))}"></div>
     </div>
-    <div class="fb-field"><span class="fb-label">Focus areas</span>${chipGroupHtml("sf-focus", BODY_AREAS, s.focus || [], true, "Focus areas")}</div>
+    <div class="fb-field"><span class="fb-label">${esc(t("planner.focus"))}</span>${chipGroupHtml("sf-focus", BODY_AREAS, s.focus || [], true, t("planner.focus"))}</div>
     <div class="fb-field">
-      <span class="fb-label">Exercises (one per line)</span>
-      <textarea id="sf-exercises" rows="3" placeholder="Leg press | 3x10 @ 80 kg&#10;Hip flexor stretch | 2 min">${esc(formatExerciseLines(s.exercises || []))}</textarea>
-      <span class="fb-help">Format: <code>Name | sets x reps @ weight</code> or <code>Name | 2 min</code>. Used to link a hard session to a later pain report.</span>
+      <span class="fb-label">${esc(t("planner.exercises"))}</span>
+      <textarea id="sf-exercises" rows="3" aria-label="${esc(t("planner.exercises"))}" placeholder="${esc(t("planner.exercises_placeholder"))}">${esc(formatExerciseLines(s.exercises || []))}</textarea>
+      <span class="fb-help">${t("planner.exercises_help")}</span>
     </div>
-    <div class="fb-field"><span class="fb-label">Notes</span><input type="text" id="sf-notes" value="${esc(s.notes || "")}" placeholder="optional"></div>
+    <div class="fb-field"><span class="fb-label">${esc(t("common.notes"))}</span><input type="text" id="sf-notes" value="${esc(s.notes || "")}" placeholder="${esc(t("common.placeholder.optional"))}" aria-label="${esc(t("common.notes"))}"></div>
     <div class="fb-actions">
-      <button class="btn" id="sf-save">${session ? "Save" : "Add session"}</button>
-      <button class="btn ghost" id="sf-cancel">Cancel</button>
+      <button class="btn" id="sf-save">${esc(session ? t("common.save") : t("planner.add_session_submit"))}</button>
+      <button class="btn ghost" id="sf-cancel">${esc(t("common.cancel"))}</button>
       <span class="fb-status" id="sf-status"></span>
     </div>`;
   initChipGroups(wrap);
@@ -3054,7 +3209,7 @@ async function saveSession() {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    alert(err.detail || "Could not save the session.");
+    alert(serverError(err.detail, "planner.err_save"));
     return;
   }
   await refreshPlanner();
@@ -3109,19 +3264,25 @@ function exerciseSummary(session) {
   const more = list.length > 3 ? ` +${list.length - 3}` : "";
   const muscles = [...new Set(list.flatMap((e) => e.muscles || []))];
   return `<div class="session-exercises muted">${names.join(", ")}${more}${
-    muscles.length ? ` · ${esc(muscles.join(", "))}` : ""
+    muscles.length ? ` · ${esc(muscles.map(bodyLabel).join(", "))}` : ""
   }</div>`;
 }
 
 /* ------------------------- Fuel & recovery ------------------------ */
 
 const SUPP_FREQ_LABELS = {
-  daily: "daily",
-  "5x_week": "5×/week",
-  "3x_week": "3×/week",
-  "2x_week": "2×/week",
-  weekly: "weekly",
-  as_needed: "as needed",
+  daily: t("freq.daily"),
+  "5x_week": t("freq.5x_week"),
+  "3x_week": t("freq.3x_week"),
+  "2x_week": t("freq.2x_week"),
+  weekly: t("freq.weekly"),
+  as_needed: t("freq.as_needed"),
+};
+
+const FUELING_LABELS = {
+  before: t("fuel.before"),
+  during: t("fuel.during"),
+  after: t("fuel.after"),
 };
 
 async function showFuel() {
@@ -3148,7 +3309,7 @@ function renderSupplementCheckboxes() {
   if (!el) return;
   const active = state.supplements.filter((s) => s.active);
   if (!active.length) {
-    el.innerHTML = '<span class="muted">No supplement defined.</span>';
+    el.innerHTML = `<span class="muted">${esc(t("fuel.no_supplements"))}</span>`;
     return;
   }
   el.innerHTML = active.map((s) =>
@@ -3205,13 +3366,13 @@ async function saveNutrition(e) {
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    status.textContent = "Error while saving";
+    status.textContent = t("errors.save");
     status.classList.remove("saved");
     return;
   }
   await loadFuel();
   const fresh = $("#nut-status");
-  fresh.textContent = "Saved ✓";
+  fresh.textContent = t("common.saved");
   fresh.classList.add("saved");
 }
 
@@ -3219,18 +3380,18 @@ function renderNutritionList() {
   const el = $("#nutrition-list");
   if (!el) return;
   if (!state.nutritionLogs.length) {
-    el.innerHTML = '<p class="empty-note">No check-in yet.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("fuel.no_checkin"))}</p>`;
     return;
   }
   el.innerHTML = state.nutritionLogs.slice(0, 14).map((n) => {
     const flags = [];
     if (n.hydration_l != null) flags.push(`${n.hydration_l} L`);
-    if (n.energy != null) flags.push(`energy ${n.energy}/5`);
-    if (n.appetite != null) flags.push(`appetite ${n.appetite}/5`);
-    if (n.steps != null) flags.push(`${Number(n.steps).toLocaleString()} steps`);
+    if (n.energy != null) flags.push(t("fuel.flag_energy", { value: n.energy }));
+    if (n.appetite != null) flags.push(t("fuel.flag_appetite", { value: n.appetite }));
+    if (n.steps != null) flags.push(t("fuel.flag_steps", { value: Number(n.steps).toLocaleString(locale()) }));
     const fueling = ["before", "during", "after"].filter((v) => n["fueling_" + v]);
-    if (fueling.length) flags.push(`fueling ${fueling.join("/")}`);
-    if ((n.supplements_taken || []).length) flags.push(`${n.supplements_taken.length} supp.`);
+    if (fueling.length) flags.push(t("fuel.flag_fueling", { value: fueling.map((v) => FUELING_LABELS[v]).join("/") }));
+    if ((n.supplements_taken || []).length) flags.push(t("fuel.flag_supp", { count: n.supplements_taken.length }));
     const m = n.macros || {};
     if (m.calories != null) flags.push(`${Math.round(m.calories)} kcal`);
     if (m.protein_g != null) flags.push(`P ${Math.round(m.protein_g)}g`);
@@ -3239,7 +3400,7 @@ function renderNutritionList() {
     return `<div class="nut-row">
       <div class="nut-row-head">
         <b>${esc(fmtDay(n.date))}</b>
-        <button class="link-btn" data-nut-edit="${esc(n.date)}">Edit</button>
+        <button class="link-btn" data-nut-edit="${esc(n.date)}">${esc(t("common.edit"))}</button>
         <button class="link-btn danger" data-nut-delete="${n.id}">✕</button>
       </div>
       <div class="nut-row-meta">${esc(flags.join(" · ")) || "—"}</div>
@@ -3252,7 +3413,7 @@ function renderNutritionList() {
     $("#nut-date").scrollIntoView({ behavior: "smooth", block: "center" });
   }));
   el.querySelectorAll("[data-nut-delete]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Delete this check-in?")) return;
+    if (!confirm(t("fuel.confirm_delete_checkin"))) return;
     await fetch(`/api/nutrition/${b.dataset.nutDelete}`, { method: "DELETE" });
     await loadFuel();
   }));
@@ -3262,7 +3423,7 @@ function renderSupplements() {
   const el = $("#supplements-list");
   if (!el) return;
   if (!state.supplements.length) {
-    el.innerHTML = '<p class="empty-note">No supplement defined.</p>';
+    el.innerHTML = `<p class="empty-note">${esc(t("fuel.no_supplements"))}</p>`;
     return;
   }
   el.innerHTML = state.supplements.map((s) => `
@@ -3274,7 +3435,7 @@ function renderSupplements() {
       <button class="link-btn danger" data-supp-delete="${s.id}">✕</button>
     </div>`).join("");
   el.querySelectorAll("[data-supp-delete]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Delete this supplement?")) return;
+    if (!confirm(t("fuel.confirm_delete_supp"))) return;
     await fetch(`/api/supplements/${b.dataset.suppDelete}`, { method: "DELETE" });
     await loadFuel();
   }));
@@ -3354,7 +3515,7 @@ function addDropStatus(status, kind, text) {
 
 async function uploadOne(category, file) {
   const res = await fetch(
-    `/api/upload/${category}?filename=${encodeURIComponent(file.name)}`,
+    `/api/upload/${category}?filename=${encodeURIComponent(file.name)}&lang=${encodeURIComponent(I18N.lang)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/octet-stream" },
@@ -3384,10 +3545,11 @@ async function handleDroppedFiles(category, files) {
   for (const file of list) {
     const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
     if (!allowed.includes(ext)) {
+      const extLabel = ext === "." ? t("import.no_extension") : ext;
       addDropStatus(
         status,
         "err",
-        `✕ ${file.name}: ${ext === "." ? "no extension" : ext} is not accepted here (${allowed.join(", ")})`,
+        `✕ ${file.name}: ${t("import.not_accepted", { ext: extLabel, allowed: allowed.join(", ") })}`,
       );
       continue;
     }
@@ -3475,21 +3637,21 @@ async function loadWgerStatus() {
     const data = await res.json();
     status.textContent = "";
     if (data.configured) {
-      addDropStatus(status, "ok", `✓ API key configured for ${data.base_url}`);
+      addDropStatus(status, "ok", t("import.wger.configured", { base: data.base_url }));
       button.disabled = false;
     } else {
       button.disabled = true;
       addDropStatus(
         status,
         "err",
-        "✕ No API key. Put WGER_TOKEN in .env (wger → User settings → API key), then restart the app.",
+        t("import.wger.no_key"),
       );
     }
   } catch (err) {
     console.error(err);
     button.disabled = true;
     status.textContent = "";
-    addDropStatus(status, "err", "✕ Could not read the wger settings.");
+    addDropStatus(status, "err", t("import.wger.err_status"));
   }
 }
 
@@ -3500,28 +3662,30 @@ async function pullFromWger() {
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
   status.textContent = "";
-  const pending = addDropStatus(status, "wait", "… asking wger for weight, nutrition and sessions");
+  const pending = addDropStatus(status, "wait", t("import.wger.pulling"));
   try {
     const res = await fetch("/api/wger/pull", { method: "POST" });
     const data = await res.json().catch(() => ({}));
     pending.remove();
     if (!res.ok) {
-      addDropStatus(status, "err", "✕ " + (data.detail || "Could not reach wger."));
+      addDropStatus(status, "err", "✕ " + serverError(data.detail, "import.wger.err_reach"));
       return;
     }
     const pulled = data.pulled || {};
-    let summary =
-      `✓ ${pulled.weights || 0} weight entries, ${pulled.nutrition || 0} nutrition days, ` +
-      `${pulled.sessions || 0} sessions`;
+    let summary = t("import.wger.summary", {
+      weights: pulled.weights || 0,
+      nutrition: pulled.nutrition || 0,
+      sessions: pulled.sessions || 0,
+    });
     if (pulled.diary_items_skipped) {
-      summary += ` (${pulled.diary_items_skipped} diary items skipped)`;
+      summary += " " + t("import.wger.summary_skipped", { count: pulled.diary_items_skipped });
     }
     addDropStatus(status, "ok", summary);
     await reloadData();
   } catch (err) {
     console.error(err);
     pending.remove();
-    addDropStatus(status, "err", "✕ Network error while reaching the app server.");
+    addDropStatus(status, "err", t("import.wger.err_network"));
   } finally {
     button.removeAttribute("aria-busy");
     button.disabled = false;
@@ -3564,7 +3728,7 @@ async function pollDataVersion() {
     if (payload.version === dataVersion) return;
     dataVersion = payload.version;
     await reloadData();
-    showDataToast("New data imported");
+    showDataToast(t("toast.new_data"));
   } catch (err) {
     /* offline or server restarting: try again on the next tick */
   }
@@ -3675,7 +3839,7 @@ function applyThemeLabel() {
   const btn = $("#theme-toggle");
   if (!btn) return;
   btn.setAttribute("aria-pressed", dark ? "true" : "false");
-  btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+  btn.setAttribute("aria-label", dark ? t("theme.to_light") : t("theme.to_dark"));
   btn.textContent = dark ? "☀️" : "🌙";
 }
 
@@ -3721,7 +3885,32 @@ function initTheme() {
   }
 }
 
+/* --- Language toggle ---------------------------------------------------- */
+// The page reloads on a language change so every server-rendered and dynamic
+// view is rebuilt in the chosen language (ADR-0011). setLanguage persists the
+// choice, updates <html lang> and drops a forced ?lang=... from the URL.
+function syncExportLinks() {
+  const lang = I18N.lang;
+  const md = $("#export-markdown-link");
+  if (md) md.setAttribute("href", `/api/export/markdown?lang=${encodeURIComponent(lang)}`);
+  const report = $("#export-report-link");
+  if (report) report.setAttribute("href", `/report?lang=${encodeURIComponent(lang)}`);
+}
+
+function initLanguageToggle() {
+  const select = $("#lang-select");
+  if (select) {
+    select.value = I18N.lang;
+    select.addEventListener("change", () => {
+      setLanguage(select.value);
+      window.location.reload();
+    });
+  }
+  syncExportLinks();
+}
+
 initTheme();
+initLanguageToggle();
 applyMode();
 initImport();
 initWgerImport();

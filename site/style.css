@@ -799,6 +799,267 @@ p {
   font-size: 0.82rem;
 }
 
+/* ----------------------------- mobile polish --------------------------- */
+
+/* Swipe hint: only rendered in the mobile carousel breakpoint (<= 720px). */
+.shots-hint {
+  display: none;
+}
+
+/* Tablet: single-column hero at 721-960px. Scoped with a class chain so it
+   beats the later generic .phone { width: 100% } without touching desktop. */
+@media (min-width: 721px) and (max-width: 960px) {
+  .hero-shots .phone-main {
+    width: min(250px, 72vw);
+  }
+}
+
+@media (max-width: 760px) {
+  /* Metrics single column (see .metrics above): compact card rhythm. */
+  .metrics {
+    gap: 0.65rem;
+    margin-top: 1.5rem;
+  }
+
+  .metric {
+    padding: 1rem 1rem 0.95rem;
+  }
+
+  .metric h3 {
+    margin-bottom: 0.35rem;
+    font-size: 1.04rem;
+  }
+
+  .metric p {
+    margin-bottom: 0.65rem;
+    font-size: 0.93rem;
+    line-height: 1.5;
+  }
+
+  .metric cite {
+    font-size: 0.72rem;
+  }
+}
+
+/* Phone layout (<= 720px): tighter rhythm, swipeable gallery, 44px targets.
+   Desktop (> 960px) is untouched; the only tablet rule is the phone width
+   restored just above this block. The gallery stays a grid from 721px up. */
+@media (max-width: 720px) {
+  section {
+    padding-block: 2.25rem;
+  }
+
+  .eyebrow {
+    margin-bottom: 0.5rem;
+  }
+
+  h2 {
+    margin-bottom: 0.9rem;
+  }
+
+  /* Hero: same copy, tighter gaps, phone capped at 320px. */
+  .hero {
+    padding-block: 1.5rem 2rem;
+  }
+
+  .hero-grid {
+    gap: 1rem;
+  }
+
+  h1 {
+    font-size: clamp(2.05rem, 9.5vw, 2.3rem);
+  }
+
+  .lead {
+    margin-top: 0.85rem;
+  }
+
+  .actions {
+    margin-top: 1rem;
+    gap: 0.6rem;
+  }
+
+  .facts {
+    margin-top: 1rem;
+  }
+
+  .hero-shots {
+    margin-top: 0;
+  }
+
+  .phone-main {
+    width: min(320px, 80vw);
+  }
+
+  /* Inline links get a comfortable tap height on touch screens. */
+  .more {
+    margin-top: 1rem;
+  }
+
+  .more a {
+    display: inline-block;
+    padding-block: 0.55rem;
+  }
+
+  .story {
+    padding: 1.1rem 1rem;
+  }
+
+  .questions {
+    margin: 1rem 0 1.25rem;
+    gap: 0.5rem;
+  }
+
+  .questions li {
+    padding: 0.7rem 0.85rem 0.7rem 2.25rem;
+  }
+
+  .questions li::before {
+    left: 0.85rem;
+  }
+
+  .steps {
+    margin-top: 1.5rem;
+    gap: 0.7rem;
+  }
+
+  .steps li {
+    padding: 1.1rem 1.05rem 1.05rem;
+  }
+
+  .step-n {
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0.6rem;
+    font-size: 0.95rem;
+  }
+
+  /* Gallery: horizontal scroll-snap carousel, one phone per view + peek. */
+  .shots-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 1rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  .shots {
+    display: flex;
+    gap: 0.75rem;
+    max-width: none;
+    margin: 0.4rem calc(-1 * clamp(1rem, 4vw, 2rem)) 0;
+    padding: 0.25rem clamp(1rem, 4vw, 2rem) 0.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: clamp(1rem, 4vw, 2rem);
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-control) transparent;
+  }
+
+  .shots::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .shots::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .shots::-webkit-scrollbar-thumb {
+    background: var(--border-control);
+    border-radius: var(--pill);
+  }
+
+  .shots:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .shot {
+    flex: 0 0 auto;
+    width: clamp(250px, 76vw, 300px);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .shot .phone {
+    max-width: none;
+  }
+
+  .shot figcaption {
+    margin-top: 0.75rem;
+    max-width: 30ch;
+    font-size: 0.86rem;
+  }
+
+  .checks {
+    margin: 1rem 0 1.25rem;
+    gap: 0.45rem;
+  }
+
+  .refs {
+    margin-top: 1rem;
+    padding-left: 1.1rem;
+    font-size: 0.9rem;
+  }
+
+  .refs li {
+    margin-bottom: 0.3rem;
+  }
+
+  .note {
+    margin-top: 1rem;
+  }
+
+  .offer {
+    padding: 1.15rem 1rem 1.25rem;
+  }
+
+  .faq {
+    margin-top: 1rem;
+    gap: 0.5rem;
+  }
+
+  .faq details {
+    padding: 0 0.9rem;
+  }
+
+  .faq summary {
+    padding: 0.95rem 0;
+  }
+
+  .faq details p {
+    margin-bottom: 0.95rem;
+    font-size: 0.94rem;
+  }
+
+  .site-footer {
+    padding-block: 1.5rem 1.75rem;
+  }
+
+  .footer-inner {
+    line-height: 1.5;
+  }
+
+  .footer-inner a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.15rem;
+  }
+
+  /* Header brand reaches a 44px tap height without moving the header. */
+  .brand {
+    min-height: 44px;
+    padding-block: 0.4rem;
+    margin-block: -0.4rem;
+  }
+}
+
 /* ------------------------------- motion -------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {

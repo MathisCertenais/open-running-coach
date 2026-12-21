@@ -93,7 +93,7 @@ and `compose.yaml`:
   (`npx wrangler pages deploy site --project-name=coach-running --branch=main`).
 
 Decisions: ADR-0010 (workspaces and identity), ADR-0011 (bilingual UI), ADR-0012
-(Cloudflare DNS, Pages, Tunnel, Access, staging VM). Data flows, retention and the
+(Cloudflare DNS, Pages, Tunnel, Access, Mac mini host). Data flows, retention and the
 French user notice: `docs/privacy/`.
 
 ## Alternatives considered

@@ -27,7 +27,7 @@ Two public addresses run the same repository:
 
 Deployment contract: `docs/adr/0010-multi-user-deployment.md` (workspaces),
 `docs/adr/0011-bilingual-ui.md` (bilingual UI), `docs/adr/0012-hosted-topology.md`
-(Cloudflare DNS, Pages, Tunnel, Access, staging VM), `docs/adr/0014-coach-roster.md`
+(Cloudflare DNS, Pages, Tunnel, Access, Mac mini host), `docs/adr/0014-coach-roster.md`
 (athlete-granted coach roster) and `docs/privacy/`.
 
 ## Features

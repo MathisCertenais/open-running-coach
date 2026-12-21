@@ -68,9 +68,9 @@ personal data and sets no cookie. The DPA still covers the connection metadata.
 
 ## Security measures
 
-- At rest on the staging host the VM disk is a file on the laptop's APFS volume,
-  protected by FileVault; there is no LUKS passphrase inside the VM. When the Mac
-  mini becomes the host its disk is LUKS-encrypted, passphrase at boot (ADR-0012).
+- At rest the 2014 Mac mini's internal 1 TB HDD is LUKS-encrypted (LVM on LUKS),
+  passphrase at boot; the home is physical access to the machine, as the notice
+  says (ADR-0012).
 - No inbound port. The Cloudflare Tunnel is the only ingress; the app container is
   reachable only on a private compose network.
 - Access (One-time PIN, allow-list of three addresses, 24 h session) is the gate;

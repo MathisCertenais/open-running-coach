@@ -25,7 +25,7 @@ opt-in coach, and is described in ADR-0005.
 
 The email address is the only identity. It is hashed before it becomes a path, so
 no file, directory, log line or backup name contains it. At rest the disk is the
-laptop's FileVault for the staging VM, and will be LUKS on the Mac mini (ADR-0012).
+LUKS-encrypted 1 TB HDD of the 2014 Mac mini that hosts the service (ADR-0012).
 
 ## Path of one coach read
 
@@ -97,8 +97,8 @@ sent to the coach's workspace.
 uvicorn runs with `--no-access-log`: the peer address is the `cloudflared`
 container and the real client address stays at Cloudflare. Application logs record
 the first eight hex characters of the workspace id, never an email address or a
-file name. Container output stays in Docker's log file on the VM disk; capping it
-is an open item in `README.md`.
+file name. Container output stays in Docker's log file on the host disk; capping
+it is an open item in `README.md`.
 
 ## Retention
 
@@ -106,13 +106,13 @@ is an open item in `README.md`.
 | --- | --- |
 | Account and workspace | until the owner deletes the account; deletion is immediate |
 | Sharing grants, consent version, access log | with the athlete's workspace; a revoked grant is kept with `revoked_at` until the account is deleted |
-| Encrypted backups | planned: 30 days, rolling (not yet in place on the staging host) |
+| Encrypted backups | planned: 30 days, rolling (not yet in place on the host) |
 | Access session | 24 hours |
-| Container logs | on the VM disk until the container is recreated; cap is an open item |
+| Container logs | on the host disk until the container is recreated; cap is an open item |
 
 Deleting an account removes the workspace directory. Once backups exist, the only
 remaining copy is in backups until they rotate out — this is stated to the users;
-today on the staging host there is no backup copy.
+today on the host there is no backup copy.
 
 ## Rights
 

@@ -43,8 +43,8 @@ tes données.
 
 ## Où c'est stocké
 
-Sur un disque chiffré, dans un répertoire qui t'est propre. Le service tourne
-actuellement dans une machine virtuelle sur l'ordinateur de l'administrateur. Ton
+Sur un disque chiffré (LUKS), dans un répertoire qui t'est propre. Le service
+tourne sur un Mac mini personnel de l'administrateur, hébergé chez lui. Ton
 répertoire est désigné par une empreinte de ton email, jamais par ton adresse en
 clair. Tu ne vois que ton répertoire ; les autres utilisateurs ne voient que le
 leur.

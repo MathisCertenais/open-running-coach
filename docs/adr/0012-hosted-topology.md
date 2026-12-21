@@ -1,4 +1,4 @@
-# Hosted topology: Cloudflare edge, a Pages vitrine and a staging VM
+# Hosted topology: Cloudflare edge, a Pages vitrine and the Mac mini host
 
 The hosted mode of ADR-0010 needs a public door and a machine to run on without
 opening any port on the owner's network. This ADR records how the domain, the
@@ -44,7 +44,7 @@ dedicated machine.
 - One remotely managed Cloudflare Tunnel, `coach-running`, runs as the `tunnel`
   service of `compose.yaml` (`cloudflare/cloudflared`,
   `TUNNEL_TRANSPORT_PROTOCOL=http2` because the uplink is Wi-Fi). Its token lives
-  only in `~/.open-running-coach/.env` inside the VM (mode 600), never in git or
+  only in `~/open-running-coach/.env` on the host (mode 600), never in git or
   in the image. It was rotated after being pasted in a chat.
 - The tunnel route `coach.mathiscertenais.com` points to `http://app:8000`, the
   compose service name on the private network. No port is published anywhere; the
@@ -57,28 +57,37 @@ dedicated machine.
 - The app then reads `Cf-Access-Authenticated-User-Email` as its identity
   (ADR-0010).
 
-### Host: a staging VM first, the Mac mini second
+### Host: the Mac mini (staging VM retired)
 
-- Current host: a Lima 2.3.1 VM named `coach` on the owner's laptop (Ubuntu
-  24.04 arm64, 4 vCPU, 6 GiB RAM, 30 GiB disk, `--mount-none`, Docker CE 29.10.2,
-  Compose v5.8.1).
-- At-rest encryption is the laptop's FileVault on the VM disk image; there is no
-  LUKS passphrase inside the VM. The Mac mini is the next host: LUKS passphrase at
-  boot, amd64 architecture. The image is multi-arch and `compose.yaml` pins no
-  platform.
-- The service is up only while the laptop is awake and the VM runs. After a
-  laptop reboot, `limactl start coach` brings the compose services back
-  (`restart: unless-stopped`).
+- Current host: a 2014 Mac mini (`Macmini7,1`, Intel amd64) at the owner's home,
+  Ubuntu Server 24.04.5 (kernel 6.8.0-139-generic), hostname `breizh`, user
+  `profile`, 4 vCPU, 7.6 GiB RAM, 1 TB HDD, Docker CE 29.10.2, Compose v5.8.1.
+  It reaches the box over Wi-Fi (Broadcom BCM4360 through `broadcom-sta-dkms`;
+  the mini's Ethernet port shows no link) and lives in another room: a reboot
+  needs a keyboard and screen for the LUKS passphrase until remote unlock
+  (`dropbear-initramfs`) is set up.
+- At-rest encryption is **LUKS on the internal 1 TB HDD** (LVM group
+  `ubuntu-vg`, passphrase at boot), replacing the staging VM's FileVault. The
+  image is multi-arch and `compose.yaml` pins no platform; the amd64 image was
+  built and runs healthy on the mini.
+- Migration (2026-12-21): the staging Lima 2.3.1 VM named `coach` on the owner's
+  laptop (Ubuntu 24.04 arm64) ran the app until the switch; its `coach-data`
+  volume was exported with `docker compose down`, copied (SHA-256 matched) and
+  restored into the mini's `coach_coach-data` volume (owner uid 10001). The VM
+  and its volume are kept stopped as a fallback.
+- The service is up 24/7 with the mini and the box; `restart: unless-stopped`
+  brings the compose services back after a reboot once LUKS is unlocked.
 
 ## Consequences
 
 - Cloudflare is the processor for DNS, TLS, identity, tunnel transport and static
   Pages hosting (`docs/privacy/`).
 - The tunnel token is a secret: rotate it in the dashboard, write the new value to
-  the VM `.env`, recreate the `tunnel` service; never paste it in a ticket or a
+  the host `.env`, recreate the `tunnel` service; never paste it in a ticket or a
   chat.
-- The vitrine stays up when the laptop sleeps (Pages is always on); the app does
-  not until the Mac mini takes over.
+- The vitrine (Pages) stays up even if the mini or the box is down; the app
+  depends on the mini, the box's Wi-Fi and power, and on the LUKS passphrase being
+  entered after every reboot.
 - Access free tier caps identities at 50; the identity seam of ADR-0010 is what
   makes a later replacement possible.
 - Backups, the signed Cloudflare DPA, the written consent of the two invited users

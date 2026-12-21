@@ -753,7 +753,19 @@ const I18N_DICT = {
     "theme.to_dark": "Switch to dark theme",
     "theme.to_light": "Switch to light theme",
 
-    "toast.new_data": "New data imported"
+    "toast.new_data": "New data imported",
+
+    "pwa.offline": "Offline — data cannot be refreshed.",
+
+    "share.result_empty": "No file was shared.",
+    "share.result_ok_one": "{count} shared file imported",
+    "share.result_ok_other": "{count} shared files imported",
+    "share.result_failed_one": "{count} shared file rejected",
+    "share.result_failed_other": "{count} shared files rejected",
+    "share.part_ok_one": "{count} imported",
+    "share.part_ok_other": "{count} imported",
+    "share.part_failed_one": "{count} rejected",
+    "share.part_failed_other": "{count} rejected"
   },
 
   fr: {
@@ -1498,7 +1510,19 @@ const I18N_DICT = {
     "theme.to_dark": "Passer au thème sombre",
     "theme.to_light": "Passer au thème clair",
 
-    "toast.new_data": "Nouvelles données importées"
+    "toast.new_data": "Nouvelles données importées",
+
+    "pwa.offline": "Hors ligne — les données ne peuvent pas être actualisées.",
+
+    "share.result_empty": "Aucun fichier partagé.",
+    "share.result_ok_one": "{count} fichier partagé importé",
+    "share.result_ok_other": "{count} fichiers partagés importés",
+    "share.result_failed_one": "{count} fichier partagé refusé",
+    "share.result_failed_other": "{count} fichiers partagés refusés",
+    "share.part_ok_one": "{count} importé",
+    "share.part_ok_other": "{count} importés",
+    "share.part_failed_one": "{count} refusé",
+    "share.part_failed_other": "{count} refusés"
   }
 };
 

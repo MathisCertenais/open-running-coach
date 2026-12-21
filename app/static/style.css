@@ -2176,6 +2176,32 @@ table.data th.num { font-variant-numeric: tabular-nums; }
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
+/* ----- Offline banner (PWA shell) ----- */
+/* Sits just above the fixed tab bar (or the viewport edge on desktop), so it
+   never covers the navigation. Text + icon carry the state, not colour alone:
+   warning token on warning background is 9.4:1 dark and 4.5:1 light. */
+.offline-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--bottom-h);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px calc(16px + env(safe-area-inset-right, 0px)) 8px calc(16px + env(safe-area-inset-left, 0px));
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-top: 1px solid var(--color-border-strong);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.offline-banner svg { width: 16px; height: 16px; flex: none; }
+/* When it is visible, the active view keeps room to scroll past it. */
+body.is-offline .view { padding-bottom: 40px; }
+body.is-offline .data-toast { bottom: calc(var(--bottom-h) + 60px); }
+
 /* ----- Injury timeline + verdict ----- */
 .injury-timeline { margin: 8px 0 0; font-size: 12px; }
 .injury-timeline summary { cursor: pointer; color: var(--text-muted); }

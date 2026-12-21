@@ -120,6 +120,16 @@ Deployment contract: `docs/adr/0010-multi-user-deployment.md` (workspaces),
   navigation, ARIA states, visible focus, reduced-motion support and
   contrast-safe colors (automated axe-core audit clean on every view).
 
+**Phone & PWA**
+- 📲 **Installable PWA**: install from the browser menu (HTTPS or localhost
+  required). A service worker caches the app shell, so the interface still
+  opens offline with a banner saying data cannot be refreshed; live data and
+  `/api/*` are never cached or served stale.
+- 📤 **Android share target**: once installed on Android Chrome, share a GPX,
+  TCX, KMZ or ZIP file from another app straight to Coach Running; the file is
+  uploaded to the running import and the result shows on the Import view.
+  iOS has no Web Share Target.
+
 ## Installation
 
 ```bash

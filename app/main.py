@@ -1854,6 +1854,86 @@ def healthz() -> dict:
     return {"ok": True}
 
 
+# ---------------------------------------------------------------------------
+# PWA: web app manifest and service worker (ADR-0013)
+# ---------------------------------------------------------------------------
+# The share target accepts the files Android hands to an installed PWA. The
+# service worker reads the multipart payload and forwards each file as a raw
+# body to /api/upload/running, so python-multipart stays unnecessary.
+_WEB_MANIFEST: dict = {
+    "name": "Coach Running",
+    "short_name": "Coach",
+    "description": (
+        "Running dashboard and coaching: import GPX, TCX or KMZ activities, "
+        "track training load and follow your plan."
+    ),
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "theme_color": "#0b0e11",
+    "background_color": "#0b0e11",
+    "icons": [
+        {
+            "src": "/static/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any",
+        },
+        {
+            "src": "/static/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any",
+        },
+        {
+            "src": "/static/icons/icon-512-maskable.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable",
+        },
+    ],
+    "share_target": {
+        "action": "/share-target",
+        "method": "POST",
+        "enctype": "multipart/form-data",
+        "params": {
+            "files": [
+                {
+                    "name": "files",
+                    "accept": [
+                        ".kmz",
+                        ".gpx",
+                        ".tcx",
+                        ".zip",
+                        "application/vnd.google-earth.kmz",
+                        "application/gpx+xml",
+                        "application/xml",
+                        "application/zip",
+                    ],
+                }
+            ]
+        },
+    },
+}
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def web_manifest() -> JSONResponse:
+    """Serve the PWA manifest at a stable root path."""
+    return JSONResponse(_WEB_MANIFEST, media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker() -> FileResponse:
+    """Serve the service worker from the root so its default scope is ``/``."""
+    return FileResponse(
+        STATIC_DIR / "sw.js",
+        media_type="text/javascript",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
 @app.get("/api/data-version")
 def api_data_version() -> dict:
     """Cheap fingerprint of the current workspace, polled by the UI."""

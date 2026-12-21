@@ -2959,10 +2959,53 @@ async function boot() {
       const startView = routeFromHash();
       switchView(startView || "home", { replace: true, fromRoute: !!startView });
     }
+    applySharedResult();
   } catch (err) {
+    // Offline with only the cached shell: show the shell instead of asking an
+    // existing athlete to create a profile again.
+    if (navigator.onLine === false) {
+      const startView = routeFromHash();
+      switchView(startView || "home", { replace: true, fromRoute: !!startView });
+      applySharedResult();
+      return;
+    }
     console.error(err);
     showOnboarding();
   }
+}
+
+// Android share target: the service worker redirects to
+// /?shared_ok=N&shared_failed=M#/more/import after forwarding the files.
+// Strip the counts so a reload does not replay them, open Import and report
+// the outcome in the running card's live status.
+function applySharedResult() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("shared_ok") && !params.has("shared_failed")) return;
+  const ok = Math.max(0, parseInt(params.get("shared_ok") || "0", 10) || 0);
+  const failed = Math.max(0, parseInt(params.get("shared_failed") || "0", 10) || 0);
+  params.delete("shared_ok");
+  params.delete("shared_failed");
+  const qs = params.toString();
+  history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+  if (state.currentView !== "import") switchView("import", { fromRoute: true });
+  const status = $("#status-running");
+  if (!status) return;
+  clearDropStatus(status);
+  let kind = "wait";
+  let message = t("share.result_empty");
+  if (failed === 0 && ok > 0) {
+    kind = "ok";
+    message = tn("share.result_ok_one", "share.result_ok_other", ok);
+  } else if (ok === 0 && failed > 0) {
+    kind = "err";
+    message = tn("share.result_failed_one", "share.result_failed_other", failed);
+  } else if (ok > 0 && failed > 0) {
+    kind = "err";
+    const imported = tn("share.part_ok_one", "share.part_ok_other", ok);
+    const rejected = tn("share.part_failed_one", "share.part_failed_other", failed);
+    message = `${imported}, ${rejected}`;
+  }
+  addDropStatus(status, kind, message);
 }
 
 function applyDeepLink() {
@@ -4361,7 +4404,8 @@ async function loadWgerStatus() {
       );
     }
   } catch (err) {
-    console.error(err);
+    // Offline is an expected state for the cached shell: no console noise.
+    if (navigator.onLine !== false) console.error(err);
     button.disabled = true;
     clearDropStatus(status);
     addDropStatus(status, "err", t("import.wger.err_status"));
@@ -4656,8 +4700,39 @@ function initLanguageToggle() {
   syncExportLinks();
 }
 
+/* --- PWA shell: offline banner + service worker (ADR-0013) -------------- */
+function initOfflineBanner() {
+  const banner = $("#offline-banner");
+  if (!banner) return;
+  const sync = () => {
+    const offline = navigator.onLine === false;
+    banner.classList.toggle("hidden", !offline);
+    document.body.classList.toggle("is-offline", offline);
+  };
+  window.addEventListener("online", sync);
+  window.addEventListener("offline", sync);
+  sync();
+}
+
+function initServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  // Secure contexts only: plain-HTTP LAN addresses keep working without a
+  // worker instead of failing to register.
+  const host = location.hostname;
+  const secure =
+    location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
+  if (!secure) return;
+  try {
+    navigator.serviceWorker.register("/sw.js").catch((err) => console.error(err));
+  } catch (err) {
+    console.error(err);
+  }
+}
+
 initTheme();
 initLanguageToggle();
+initOfflineBanner();
+initServiceWorker();
 applyMode();
 initImport();
 initWgerImport();

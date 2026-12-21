@@ -5,15 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Coach Running — arrête de courir à l'aveugle</title>
   <meta name="description" content="Coach Running lit les fichiers de ta montre — KMZ, GPX, TCX — calcule les indicateurs que la littérature utilise vraiment et construit ton plan de course. Sans compte, sans cloud, sur ta machine.">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0e11">
   <link rel="canonical" href="https://running.mathiscertenais.com/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:url" content="https://running.mathiscertenais.com/">
   <meta property="og:title" content="Coach Running — arrête de courir à l'aveugle">
   <meta property="og:description" content="Tes fichiers de montre deviennent un bilan que ton kiné peut lire, et un plan pour ta prochaine course.">
-  <meta property="og:image" content="https://running.mathiscertenais.com/assets/screens/dashboard.webp">
+  <meta property="og:image" content="https://running.mathiscertenais.com/assets/og.webp">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Coach Running sur téléphone : écran Aujourd'hui avec la charge, la forme et la prochaine séance.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Coach Running — arrête de courir à l'aveugle">
+  <meta name="twitter:description" content="Tes fichiers de montre deviennent un bilan que ton kiné peut lire, et un plan pour ta prochaine course.">
+  <meta name="twitter:image" content="https://running.mathiscertenais.com/assets/og.webp">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
@@ -21,7 +30,12 @@
 
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">CR</span>Coach Running</a>
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false"><rect width="64" height="64" rx="14" fill="#fc4c02"/><path d="M10 40 C18 40 20 22 29 22 C36 22 36 42 44 42 C50 42 52 32 55 28" fill="none" stroke="#0b0e11" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        Coach Running
+      </a>
       <nav class="nav" aria-label="Navigation principale">
         <a href="#probleme">Le problème</a>
         <a href="#systeme">Comment ça marche</a>
@@ -49,8 +63,13 @@
             <li>0 compte requis</li>
           </ul>
         </div>
-        <figure class="hero-shot">
-          <img src="assets/screens/dashboard.webp" width="1600" height="1000" fetchpriority="high" alt="Tableau de bord de Coach Running : charge chronique et aiguë, forme, part d'endurance facile, VO2max et séances de soutien de la semaine.">
+        <figure class="hero-shots">
+          <div class="phone phone-main">
+            <img src="assets/screens/today.webp" width="780" height="1688" fetchpriority="high" alt="Écran Aujourd'hui de Coach Running sur téléphone : état d'entraînement avec charge chronique, charge aiguë et forme, part d'endurance facile, prochaine séance du plan et dernières courses.">
+          </div>
+          <div class="phone phone-back">
+            <img src="assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running sur téléphone : répartition d'intensité 80/20 sur les 28 derniers jours, facile 76,3 %, modérée 11,6 %, intense 12,1 %, comparée à la cible 80/20.">
+          </div>
         </figure>
       </div>
     </section>
@@ -114,21 +133,35 @@
         <p class="eyebrow">À l'écran</p>
         <h2 id="apercu-title">Regarde à quoi ressemble un entraînement lisible.</h2>
         <div class="shots">
-          <figure class="shot shot-wide">
-            <img src="assets/screens/dashboard.webp" width="1600" height="1000" loading="lazy" alt="Vue d'accueil de Coach Running : charge chronique et aiguë, forme, part d'endurance facile, VO2max et séances de soutien de la semaine.">
-            <figcaption><strong>Le tableau de bord.</strong> Charge, forme, 80/20, VO2max et la semaine de soutien, sur un seul écran.</figcaption>
+          <figure class="shot">
+            <div class="phone">
+              <img src="assets/screens/today.webp" width="780" height="1688" loading="lazy" alt="Écran Aujourd'hui de Coach Running : état d'entraînement (charge chronique, charge aiguë, forme), part d'endurance facile, prochaine séance du plan et dernières courses.">
+            </div>
+            <figcaption><strong>Aujourd'hui.</strong> Charge, forme, part facile et prochaine séance sur un seul écran.</figcaption>
           </figure>
           <figure class="shot">
-            <img src="assets/screens/coaching-load.webp" width="1600" height="1000" loading="lazy" alt="Vue Load &amp; fitness de Coach Running : charge quotidienne, courbes de fitness et de fatigue, puis forme.">
-            <figcaption><strong>Le coaching.</strong> Fitness, fatigue, forme : tu vois se construire un entraînement — ou se préparer une surcharge.</figcaption>
+            <div class="phone">
+              <img src="assets/screens/activity.webp" width="780" height="1688" loading="lazy" alt="Écran d'une course de Coach Running : carte du parcours, distance, temps en mouvement, allure moyenne, dénivelé positif et note de séance.">
+            </div>
+            <figcaption><strong>Une course.</strong> Carte, allure, dénivelé et notes : le détail de chaque sortie.</figcaption>
           </figure>
           <figure class="shot">
-            <img src="assets/screens/coaching-intensity.webp" width="1600" height="1000" loading="lazy" alt="Vue Intensity (80/20) de Coach Running : easy 76,3 %, moderate 11,6 %, hard 12,1 % sur les 28 derniers jours, comparés à la cible polarisée.">
-            <figcaption><strong>La distribution d'intensité.</strong> Es-tu polarisé, ou coincé dans la zone grise ? Les 28 derniers jours, comparés à la cible.</figcaption>
+            <div class="phone">
+              <img src="assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running, onglet Intensité (80/20) : répartition facile, modérée et intense sur 28 jours comparée à la cible 80/20, avec la rubrique « Comment est-ce calculé ? ».">
+            </div>
+            <figcaption><strong>Le coaching.</strong> La répartition 80/20 comparée à la cible, et chaque calcul expliqué.</figcaption>
           </figure>
-          <figure class="shot shot-wide">
-            <img src="assets/screens/report.webp" width="1600" height="1000" loading="lazy" alt="Rapport d'une page de Coach Running : résumé, charge, distribution d'intensité, veille blessure, force et chaussures.">
-            <figcaption><strong>Le rapport.</strong> Une page, générée sur ta machine, lisible en deux minutes par un professionnel : résumé, charge, intensité, veille blessure, force, chaussures.</figcaption>
+          <figure class="shot">
+            <div class="phone">
+              <img src="assets/screens/import.webp" width="780" height="1688" loading="lazy" alt="Écran Importer de Coach Running : dépôt de fichiers Course à pied (KMZ, GPX, TCX, ZIP), nutrition, renforcement et mobilité.">
+            </div>
+            <figcaption><strong>Importer.</strong> KMZ, GPX, TCX ou ZIP : chaque fichier va dans sa famille.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="phone">
+              <img src="assets/screens/more.webp" width="780" height="1688" loading="lazy" alt="Écran Plus de Coach Running : ajout de courses, nutrition, statistiques, records, carte de chaleur, objectifs, profil et réglages.">
+            </div>
+            <figcaption><strong>Plus.</strong> Nutrition, statistiques, records, carte de chaleur et réglages.</figcaption>
           </figure>
         </div>
       </div>
@@ -206,6 +239,7 @@
         <ul class="checks">
           <li>Aucun compte à créer pour l'utiliser en local.</li>
           <li>Aucun cloud, aucune télémétrie, aucun rapport de plantage.</li>
+          <li>Sur ton téléphone, l'application s'installe depuis le navigateur, sans magasin d'applications.</li>
           <li>Le coach IA est optionnel : modèle local (Ollama) ou ta propre clé API ; seules des métriques dérivées partent, jamais tes coordonnées GPS.</li>
           <li>Export complet de tes données et suppression immédiate.</li>
           <li>Licence AGPL-3.0 : le code est public, auditable, et le restera.</li>

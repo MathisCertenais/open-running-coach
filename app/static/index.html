@@ -464,9 +464,17 @@
 
   <!-- ================= Coaching view ================= -->
   <section id="view-coaching" class="view hidden">
-    <div class="view-head">
-      <h2 data-i18n="nav.coaching">Coaching</h2>
-      <p class="view-sub" data-i18n="coaching.sub">Training load, fitness, injury risk, intensity distribution, VO2max and periodized plans — all from pace &amp; duration.</p>
+    <div class="coaching">
+      <div class="view-head coaching-desk-head">
+        <h2 data-i18n="nav.coaching">Coaching</h2>
+        <p class="view-sub" data-i18n="coaching.sub">Training load, fitness, injury risk, intensity distribution, VO2max and periodized plans — from pace, heart rate &amp; duration.</p>
+      </div>
+      <header class="coaching-hero">
+        <div class="coaching-hero-text">
+          <p class="coaching-eyebrow" id="coaching-eyebrow"></p>
+          <h1 class="coaching-title" data-i18n="nav.coaching">Coaching</h1>
+        </div>
+      </header>
       <div class="tabs coaching-tabs" id="coaching-tabs" role="tablist" aria-label="Coaching sections" data-i18n-attr="aria-label:coaching.tabs_aria">
         <button class="tab-btn active" data-ctab="fitness" data-i18n="coaching.tab.fitness">Load &amp; fitness</button>
         <button class="tab-btn" data-ctab="acwr" data-i18n="coaching.tab.acwr">Load change</button>
@@ -476,8 +484,8 @@
         <button class="tab-btn" data-ctab="pacing" data-i18n="coaching.tab.pacing">Race day</button>
         <button class="tab-btn" data-ctab="coach" data-i18n="coaching.tab.coach">Coach</button>
       </div>
+      <div class="coaching-body" id="coaching-body" role="tabpanel" tabindex="0"></div>
     </div>
-    <div class="coaching-body" id="coaching-body" role="tabpanel" tabindex="0"></div>
   </section>
 
   <!-- ================= Profile view ================= -->

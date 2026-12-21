@@ -326,8 +326,9 @@ function switchView(name, opts = {}) {
 // Every secondary view highlights "More", which is where it is reached from.
 function updateMobileShell(name) {
   // Today replaces the mobile app bar with its in-view hero (CSS keys on this);
-  // the activity detail does the same with its own back/title header.
+  // Coaching and the activity detail do the same with their own headers.
   document.body.classList.toggle("is-home", name === "home");
+  document.body.classList.toggle("is-coaching", name === "coaching");
   syncActivityBodyClass();
   document.querySelectorAll(".m-tab").forEach((b) => {
     const active = b.dataset.view === name || (b.dataset.view === "more" && !PRIMARY_TABS.includes(name));
@@ -1149,6 +1150,13 @@ const ACWR_BAND_META = {
   no_data: { label: t("acwr.band.no_data"), color: "#cbd5e1", textColor: "var(--text-subtle)" },
 };
 
+const FORM_BAND_LABELS = {
+  fresh: t("fitness.form.fresh"),
+  neutral: t("fitness.form.neutral"),
+  fatigued: t("fitness.form.fatigued"),
+  calibrating: t("fitness.form.calibrating"),
+};
+
 const WORKOUT_TYPE_META = {
   recovery: { label: t("workout.recovery"), icon: "🧘" },
   easy: { label: t("workout.easy"), icon: "🟢" },
@@ -1157,7 +1165,51 @@ const WORKOUT_TYPE_META = {
   intervals: { label: t("workout.intervals"), icon: "🔴" },
 };
 
+// ISO 8601 week number (weeks start on Monday; week 1 contains 4 January).
+function isoWeekNumber(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+}
+
+function isoWeekNumberFromIso(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(iso);
+  return isNaN(d.getTime()) ? null : isoWeekNumber(d);
+}
+
+async function renderCoachingEyebrow() {
+  const el = $("#coaching-eyebrow");
+  if (!el) return;
+  const weekText = t("coaching.eyebrow_week", { week: isoWeekNumber(new Date()) });
+  el.textContent = weekText;
+  el.removeAttribute("title");
+  try {
+    const data = await fetch("/api/coaching/plans").then((r) => r.json());
+    const plan = (data.plans || [])[0];
+    const name = plan ? String(plan.name || plan.goal_description || "").trim() : "";
+    if (name) {
+      el.textContent = `${weekText} · ${name}`;
+      el.title = el.textContent;
+    }
+  } catch (err) {
+    /* keep the week-only eyebrow when the plans cannot be read */
+  }
+}
+
+function keepCoachingTabVisible(btn) {
+  const tablist = $("#coaching-tabs");
+  if (!tablist || !btn) return;
+  const listRect = tablist.getBoundingClientRect();
+  const btnRect = btn.getBoundingClientRect();
+  if (btnRect.left < listRect.left) tablist.scrollLeft -= listRect.left - btnRect.left + 12;
+  else if (btnRect.right > listRect.right) tablist.scrollLeft += btnRect.right - listRect.right + 12;
+}
+
 async function loadCoaching() {
+  renderCoachingEyebrow();
   renderCoachingTab();
 }
 
@@ -1165,12 +1217,15 @@ function renderCoachingTab() {
   // Keep the tab buttons in sync when the tab is set programmatically
   // (e.g. from the Today "Details" link).
   if (SERVER_MODE && state.coachingTab === "coach") state.coachingTab = "fitness";
+  let activeBtn = null;
   document.querySelectorAll("#coaching-tabs .tab-btn").forEach((b) => {
     const active = b.dataset.ctab === state.coachingTab;
     b.classList.toggle("active", active);
     b.setAttribute("aria-selected", active ? "true" : "false");
     b.setAttribute("tabindex", active ? "0" : "-1");
+    if (active) activeBtn = b;
   });
+  keepCoachingTabVisible(activeBtn);
   const body = $("#coaching-body");
   const tab = state.coachingTab;
   if (tab === "fitness") { body.innerHTML = `<p class="empty-note">${esc(t("common.loading"))}</p>`; loadFitness(); }
@@ -1226,11 +1281,11 @@ function svgLineChart(el, datasets, opts = {}) {
   for (let g = 0; g <= gridLines; g++) {
     const yv = yMin + (yMax - yMin) * (g / gridLines);
     const y = yFor(yv);
-    svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#eef0f2"/>`;
+    svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" class="chart-grid"/>`;
     svg += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" class="axis-label">${fmtAxis(yv, opts.yFormat)}</text>`;
   }
   if (yMin < 0 && yMax > 0) {
-    svg += `<line x1="${padL}" y1="${yFor(0)}" x2="${width - padR}" y2="${yFor(0)}" stroke="#cbd5e1"/>`;
+    svg += `<line x1="${padL}" y1="${yFor(0)}" x2="${width - padR}" y2="${yFor(0)}" class="chart-zero"/>`;
   }
   // Horizontal band (e.g. fresh/neutral/fatigued zones)
   if (opts.bands) {
@@ -1241,7 +1296,8 @@ function svgLineChart(el, datasets, opts = {}) {
     }
   }
   if (opts.xLabels) {
-    const step = Math.max(1, Math.floor(n / 8));
+    const maxLabels = Math.max(2, Math.floor(plotW / 64));
+    const step = Math.max(1, Math.ceil(n / maxLabels));
     for (let i = 0; i < n; i += step) {
       svg += `<text x="${xFor(i)}" y="${height - 6}" text-anchor="middle" class="axis-label">${esc(opts.xLabels[i] || "")}</text>`;
     }
@@ -1271,6 +1327,13 @@ function svgLineChart(el, datasets, opts = {}) {
   el.innerHTML = svg;
 }
 
+function loadSourceLabel(source) {
+  if (source === "mixed") return t("fitness.source.mixed");
+  if (source === "rpe") return t("fitness.source.rpe");
+  if (source === "hr") return t("fitness.source.hr");
+  return t("fitness.source.pace");
+}
+
 function renderLoadBars(el, days) {
   const width = Math.max(320, el.clientWidth || 800);
   const height = 120;
@@ -1289,15 +1352,14 @@ function renderLoadBars(el, days) {
     const x = padL + i * bw;
     const y = padT + plotH - h;
     const source = d.source || (d.has_rpe ? "rpe" : "pace");
-    const sourceLabel = source === "mixed"
-      ? t("fitness.source.mixed")
-      : source === "rpe" ? t("fitness.source.rpe")
-      : source === "hr" ? t("fitness.source.hr") : t("fitness.source.pace");
-    const color = source === "rpe" ? "#f59e0b" : source === "mixed" ? "#a855f7"
-      : source === "hr" ? "#10b981" : "#1e90ff";
+    const sourceLabel = loadSourceLabel(source);
+    const color = source === "rpe" ? "var(--color-warning)"
+      : source === "mixed" ? "var(--color-indigo)"
+      : source === "hr" ? "var(--color-success)" : "var(--color-series-blue)";
     svg += `<rect x="${x + 1}" y="${y}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, h)}" fill="${color}" opacity="0.75"><title>${d.date} — ${d.load} (${esc(sourceLabel)})</title></rect>`;
   });
-  const step = Math.max(1, Math.floor(n / 8));
+  const maxLabels = Math.max(2, Math.floor(plotW / 64));
+  const step = Math.max(1, Math.ceil(n / maxLabels));
   for (let i = 0; i < n; i += step) {
     svg += `<text x="${padL + i * bw + bw / 2}" y="${height - 6}" text-anchor="middle" class="axis-label">${esc(shortDate(days[i].date))}</text>`;
   }
@@ -1324,28 +1386,149 @@ async function loadFitness() {
   renderFitness(load, fitness);
 }
 
+// One point per ISO week: the last day the API returned for that week, so the
+// line ends on the current week's value and every label comes from real dates.
+function weeklyFitnessSeries(days, maxWeeks = 6) {
+  const groups = [];
+  for (const d of days) {
+    const week = isoWeekNumberFromIso(d.date);
+    if (week == null) continue;
+    const last = groups[groups.length - 1];
+    if (!last || last.week !== week) groups.push({ week, points: [d] });
+    else last.points.push(d);
+  }
+  return groups.slice(-maxWeeks).map((g) => ({
+    ...g.points[g.points.length - 1],
+    week: g.week,
+  }));
+}
+
+function renderWeeklyFitnessChart(el, weekly) {
+  if (!el) return;
+  if (!weekly.length) {
+    el.innerHTML = `<p class="empty-note">${esc(t("chart.not_enough"))}</p>`;
+    return;
+  }
+  // Match the live container width like svgLineChart so label text stays the
+  // same size on a phone and on the 1100 px desktop column.
+  const width = Math.max(320, Math.round(el.clientWidth || 320)), height = 150;
+  const padL = 6, padR = 10, padT = 14, padB = 26;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  let lo = Infinity, hi = -Infinity;
+  for (const w of weekly) {
+    for (const v of [w.ctl, w.atl]) {
+      if (v == null) continue;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+  }
+  if (lo === Infinity) { lo = 0; hi = 1; }
+  lo = Math.min(0, lo);
+  const span = hi - lo || 1;
+  const yMin = lo - span * 0.08;
+  const yMax = hi + span * 0.12;
+  const xFor = (i) => padL + (weekly.length <= 1 ? 0 : (i / (weekly.length - 1)) * plotW);
+  const yFor = (v) => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+  const aria = t("fitness.chart_aria", { weeks: weekly.length });
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", aria);
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" class="c-fitness-svg" aria-hidden="true" focusable="false">`;
+  for (let g = 1; g <= 3; g++) {
+    const y = padT + (plotH * g) / 3;
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" class="chart-grid"/>`;
+  }
+  const lineFor = (key) =>
+    weekly.map((w, i) => `${i ? "L" : "M"}${xFor(i).toFixed(1)} ${yFor(w[key]).toFixed(1)}`).join(" ");
+  const fitPath = lineFor("ctl");
+  const fatPath = lineFor("atl");
+  const baseY = (padT + plotH).toFixed(1);
+  const last = weekly.length - 1;
+  svg += `<path d="${fitPath} L${xFor(last).toFixed(1)} ${baseY} L${xFor(0).toFixed(1)} ${baseY} Z" fill="var(--color-series-blue)" opacity="0.10"/>`;
+  svg += `<path d="${fitPath}" fill="none" stroke="var(--color-series-blue)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  svg += `<path d="${fatPath}" fill="none" stroke="var(--color-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  svg += `<circle cx="${xFor(last).toFixed(1)}" cy="${yFor(weekly[last].ctl).toFixed(1)}" r="4.5" fill="var(--color-series-blue)"/>`;
+  svg += `<circle cx="${xFor(last).toFixed(1)}" cy="${yFor(weekly[last].atl).toFixed(1)}" r="4.5" fill="var(--color-accent)"/>`;
+  weekly.forEach((w, i) => {
+    const anchor = i === 0 && last > 0 ? "start" : i === last && last > 0 ? "end" : "middle";
+    const cls = i === last ? "axis-label is-current" : "axis-label";
+    svg += `<text x="${xFor(i).toFixed(1)}" y="${height - 6}" text-anchor="${anchor}" class="${cls}">${esc(t("coaching.week_short", { week: w.week }))}</text>`;
+  });
+  svg += "</svg>";
+  el.innerHTML = svg;
+}
+
+function weeklyFitnessAlt(weekly) {
+  if (!weekly.length) return "";
+  const items = weekly.map((w) => {
+    const week = t("coaching.week_short", { week: w.week });
+    return `<li>${esc(week)} · ${esc(t("fitness.legend_fitness"))} ${w.ctl} · ${esc(t("fitness.legend_fatigue"))} ${w.atl}</li>`;
+  }).join("");
+  return `<ul class="sr-only">${items}</ul>`;
+}
+
+function loadSeriesAlt(days) {
+  const items = days
+    .filter((d) => (d.load || 0) > 0)
+    .map((d) => {
+      const source = d.source || (d.has_rpe ? "rpe" : "pace");
+      return `<li>${esc(shortDate(d.date))} : ${d.load} (${esc(loadSourceLabel(source))})</li>`;
+    })
+    .join("");
+  return items ? `<ul class="sr-only">${items}</ul>` : "";
+}
+
 function renderFitness(load, fitness) {
   const body = $("#coaching-body");
   const days = fitness.days || [];
+  const loadDays = load.days || days;
   const cur = fitness.current;
-  const usesHr = (load.days || days).some((d) => d.source === "hr");
+  const weekly = weeklyFitnessSeries(days);
+  const usesHr = loadDays.some((d) => d.source === "hr");
+  const formKey = cur ? (cur.calibrating ? "calibrating" : cur.form) : "neutral";
+  const formLabel = FORM_BAND_LABELS[formKey] || FORM_BAND_LABELS.neutral;
   const html = [];
+
   html.push(`
-    <div class="panel coaching-panel">
-      <h3>${esc(t("coaching.tab.fitness"))}</h3>
-      <p class="panel-sub">${esc(t("fitness.sub"))}</p>
-      ${cur ? `
-      <div class="metric-cards">
-        <div class="metric-card"><span class="metric-value">${cur.ctl}</span><span class="metric-label">${esc(t("metric.ctl"))}</span></div>
-        <div class="metric-card"><span class="metric-value">${cur.atl}</span><span class="metric-label">${esc(t("metric.atl"))}</span></div>
-        <div class="metric-card"><span class="metric-value form-${cur.form}">${cur.tsb >= 0 ? "+" : ""}${cur.tsb}<small>${cur.tsb_pct != null && !cur.calibrating ? ` · ${cur.tsb_pct > 0 ? "+" : ""}${cur.tsb_pct}%` : ""}</small></span><span class="metric-label">${esc(cur.calibrating ? t("metric.tsb_calibrating") : t("metric.tsb"))}</span></div>
-      </div>` : ""}
-      <h4 class="chart-title">${esc(t("fitness.load_title"))}</h4>
-      <div class="chart" id="load-bars"></div>
-      <p class="muted legend-line"><span class="dot" style="background:#1e90ff"></span> ${esc(t("fitness.legend_pace"))} · <span class="dot" style="background:#10b981"></span> ${esc(t("fitness.legend_hr"))} · <span class="dot" style="background:#f59e0b"></span> ${esc(t("fitness.legend_rpe"))}</p>
+    <section class="c-card" aria-labelledby="fit-chart-title">
+      <header class="c-card-head">
+        <h2 id="fit-chart-title" class="c-card-title">${esc(t("fitness.chart_fitness"))}</h2>
+        ${cur ? `<div class="c-legend">
+          <span class="c-legend-item"><span class="c-dot dot-blue" aria-hidden="true"></span>${esc(t("fitness.legend_fitness"))} <b class="num">${cur.ctl}</b></span>
+          <span class="c-legend-item"><span class="c-dot dot-accent" aria-hidden="true"></span>${esc(t("fitness.legend_fatigue"))} <b class="num">${cur.atl}</b></span>
+        </div>` : ""}
+      </header>
+      <div class="c-chart c-fitness-chart" id="fitness-chart"></div>
+      ${weeklyFitnessAlt(weekly)}
+      ${cur ? `<footer class="c-card-foot">
+        <span class="c-foot-label">${esc(t("fitness.current_form"))}</span>
+        <span class="c-foot-value form-${esc(formKey)}">${esc(fmtSignedOne(cur.tsb))} · ${esc(formLabel)}</span>
+      </footer>` : ""}
+    </section>`);
+
+  if (cur) {
+    html.push(`
+    <div class="c-metrics">
+      <div class="c-metric"><span class="c-metric-value">${cur.ctl}</span><span class="c-metric-label">${esc(t("metric.ctl"))}</span></div>
+      <div class="c-metric"><span class="c-metric-value">${cur.atl}</span><span class="c-metric-label">${esc(t("metric.atl"))}</span></div>
+      <div class="c-metric"><span class="c-metric-value form-${esc(cur.form)}">${esc(fmtSignedOne(cur.tsb))}${cur.tsb_pct != null && !cur.calibrating ? `<small>${cur.tsb_pct > 0 ? "+" : ""}${cur.tsb_pct}%</small>` : ""}</span><span class="c-metric-label">${esc(cur.calibrating ? t("metric.tsb_calibrating") : t("metric.tsb"))}</span></div>
+    </div>`);
+  }
+
+  html.push(`
+    <section class="c-card" aria-labelledby="load-title">
+      <h2 id="load-title" class="c-card-title">${esc(t("fitness.load_title"))}</h2>
+      <div class="c-chart" id="load-bars"></div>
+      ${loadSeriesAlt(loadDays)}
+      <p class="c-legend-row">
+        <span class="c-legend-item"><span class="c-dot dot-blue" aria-hidden="true"></span>${esc(t("fitness.legend_pace"))}</span>
+        <span class="c-legend-item"><span class="c-dot dot-success" aria-hidden="true"></span>${esc(t("fitness.legend_hr"))}</span>
+        <span class="c-legend-item"><span class="c-dot dot-warning" aria-hidden="true"></span>${esc(t("fitness.legend_rpe"))}</span>
+      </p>
       ${
         (load.divergence || []).length
-          ? `<h4 class="chart-title">${esc(t("fitness.divergence_title"))}</h4>
+          ? `<h3 class="c-subtitle">${esc(t("fitness.divergence_title"))}</h3>
              <ul class="divergence-list">${load.divergence
                .map(
                  (d) =>
@@ -1359,37 +1542,38 @@ function renderFitness(load, fitness) {
                .join("")}</ul>`
           : ""
       }
-      <h4 class="chart-title">${esc(t("fitness.chart_fitness"))}</h4>
-      <div class="chart" id="fitness-chart"></div>
-      <p class="muted legend-line"><span class="dot" style="background:#1e90ff"></span> ${esc(t("fitness.legend_fitness"))} · <span class="dot" style="background:#ef4444"></span> ${esc(t("fitness.legend_fatigue"))}</p>
-      <h4 class="chart-title">${esc(t("fitness.chart_form"))}</h4>
-      <div class="chart" id="form-chart"></div>
-      <p class="muted legend-line"><span class="dot" style="background:#10b981"></span> ${esc(t("fitness.legend_form"))}</p>
-      <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
-        <p>${esc(t("fitness.explain_1"))}</p>
-        <p>${t("fitness.explain_2")}</p>
-        <p>${t("fitness.explain_3")}</p>
-        <p>${t("fitness.explain_4")}</p>
-        ${usesHr ? `<p>${esc(t("fitness.explain_hr"))}</p>` : ""}
-      </details>
-    </div>`);
+    </section>`);
+
+  html.push(`
+    <section class="c-card" aria-labelledby="form-chart-title">
+      <h2 id="form-chart-title" class="c-card-title">${esc(t("fitness.chart_form"))}</h2>
+      <div class="c-chart" id="form-chart"></div>
+      <p class="c-legend-row">
+        <span class="c-legend-item"><span class="c-dot dot-success" aria-hidden="true"></span>${esc(t("fitness.legend_form"))}</span>
+      </p>
+    </section>`);
+
+  html.push(`
+    <details class="explain c-explain">
+      <summary>${esc(t("common.how_computed"))}</summary>
+      <p>${esc(t("fitness.sub"))}</p>
+      <p>${esc(t("fitness.explain_1"))}</p>
+      <p>${t("fitness.explain_2")}</p>
+      <p>${t("fitness.explain_3")}</p>
+      <p>${t("fitness.explain_4")}</p>
+      ${usesHr ? `<p>${esc(t("fitness.explain_hr"))}</p>` : ""}
+    </details>`);
 
   body.innerHTML = html.join("");
+  renderWeeklyFitnessChart(document.getElementById("fitness-chart"), weekly);
   if (days.length) {
-    renderLoadBars(document.getElementById("load-bars"), load.days || days);
-    svgLineChart(document.getElementById("fitness-chart"), [
-      { name: "CTL", color: "#1e90ff", points: days.map((d) => ({ y: d.ctl })) },
-      { name: "ATL", color: "#ef4444", points: days.map((d) => ({ y: d.atl })) },
-    ], {
-      height: 220, includeZero: true, yFormat: "int",
-      xLabels: days.map((d) => shortDate(d.date)),
-    });
+    renderLoadBars(document.getElementById("load-bars"), loadDays);
     svgLineChart(document.getElementById("form-chart"), [
-      { name: "TSB", color: "#10b981", points: days.map((d) => ({ y: d.tsb })) },
+      { name: "TSB", color: "var(--color-success)", points: days.map((d) => ({ y: d.tsb })) },
     ], {
       height: 200, includeZero: true, yFormat: "int",
       xLabels: days.map((d) => shortDate(d.date)),
-      bands: [{ from: 5, to: 1000, color: "#10b981" }, { from: -1000, to: -5, color: "#ef4444" }],
+      bands: [{ from: 5, to: 1000, color: "var(--color-success)" }, { from: -1000, to: -5, color: "var(--color-danger)" }],
     });
   }
 }
@@ -1409,25 +1593,25 @@ function renderAcwr(data) {
 
   const html = [];
   html.push(`
-    <div class="panel coaching-panel">
-      <h3>${esc(t("coaching.tab.acwr"))}</h3>
-      <p class="panel-sub">${esc(t("acwr.sub"))}</p>
+    <section class="c-card" aria-labelledby="acwr-title">
+      <h2 id="acwr-title" class="c-card-title">${esc(t("coaching.tab.acwr"))}</h2>
+      <p class="c-card-sub">${esc(t("acwr.sub"))}</p>
       ${cur ? `
       <div class="acwr-gauge">
         <div class="acwr-value" style="color:${band.textColor}">${cur.acwr != null ? cur.acwr.toFixed(2) : "—"}</div>
         <div class="acwr-band-label" style="color:${band.textColor}">${esc(band.label)}</div>
-        <div class="acwr-scale">
-          <div class="acwr-seg" style="flex:0.8;background:#3b82f6" title="${esc(t("acwr.seg.ramping_down"))}"></div>
-          <div class="acwr-seg" style="flex:0.5;background:#10b981" title="${esc(t("acwr.seg.steady"))}"></div>
-          <div class="acwr-seg" style="flex:0.2;background:#f59e0b" title="${esc(t("acwr.seg.ramping_up"))}"></div>
-          <div class="acwr-seg" style="flex:0.7;background:#ef4444" title="${esc(t("acwr.seg.sharp_increase"))}"></div>
+        <div class="acwr-scale" aria-hidden="true">
+          <div class="acwr-seg seg-down" style="flex:0.8" title="${esc(t("acwr.seg.ramping_down"))}"></div>
+          <div class="acwr-seg seg-steady" style="flex:0.5" title="${esc(t("acwr.seg.steady"))}"></div>
+          <div class="acwr-seg seg-up" style="flex:0.2" title="${esc(t("acwr.seg.ramping_up"))}"></div>
+          <div class="acwr-seg seg-sharp" style="flex:0.7" title="${esc(t("acwr.seg.sharp_increase"))}"></div>
           <div class="acwr-marker" style="left:${acwrMarkerLeft(cur.acwr)}%"></div>
         </div>
         <div class="acwr-scale-labels"><span>${esc(t("acwr.scale.ramping_down"))}</span><span>${esc(t("acwr.scale.steady"))}</span><span>${esc(t("acwr.scale.ramping_up"))}</span><span>${esc(t("acwr.scale.sharp_increase"))}</span></div>
       </div>
-      <p class="muted" style="margin-top:10px">${t("acwr.acute_chronic", { acute: cur.acute, chronic: cur.chronic })}</p>` : ""}
-      <h4 class="chart-title">${esc(t("acwr.chart_title"))}</h4>
-      <div class="chart" id="acwr-chart"></div>
+      <p class="c-card-note">${t("acwr.acute_chronic", { acute: cur.acute, chronic: cur.chronic })}</p>` : ""}
+      <h3 class="c-subtitle">${esc(t("acwr.chart_title"))}</h3>
+      <div class="c-chart" id="acwr-chart"></div>
       <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
         <p>${t("acwr.explain_1")}</p>
         <p>${t("acwr.explain_2")}</p>
@@ -1436,20 +1620,20 @@ function renderAcwr(data) {
         <p>${t("acwr.explain_5")}</p>
         <p>${t("acwr.explain_6")}</p>
       </details>
-    </div>`);
+    </section>`);
   body.innerHTML = html.join("");
 
   if (days.length) {
     const pts = days.map((d) => ({ y: d.acwr }));
     svgLineChart(document.getElementById("acwr-chart"), [
-      { color: "#6366f1", points: pts, width: 2 },
+      { color: "var(--color-indigo)", points: pts, width: 2 },
     ], {
       height: 240, includeZero: false, yFormat: "num", yMin: 0,
       xLabels: days.map((d) => shortDate(d.date)),
       bands: [
-        { from: 0.8, to: 1.3, color: "#10b981" },
-        { from: 1.3, to: 1.5, color: "#f59e0b" },
-        { from: 1.5, to: 100, color: "#ef4444" },
+        { from: 0.8, to: 1.3, color: "var(--color-success)" },
+        { from: 1.3, to: 1.5, color: "var(--color-warning)" },
+        { from: 1.5, to: 100, color: "var(--color-danger)" },
       ],
     });
   }
@@ -1468,44 +1652,57 @@ async function loadIntensity() {
   renderIntensity(await res.json());
 }
 
-function intensityBar(label, group, targetPct) {
+function intensityRow(label, group, color) {
   const pct = group.time_pct;
-  const target = Math.round(targetPct * 100);
+  const width = Math.max(0, Math.min(100, pct));
   return `
-    <div class="intensity-row">
-      <div class="intensity-label">${esc(label)}</div>
-      <div class="intensity-track">
-        <div class="intensity-fill" style="width:${pct}%;background:${group.color}"></div>
-        <div class="intensity-target" style="left:${target}%"></div>
+    <div class="c-dist-row">
+      <div class="c-dist-head">
+        <span class="c-dist-label"><span class="c-dot dot-${color}" aria-hidden="true"></span>${esc(label)}</span>
+        <span class="c-dist-pct">${esc(fmtNumberLocale(pct, 1))}%</span>
       </div>
-      <div class="intensity-val">${pct}% <span class="muted">${esc(t("intensity.target_note", { target }))}</span></div>
+      <div class="c-dist-track" aria-hidden="true"><div class="c-dist-fill bg-${color}" style="width:${width}%"></div></div>
     </div>`;
 }
 
 function renderIntensity(data) {
   const body = $("#coaching-body");
   const rolling = data.rolling;
-  const target = data.target;
   const g = rolling.groups;
+  const km = fmtNumberLocale(rolling.total_distance_m / 1000, 1);
+  const segments = [
+    { pct: g.easy.time_pct, color: "blue" },
+    { pct: g.moderate.time_pct, color: "peach" },
+    { pct: g.hard.time_pct, color: "accent" },
+  ].filter((s) => s.pct > 0)
+    .map((s) => `<div class="c-stack-seg bg-${s.color}" style="flex:${s.pct} 1 0"></div>`)
+    .join("");
   const html = `
-    <div class="panel coaching-panel">
-      <h3>${esc(t("intensity.title"))}</h3>
-      <p class="panel-sub">${esc(t("intensity.sub", { days: rolling.window_days }))}</p>
-      <div class="intensity-chart">
-        ${intensityBar(t("intensity.easy"), g.easy, target.easy)}
-        ${intensityBar(t("intensity.moderate"), g.moderate, target.moderate)}
-        ${intensityBar(t("intensity.hard"), g.hard, target.hard)}
+    <section class="c-card" aria-labelledby="intensity-title">
+      <header class="c-card-head">
+        <div class="c-card-headtext">
+          <h2 id="intensity-title" class="c-card-title">${esc(t("intensity.title"))}</h2>
+          <p class="c-card-sub">${esc(t("intensity.window", { days: rolling.window_days, km }))}</p>
+        </div>
+        <span class="c-chip">${esc(t("intensity.target_chip"))}</span>
+      </header>
+      <div class="c-stack" aria-hidden="true">${segments}</div>
+      <div class="c-dist">
+        ${intensityRow(t("intensity.easy"), g.easy, "blue")}
+        ${intensityRow(t("intensity.moderate"), g.moderate, "peach")}
+        ${intensityRow(t("intensity.hard"), g.hard, "accent")}
       </div>
-      <p class="muted" style="margin-top:14px">${t("intensity.total", {
+      <p class="c-card-note">${t("intensity.total", {
         time: fmtDuration(rolling.total_time_s),
         distance: fmtDistance(rolling.total_distance_m),
       })}</p>
       <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
+        <p>${esc(t("intensity.sub", { days: rolling.window_days }))}</p>
         <p>${t("intensity.explain_1")}</p>
         <p>${esc(t("intensity.explain_2"))}</p>
         <p>${t("intensity.explain_3")}</p>
       </details>
-    </div>`;
+    </section>`;
   body.innerHTML = html;
 }
 
@@ -1536,21 +1733,23 @@ function renderVo2max(data) {
   }).join("");
 
   const html = `
-    <div class="panel coaching-panel">
-      <h3>${esc(t("vo2.title"))}</h3>
-      <p class="panel-sub">${t("vo2.sub")}</p>
+    <section class="c-card" aria-labelledby="vo2-title">
+      <h2 id="vo2-title" class="c-card-title">${esc(t("vo2.title"))}</h2>
+      <p class="c-card-sub">${t("vo2.sub")}</p>
       <div class="vo2max-head">
         <div class="metric-card"><span class="metric-value">${data.effective_vo2max != null ? data.effective_vo2max.toFixed(1) : "—"}</span><span class="metric-label">${esc(t("vo2.effective_label"))}</span></div>
         ${seed ? `<div class="metric-card"><span class="metric-value">${fmtDuration(seed.time_s)}</span><span class="metric-label">${esc(t("vo2.best_effort", { label: raceLabel(seed.label), date: fmtDate(seed.date) }))}</span></div>` : ""}
       </div>
-      <table class="data" aria-label="${esc(t("vo2.table_aria"))}" style="margin-top:12px">
-        <thead><tr><th scope="col">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.predicted"))}</th><th scope="col" class="num">${esc(t("vo2.predicted_pace"))}</th><th scope="col" class="num">${esc(t("vo2.your_best"))}</th></tr></thead>
-        <tbody>${predRows}</tbody>
-      </table>
-      <h4 class="chart-title">${esc(t("vo2.critical_speed"))}</h4>
+      <div class="table-wrap" role="region" aria-label="${esc(t("vo2.table_aria"))}" tabindex="0">
+        <table class="data" aria-label="${esc(t("vo2.table_aria"))}">
+          <thead><tr><th scope="col">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.predicted"))}</th><th scope="col" class="num">${esc(t("vo2.predicted_pace"))}</th><th scope="col" class="num">${esc(t("vo2.your_best"))}</th></tr></thead>
+          <tbody>${predRows}</tbody>
+        </table>
+      </div>
+      <h3 class="c-subtitle">${esc(t("vo2.critical_speed"))}</h3>
       ${renderCriticalSpeed(data.critical_speed)}
 
-      <h4 class="chart-title">${esc(t("vo2.durability"))}</h4>
+      <h3 class="c-subtitle">${esc(t("vo2.durability"))}</h3>
       ${renderDurability(data.durability)}
 
       <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
@@ -1561,7 +1760,7 @@ function renderVo2max(data) {
         <p>${t("vo2.explain_5")}</p>
         <p>${t("vo2.explain_6")}</p>
       </details>
-    </div>`;
+    </section>`;
   body.innerHTML = html;
 }
 
@@ -1607,10 +1806,12 @@ function renderDurability(d) {
       }))}</p>`
       : "";
   return `${trend}
-    <table class="data" aria-label="${esc(t("vo2.fade_aria"))}">
-      <thead><tr><th scope="col">${esc(t("common.date"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.first_half"))}</th><th scope="col" class="num">${esc(t("vo2.second_half"))}</th><th scope="col" class="num">${esc(t("vo2.fade"))}</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
+    <div class="table-wrap" role="region" aria-label="${esc(t("vo2.fade_aria"))}" tabindex="0">
+      <table class="data" aria-label="${esc(t("vo2.fade_aria"))}">
+        <thead><tr><th scope="col">${esc(t("common.date"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.first_half"))}</th><th scope="col" class="num">${esc(t("vo2.second_half"))}</th><th scope="col" class="num">${esc(t("vo2.fade"))}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
 }
 
 /* --- Race-day pacing --- */
@@ -1618,9 +1819,9 @@ function renderDurability(d) {
 async function renderPacing() {
   const body = $("#coaching-body");
   body.innerHTML = `
-    <div class="panel coaching-panel">
-      <h3>${esc(t("pacing.title"))}</h3>
-      <p class="panel-sub">${t("pacing.sub")}</p>
+    <section class="c-card" aria-labelledby="pacing-title">
+      <h2 id="pacing-title" class="c-card-title">${esc(t("pacing.title"))}</h2>
+      <p class="c-card-sub">${t("pacing.sub")}</p>
       <form id="pacing-form" class="goal-form">
         <label for="pacing-file"><span>${esc(t("pacing.course"))}</span>
           <input type="file" id="pacing-file" accept=".gpx,application/gpx+xml" required />
@@ -1633,13 +1834,13 @@ async function renderPacing() {
         </label>
         <button class="btn" type="submit">${esc(t("pacing.build"))}</button>
       </form>
-      <p class="muted" id="pacing-hint"></p>
+      <p class="c-card-note" id="pacing-hint"></p>
       <div id="pacing-result"></div>
       <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
         <p>${t("pacing.explain_1")}</p>
         <p>${esc(t("pacing.explain_2"))}</p>
       </details>
-    </div>`;
+    </section>`;
 
   const select = $("#pacing-distance");
   const minutes = $("#pacing-minutes");
@@ -1702,17 +1903,19 @@ function renderPacingPlan(host, plan) {
     )
     .join("");
   host.innerHTML = `
-    <div class="vo2max-head" style="margin-top:14px">
+    <div class="vo2max-head">
       <div class="metric-card"><span class="metric-value">${(plan.distance_m / 1000).toFixed(1)} km</span><span class="metric-label">${esc(t("pacing.card_course", { climb: plan.elevation_gain_m }))}</span></div>
       <div class="metric-card"><span class="metric-value">${fmtDuration(plan.target_time_s)}</span><span class="metric-label">${esc(t("pacing.card_target"))}</span></div>
       <div class="metric-card"><span class="metric-value">${fmtPace(plan.average_pace_s_per_km)}</span><span class="metric-label">${esc(t("pacing.card_avg_pace"))}</span></div>
       <div class="metric-card"><span class="metric-value">${fmtPace(plan.flat_equivalent_pace_s_per_km)}</span><span class="metric-label">${esc(t("pacing.card_flat_effort"))}</span></div>
     </div>
-    <table class="data" aria-label="${esc(t("pacing.table_aria"))}" style="margin-top:12px">
-      <thead><tr><th scope="col" class="num">${esc(t("splits.km"))}</th><th scope="col" class="num">${esc(t("pacing.climb"))}</th><th scope="col" class="num">${esc(t("pacing.grade"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("pacing.elapsed"))}</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <p class="muted" style="margin-top:8px">${esc(t("pacing.constraint", { model: plan.model }))}</p>`;
+    <div class="table-wrap" role="region" aria-label="${esc(t("pacing.table_aria"))}" tabindex="0">
+      <table class="data" aria-label="${esc(t("pacing.table_aria"))}">
+        <thead><tr><th scope="col" class="num">${esc(t("splits.km"))}</th><th scope="col" class="num">${esc(t("pacing.climb"))}</th><th scope="col" class="num">${esc(t("pacing.grade"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("pacing.elapsed"))}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <p class="c-card-note">${esc(t("pacing.constraint", { model: plan.model }))}</p>`;
 }
 
 /* --- Plans --- */
@@ -1721,9 +1924,9 @@ function renderPlans() {
   const body = $("#coaching-body");
   body.innerHTML = `
     <div class="coaching-grid">
-      <div class="panel">
-        <h3>${esc(t("plans.new_title"))}</h3>
-        <p class="panel-sub">${esc(t("plans.sub"))}</p>
+      <section class="c-card" aria-labelledby="plan-new-title">
+        <h2 id="plan-new-title" class="c-card-title">${esc(t("plans.new_title"))}</h2>
+        <p class="c-card-sub">${esc(t("plans.sub"))}</p>
         <form id="plan-form" class="goal-form">
           <label><span>${esc(t("plans.name"))}</span>
             <input type="text" id="plan-name" placeholder="${esc(t("plans.placeholder_name"))}" />
@@ -1763,11 +1966,11 @@ function renderPlans() {
           </label>
           <button type="submit" class="btn">${esc(t("plans.generate"))}</button>
         </form>
-      </div>
-      <div class="panel">
-        <h3>${esc(t("plans.saved"))}</h3>
+      </section>
+      <section class="c-card" aria-labelledby="plans-saved-title">
+        <h2 id="plans-saved-title" class="c-card-title">${esc(t("plans.saved"))}</h2>
         <div id="plans-list"></div>
-      </div>
+      </section>
     </div>
     <div id="plan-result"></div>`;
   loadPlansList();
@@ -1835,9 +2038,9 @@ function renderPlanDetail(plan) {
   }).join("");
 
   el.innerHTML = `
-    <div class="panel">
-      <h3>${esc(plan.name)}</h3>
-      <p class="panel-sub">${esc(t("plans.meta", {
+    <section class="c-card" aria-labelledby="plan-detail-title">
+      <h2 id="plan-detail-title" class="c-card-title">${esc(plan.name)}</h2>
+      <p class="c-card-sub">${esc(t("plans.meta", {
         goal: plan.goal_description,
         weeks: plan.weeks,
         peak: plan.peak_weekly_min,
@@ -1845,16 +2048,16 @@ function renderPlanDetail(plan) {
       }))}</p>
       ${
         plan.projection
-          ? `<p class="panel-sub">${t("plans.projection", {
+          ? `<p class="c-card-sub">${t("plans.projection", {
             start: plan.projection.start_ctl,
             end: plan.projection.final_ctl,
             peak: plan.projection.peak_ctl,
           })}</p>`
           : ""
       }
-      <p class="panel-sub">${t("plans.support_note")}</p>
+      <p class="c-card-sub">${t("plans.support_note")}</p>
       <div class="plan-weeks">${weekCards}</div>
-    </div>`;
+    </section>`;
 }
 
 async function loadPlansList() {
@@ -1873,7 +2076,7 @@ async function loadPlansList() {
         <span class="muted">${esc(p.goal_description)} · ${esc(t("plans.weeks", { count: p.weeks }))}</span>
       </div>
       <button class="btn ghost small plan-open">${esc(t("common.open"))}</button>
-      <button class="btn ghost small plan-delete">✕</button>
+      <button class="btn ghost small plan-delete" aria-label="${esc(t("common.delete"))}">✕</button>
     </div>`).join("");
   el.querySelectorAll(".plan-open").forEach((b) => b.addEventListener("click", async () => {
     const r = await fetch(`/api/coaching/plans/${b.closest(".plan-row").dataset.id}`);
@@ -2320,15 +2523,15 @@ function renderCoach() {
   const body = $("#coaching-body");
   body.innerHTML = `
     <div class="coach-grid">
-      <div class="panel coach-insights-panel">
-        <h3>${esc(t("coach.insights_title"))}</h3>
-        <p class="panel-sub">${esc(t("coach.insights_sub"))}</p>
+      <section class="c-card coach-insights-panel" aria-labelledby="coach-insights-title">
+        <h2 id="coach-insights-title" class="c-card-title">${esc(t("coach.insights_title"))}</h2>
+        <p class="c-card-sub">${esc(t("coach.insights_sub"))}</p>
         <div id="coach-insights"><p class="empty-note">${esc(t("common.loading"))}</p></div>
-      </div>
-      <div class="panel coach-chat-panel">
-        <h3>${esc(t("coach.ask_title"))}</h3>
+      </section>
+      <section class="c-card coach-chat-panel" aria-labelledby="coach-ask-title">
+        <h2 id="coach-ask-title" class="c-card-title">${esc(t("coach.ask_title"))}</h2>
         <div id="coach-chat"></div>
-      </div>
+      </section>
     </div>`;
   renderChatPanel("coach-chat", "coach");
   loadCoachInsights();

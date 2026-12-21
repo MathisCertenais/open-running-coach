@@ -19,7 +19,8 @@
   --color-surface-2: #1c2128;
   --color-surface-3: #232b34;
   --color-border: #2e3134;
-  --color-border-strong: #3a4652;
+  /* 3.8:1 on surface, 3.6:1 on surface-2: enough for field/control boundaries (WCAG 1.4.11). */
+  --color-border-strong: #64748b;
   --color-text: #eff1f5;
   --color-text-muted: #a9abaf;
   --color-text-subtle: #7b8794;
@@ -51,7 +52,8 @@
   --color-surface-2: #f3f4f6;
   --color-surface-3: #fafafa;
   --color-border: #e5e7eb;
-  --color-border-strong: #cbd5e1;
+  /* 4.8:1 on white, 4.3:1 on surface-2: field/control boundaries stay visible in light mode. */
+  --color-border-strong: #64748b;
   --color-text: #1f2937;
   --color-text-muted: #4b5563;
   --color-text-subtle: #6b7280;

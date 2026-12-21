@@ -1626,13 +1626,15 @@ body.onboarding-open { overflow: hidden; }
   }
   .topbar { display: none; }
 
-  /* Today, Coaching and the activity detail render their Stitch header inside
-     the view instead of the app bar, so the top inset is the only thing
+  /* Today, Coaching, Import and the activity detail render their Stitch header
+     inside the view instead of the app bar, so the top inset is the only thing
      reserved above it. */
   body.is-home,
-  body.is-coaching { --top-h: env(safe-area-inset-top, 0px); }
+  body.is-coaching,
+  body.is-import { --top-h: env(safe-area-inset-top, 0px); }
   body.is-home .m-appbar,
-  body.is-coaching .m-appbar { display: none; }
+  body.is-coaching .m-appbar,
+  body.is-import .m-appbar { display: none; }
   /* Coaching tables keep their columns readable and scroll inside .table-wrap. */
   #view-coaching table.data th,
   #view-coaching table.data td { white-space: nowrap; }
@@ -1815,45 +1817,302 @@ table.data th.num { font-variant-numeric: tabular-nums; }
 /* ----- Theme toggle ----- */
 #theme-toggle { font-size: 15px; line-height: 1; }
 
-/* ----- Import (drag and drop) ----- */
-#view-import .view-sub { padding: 0 24px; max-width: 760px; }
-.drop-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
-  padding: 16px 24px 24px;
+/* ----- Import view (Stitch "Importer" / "Importer — Résultats") ----- */
+.import-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 calc(16px + env(safe-area-inset-right, 0px)) 24px calc(16px + env(safe-area-inset-left, 0px));
 }
-.drop-zone { display: flex; flex-direction: column; }
-.drop-zone h3 { margin-bottom: 2px; }
+/* Mobile detail header: round back button + title, hidden on desktop. */
+.import-mhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 0 12px;
+}
+.import-mhead-title {
+  min-width: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.15px;
+  color: var(--color-text);
+}
+.import-desk-head { display: none; }
+.import-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 16px;
+}
+.import-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.import-title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.import-lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.import-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.import-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+}
+.import-card--primary {
+  border-color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.import-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.import-card--secondary .import-card-head {
+  align-items: center;
+  gap: 12px;
+}
+.import-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.import-card-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.15px;
+  color: var(--color-text);
+}
+.import-card--secondary .import-card-title {
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: 0;
+}
+.import-card-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+}
+.import-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--color-warm-bg);
+  color: var(--color-accent);
+}
+.import-card-icon svg { display: block; width: 20px; height: 20px; }
+
 .drop-target {
   margin: 12px 0 8px;
-  border: 2px dashed var(--border-strong);
-  border-radius: 12px;
-  padding: 22px 14px;
-  background: var(--surface-3);
-  color: var(--text-muted);
-  cursor: pointer;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   text-align: center;
-  transition: border-color .15s ease, background .15s ease;
+  border: 2px dashed var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+  cursor: pointer;
+  transition: border-color 100ms ease-out, background-color 100ms ease-out;
 }
-.drop-target:hover { border-color: var(--orange); }
-.drop-target:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.drop-target:hover { border-color: var(--color-accent); }
+.drop-zone.is-dragover { border-color: var(--color-accent); }
 .drop-zone.is-dragover .drop-target {
-  border-color: var(--orange);
-  background: var(--warm-bg);
-  color: var(--text);
+  border-color: var(--color-accent);
+  background: var(--color-warm-bg);
 }
-.drop-icon { font-size: 22px; line-height: 1; }
-.drop-text { font-size: 13px; }
-.drop-hint { font-size: 12px; color: var(--text-subtle); margin: 0; }
-.drop-status { display: grid; gap: 4px; font-size: 13px; margin-top: 8px; }
-.drop-status .ok { color: var(--success); }
-.drop-status .err { color: var(--danger); }
-.drop-status .wait { color: var(--text-muted); }
+.drop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-accent);
+}
+.drop-icon svg { display: block; width: 24px; height: 24px; }
+.drop-text {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+.import-card--secondary .drop-target {
+  margin: 12px 0 8px;
+  padding: 14px;
+  gap: 8px;
+}
+.import-card--secondary .drop-icon { width: 36px; height: 36px; }
+.import-card--secondary .drop-icon svg { width: 18px; height: 18px; }
+
+.import-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 100ms ease-out, border-color 100ms ease-out, color 100ms ease-out;
+}
+.import-pick-btn--primary {
+  width: 100%;
+  border: 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.import-pick-btn--primary:hover { background: var(--color-accent-strong); }
+.import-pick-btn--outline {
+  flex: none;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.import-pick-btn--outline:hover { border-color: var(--color-text-muted); }
+
+.drop-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+.drop-hint code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-surface-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.drop-status { display: grid; gap: 8px; margin-top: 12px; }
+.drop-status:empty { display: none; }
+.drop-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.drop-msg.ok {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 40%, transparent);
+}
+.drop-msg.err {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+}
+.drop-msg-icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+  color: inherit;
+}
+.drop-msg-icon svg { display: block; }
+.drop-msg-text { min-width: 0; overflow-wrap: anywhere; }
+
+.import-card--wger .import-card-sub { margin: 4px 0 12px; }
+.import-card--wger .btn {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-control);
+}
+.import-card--wger .drop-hint { margin: 10px 0 0; }
+.import-card--wger a { color: var(--color-accent); }
+.import-card--wger code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--color-surface-2);
+  font-size: 12px;
+}
+
+@media (max-width: 1023.98px) {
+  /* Phones show the compact Stitch cards: no drag wording, no dashed area on
+     the secondary families. Desktop keeps both and drag-and-drop. */
+  .import-card--primary .drop-text { display: none; }
+  .import-card--secondary .drop-target,
+  .import-card--secondary .drop-hint { display: none; }
+}
+
+@media (min-width: 1024px) {
+  .import-page { max-width: 1120px; padding: 0 24px 32px; }
+  .import-mhead,
+  .import-hero { display: none; }
+  .import-desk-head { display: block; padding: 20px 0 12px; }
+  .import-desk-head .view-sub { max-width: 760px; }
+  .import-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .import-card--primary { grid-column: 1; grid-row: 1 / span 2; }
+  .import-card--nutrition { grid-column: 2; grid-row: 1; }
+  .import-card--workout { grid-column: 2; grid-row: 2; }
+  .import-card--wger { grid-column: 1 / -1; }
+  .import-card--primary .import-pick-btn--primary { max-width: 320px; }
+}
 
 /* ----- Default shoe ----- */
 .shoe-default {

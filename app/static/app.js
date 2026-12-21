@@ -10,6 +10,7 @@ const state = {
   loadingActivityId: null,
   listScroll: 0,
   detailFromList: false,
+  importFromApp: false,
   currentView: "activities",
   map: null,
   trackLayer: null,
@@ -306,6 +307,7 @@ function switchView(name, opts = {}) {
   });
   const view = document.getElementById("view-" + name);
   if (view) view.classList.remove("hidden");
+  if (name === "import") state.importFromApp = !opts.fromRoute;
   updateMobileShell(name);
   syncHash(name, opts);
 
@@ -326,9 +328,10 @@ function switchView(name, opts = {}) {
 // Every secondary view highlights "More", which is where it is reached from.
 function updateMobileShell(name) {
   // Today replaces the mobile app bar with its in-view hero (CSS keys on this);
-  // Coaching and the activity detail do the same with their own headers.
+  // Coaching, Import and the activity detail do the same with their own headers.
   document.body.classList.toggle("is-home", name === "home");
   document.body.classList.toggle("is-coaching", name === "coaching");
+  document.body.classList.toggle("is-import", name === "import");
   syncActivityBodyClass();
   document.querySelectorAll(".m-tab").forEach((b) => {
     const active = b.dataset.view === name || (b.dataset.view === "more" && !PRIMARY_TABS.includes(name));
@@ -430,6 +433,17 @@ function backToActivitiesList() {
   // without stacking another history entry on top of the detail.
   history.replaceState(null, "", "#/activities");
   showActivitiesList({ restoreScroll: false });
+}
+
+function backFromImport() {
+  if (state.importFromApp) {
+    history.back();
+    return;
+  }
+  // Deep link: there is no in-app entry to return to, so land on More, the
+  // view that lists Import, without stacking another history entry.
+  history.replaceState(null, "", HASH_BY_VIEW.more);
+  switchView("more", { fromRoute: true });
 }
 
 function routeFromLocation() {
@@ -4182,11 +4196,35 @@ const UPLOAD = {
   workout: { exts: [".csv", ".json"] },
 };
 
+const DROP_STATUS_STATES = { ok: "success", err: "error", wait: "info" };
+const DROP_STATUS_ICONS = {
+  ok: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+  err: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+  wait: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+};
+
+function clearDropStatus(status) {
+  status.textContent = "";
+  delete status.dataset.state;
+}
+
+// Each result is its own Stitch-style banner: the icon and colour repeat the
+// state, the text carries the message so colour is never the only signal.
 function addDropStatus(status, kind, text) {
+  const stateName = DROP_STATUS_STATES[kind] || "info";
   const line = document.createElement("div");
-  line.className = kind;
-  line.textContent = text;
+  line.className = `drop-msg ${kind}`;
+  line.dataset.state = stateName;
+  const icon = document.createElement("span");
+  icon.className = "drop-msg-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = DROP_STATUS_ICONS[kind] || DROP_STATUS_ICONS.wait;
+  const label = document.createElement("span");
+  label.className = "drop-msg-text";
+  label.textContent = text;
+  line.append(icon, label);
   status.appendChild(line);
+  status.dataset.state = stateName;
   return line;
 }
 
@@ -4212,7 +4250,7 @@ async function uploadOne(category, file) {
 async function handleDroppedFiles(category, files) {
   const status = document.querySelector(`#status-${category}`);
   if (!status) return;
-  status.textContent = "";
+  clearDropStatus(status);
   const list = Array.from(files);
   if (!list.length) return;
 
@@ -4226,19 +4264,19 @@ async function handleDroppedFiles(category, files) {
       addDropStatus(
         status,
         "err",
-        `✕ ${file.name}: ${t("import.not_accepted", { ext: extLabel, allowed: allowed.join(", ") })}`,
+        `${file.name}: ${t("import.not_accepted", { ext: extLabel, allowed: allowed.join(", ") })}`,
       );
       continue;
     }
-    const pending = addDropStatus(status, "wait", `… ${file.name}`);
+    const pending = addDropStatus(status, "wait", file.name);
     try {
       const data = await uploadOne(category, file);
       pending.remove();
-      addDropStatus(status, "ok", `✓ ${file.name} — ${data.summary}`);
+      addDropStatus(status, "ok", `${file.name} — ${data.summary}`);
       imported += 1;
     } catch (err) {
       pending.remove();
-      addDropStatus(status, "err", `✕ ${file.name}: ${err.message}`);
+      addDropStatus(status, "err", `${file.name}: ${err.message}`);
     }
   }
 
@@ -4254,17 +4292,15 @@ function initImport() {
 
     const openPicker = () => input.click();
 
-    target.addEventListener("click", (event) => {
+    // Every card carries a real button for keyboard and pointer users; the
+    // dashed target around it (and on desktop the secondary drop zones) stays
+    // clickable without becoming a second focusable control.
+    zone.addEventListener("click", (event) => {
       // Clicking the hidden input bubbles back to this handler: ignoring it
       // prevents an infinite click loop.
       if (event.target === input) return;
+      if (!event.target.closest(".import-pick-btn, .drop-target")) return;
       openPicker();
-    });
-    target.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openPicker();
-      }
     });
 
     ["dragenter", "dragover"].forEach((type) => {
@@ -4312,7 +4348,7 @@ async function loadWgerStatus() {
   try {
     const res = await fetch("/api/wger/status");
     const data = await res.json();
-    status.textContent = "";
+    clearDropStatus(status);
     if (data.configured) {
       addDropStatus(status, "ok", t("import.wger.configured", { base: data.base_url }));
       button.disabled = false;
@@ -4327,7 +4363,7 @@ async function loadWgerStatus() {
   } catch (err) {
     console.error(err);
     button.disabled = true;
-    status.textContent = "";
+    clearDropStatus(status);
     addDropStatus(status, "err", t("import.wger.err_status"));
   }
 }
@@ -4338,14 +4374,14 @@ async function pullFromWger() {
   if (!button || !status) return;
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
-  status.textContent = "";
+  clearDropStatus(status);
   const pending = addDropStatus(status, "wait", t("import.wger.pulling"));
   try {
     const res = await fetch("/api/wger/pull", { method: "POST" });
     const data = await res.json().catch(() => ({}));
     pending.remove();
     if (!res.ok) {
-      addDropStatus(status, "err", "✕ " + serverError(data.detail, "import.wger.err_reach"));
+      addDropStatus(status, "err", serverError(data.detail, "import.wger.err_reach"));
       return;
     }
     const pulled = data.pulled || {};
@@ -4474,6 +4510,8 @@ const mAdd = $("#m-add");
 if (mAdd) mAdd.addEventListener("click", () => switchView("import"));
 const mDetailBack = $("#m-detail-back");
 if (mDetailBack) mDetailBack.addEventListener("click", backToActivitiesList);
+const importBack = $("#import-back");
+if (importBack) importBack.addEventListener("click", backFromImport);
 
 // In-view navigation buttons carrying data-view (the Today hero "+" button)
 // switch views like a tab; the desktop nav buttons and mobile tabs already

@@ -1218,11 +1218,16 @@ def _rpe_map() -> dict[str, int]:
     return store.all_rpe()
 
 
+def _hr_max() -> float:
+    """The athlete's max heart rate for the HR-zone load source."""
+    return coaching.max_hr_for_profile(get_store().get_profile())
+
+
 @app.get("/api/coaching/load")
 def api_coaching_load() -> dict:
     activities = _sorted_activities()
     rpe_map = _rpe_map()
-    series = coaching.full_load_series(activities, rpe_map)
+    series = coaching.full_load_series(activities, rpe_map, hr_max=_hr_max())
     return {
         "days": series,
         "zones": coaching.zone_definitions(),
@@ -1233,12 +1238,12 @@ def api_coaching_load() -> dict:
 
 @app.get("/api/coaching/fitness")
 def api_coaching_fitness() -> dict:
-    return coaching.fitness_series(_sorted_activities(), _rpe_map())
+    return coaching.fitness_series(_sorted_activities(), _rpe_map(), hr_max=_hr_max())
 
 
 @app.get("/api/coaching/acwr")
 def api_coaching_acwr() -> dict:
-    return coaching.acwr_series(_sorted_activities(), _rpe_map())
+    return coaching.acwr_series(_sorted_activities(), _rpe_map(), hr_max=_hr_max())
 
 
 @app.get("/api/coaching/intensity")
@@ -1336,7 +1341,7 @@ def api_coaching_generate_plan(payload: PlanPayload) -> dict:
         sessions_per_week=payload.sessions_per_week,
         start_date=payload.start_date,
     )
-    current = coaching.fitness_series(activities, rpe_map)["current"]
+    current = coaching.fitness_series(activities, rpe_map, hr_max=_hr_max())["current"]
     data["projection"] = coaching.project_plan(data, current["ctl"] if current else 0.0)
     plan_id = store.add_plan(
         data["name"], data["goal_description"], data["weeks"], data
@@ -1383,6 +1388,7 @@ def _coach_tool_context() -> dict:
     return {
         "activities": _sorted_activities(),
         "rpe": _rpe_map(),
+        "hr_max": coaching.max_hr_for_profile(store.get_profile()),
         "feedback": store.all_feedback(),
         "notes": store.all_notes(),
         "sessions": store.list_sessions(),
@@ -1578,7 +1584,10 @@ def _report_data() -> dict:
         for key in ("distance_m", "moving_time_s", "elevation_gain_m"):
             totals[key] = totals.get(key, 0.0) + stats[key]
 
-    current = coaching.fitness_series(activities, rpe_map)["current"] or {}
+    hr_max = coaching.max_hr_for_profile(store.get_profile())
+    current = (
+        coaching.fitness_series(activities, rpe_map, hr_max=hr_max)["current"] or {}
+    )
     intensity = coaching.intensity_distribution(activities)["rolling"]["groups"]
     dated = [a.start_time for a in activities if a.start_time]
 

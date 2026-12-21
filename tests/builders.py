@@ -55,6 +55,40 @@ def make_points(
     return points
 
 
+def make_hr_points(
+    segments: Sequence[tuple[float, float, float]],
+    start: datetime = START,
+    step_s: float = 1.0,
+    lat: float = LAT0,
+    lon: float = LON0,
+) -> list[TrackPoint]:
+    """Build a track from ``(duration_s, speed_m_s, hr_bpm)`` segments.
+
+    The first point carries the first segment's heart rate, as a chest strap
+    would; a point on a segment boundary still belongs to the segment that ends
+    there, matching how ``make_points`` assigns the recorded speed.
+    """
+    points = make_points(
+        [(duration, speed) for duration, speed, _ in segments],
+        start=start,
+        step_s=step_s,
+        lat=lat,
+        lon=lon,
+    )
+    boundaries: list[tuple[float, float]] = []
+    elapsed = 0.0
+    for duration, _, hr in segments:
+        boundaries.append((elapsed, elapsed + duration, hr))
+        elapsed += duration
+    for point in points:
+        offset = (point.time - start).total_seconds()
+        for _, hi, hr in boundaries:
+            if offset <= hi:
+                point.hr = hr
+                break
+    return points
+
+
 def make_activity(
     points: Iterable[TrackPoint],
     activity_id: str = "test-activity",
@@ -84,17 +118,22 @@ def daily_activity(
     duration_s: float = 3600.0,
     step_s: float = 60.0,
     activity_id: str | None = None,
+    hr: float | None = None,
 ) -> Activity:
     """A one-hour steady run on a given day.
 
     With ``rpe=5`` and a 60-minute moving time the session-RPE load is exactly
-    300, which makes load-model assertions easy to read.
+    300, which makes load-model assertions easy to read. ``hr`` attaches a
+    constant heart rate to every point when set.
     """
     points = make_points(
         [(duration_s, speed_for_pace(300))],
         start=day,
         step_s=step_s,
     )
+    if hr is not None:
+        for point in points:
+            point.hr = hr
     return make_activity(
         points, activity_id=activity_id or f"run-{day.date().isoformat()}"
     )

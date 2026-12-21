@@ -66,6 +66,12 @@ One of six pace bands, from recovery (Z1) to sprint (Z6), used to classify time
 spent at a given intensity without heart rate.
 _Avoid_: Intensity zone, HR zone, effort level.
 
+**Heart-Rate Zone**:
+One of five bands of percentage of maximal heart rate, from very easy (Z1) to
+maximal (Z5), used to classify time spent at a given intensity when an activity
+carries heart-rate samples.
+_Avoid_: Pace zone, effort level.
+
 **Zone Group**:
 The three-way collapse of the pace zones used for intensity distribution: Easy
 (Z1–Z2), Moderate (Z3), Hard (Z4–Z6).
@@ -90,8 +96,15 @@ _Avoid_: Load score, stress, points.
 
 **Pace-Based Load**:
 Training load derived automatically from the time spent in each pace zone,
-weighted so that faster zones count more. Used when no RPE is logged.
+weighted so that faster zones count more. Used when no RPE is logged and no
+usable heart-rate samples exist.
 _Avoid_: Zone load, TRIMP.
+
+**Heart-Rate-Based Load**:
+Training load derived automatically from the time spent in each heart-rate
+zone, weighted so that harder zones count more. Used when no RPE is logged and
+the activity carries usable heart-rate samples.
+_Avoid_: Zone load, TRIMP, HR score.
 
 **Session-RPE Load**:
 Training load derived from the athlete's rating of perceived exertion multiplied

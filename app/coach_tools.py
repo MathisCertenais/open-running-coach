@@ -308,15 +308,20 @@ def get_load_series(context: dict, arguments: dict) -> dict:
 
     activities = context.get("activities") or []
     rpe_map = context.get("rpe") or {}
+    hr_max = context.get("hr_max")
     today = _today(context)
-    load_days = coaching.full_load_series(activities, rpe_map, today=today)
+    load_days = coaching.full_load_series(
+        activities, rpe_map, today=today, hr_max=hr_max
+    )
     if not load_days:
         return {"bucket": bucket, "points": []}
     # The load series carries the activity count; the fitness series carries
     # the moving averages. Merge them by date.
     fitness = {
         day["date"]: day
-        for day in coaching.fitness_series(activities, rpe_map, today=today)["days"]
+        for day in coaching.fitness_series(
+            activities, rpe_map, today=today, hr_max=hr_max
+        )["days"]
     }
     series = [
         {
@@ -492,13 +497,16 @@ def _period_summary(context: dict, start: date, end: date) -> dict:
         if _activity_date(activity) and start <= _activity_date(activity) <= end
     ]
     rpe_map = context.get("rpe") or {}
+    hr_max = context.get("hr_max")
     distance = moving = elevation = load = 0.0
     for activity in activities:
         stats = compute_stats(activity)
         distance += stats["distance_m"]
         moving += stats["moving_time_s"]
         elevation += stats["elevation_gain_m"]
-        load += coaching.activity_load(activity, rpe_map.get(activity.id))["load"]
+        load += coaching.activity_load(
+            activity, rpe_map.get(activity.id), hr_max=hr_max
+        )["load"]
 
     sessions = [
         session

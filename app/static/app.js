@@ -104,8 +104,10 @@ function fmtDuration(s) {
 
 function fmtPace(sPerKm) {
   if (sPerKm == null || sPerKm <= 0) return "—";
-  const m = Math.floor(sPerKm / 60);
-  const s = Math.round(sPerKm % 60);
+  // Round the total first so 299.8 s/km becomes 5'00" /km, never 4'60" /km.
+  const total = Math.round(sPerKm);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
   return `${m}'${String(s).padStart(2, "0")}" /km`;
 }
 

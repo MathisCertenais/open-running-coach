@@ -1,98 +1,156 @@
 # Coach Running for Coaches & Clubs — Sales Proposal (B2B)
 
-**Monitor every athlete's load, injury risk and readiness — with an AI that does the first pass for you.**
+**See which athletes need attention this week — from the metrics they choose to share with you.**
 
 ---
 
 ## Executive summary
 
-Coach Running is a running intelligence platform for coaches and clubs. It ingests athletes' existing activity data (Strava, Garmin, OpenTracks), computes the metrics that matter — **injury risk (ACWR), fitness/fatigue/form, 80/20 intensity, VO2max and race predictions** — and gives coaches a single workspace to monitor a roster, catch risk early and plan training.
+Coach Running is a running intelligence app for athletes. It reads activity
+files (KMZ, GPX, TCX), computes the metrics that matter — **injury risk (ACWR),
+fitness/fatigue/form, 80/20 intensity, pace zones, best efforts** — and shows
+them to the athlete on a phone-first interface.
 
-The analytics engine already exists and is proven on real data. The B2B layer adds aggregation, alerts, reporting and collaboration on top — so you get a credible coaching product without starting from zero.
+The hosted instance now includes a **read-only coach roster** in pilot: an
+athlete grants a coach, named by email address, read-only access to an
+allow-listed summary of their training; the grant is explicit, revocable at any
+moment, and every read is logged and visible to the athlete. What is available
+today is **the roster and its flags**. Plan assignment, AI summaries, per-athlete
+exports and billing are not built yet.
 
 ## The problem for coaches
 
-- Athletes train on **different devices**; data is scattered across Strava, Garmin and OpenTracks.
+- Athletes train on **different devices**; data is scattered across Strava,
+  Garmin, OpenTracks and others.
 - Coaches lose hours every week **chasing files and rebuilding spreadsheets**.
-- **Early warning signs** — load spikes, recurring pain, poor sleep, high RPE on easy runs — are easy to miss across 10–50 athletes.
-- Most tools show **charts, not priorities**. Coaches need "who needs attention this week?", not another dashboard.
-- **Privacy and consent**: athletes and clubs increasingly want control over health data.
+- **Early warning signs** — load spikes, recurring pain, high RPE on easy runs —
+  are easy to miss across 10–50 athletes.
+- Most tools show **charts, not priorities**. Coaches need "who needs attention
+  this week?", not another dashboard.
+- **Privacy and consent**: athletes and clubs increasingly want control over
+  health data.
 
-## The solution
+## What is available today (pilot)
 
-A coach workspace built on the same analytics engine as the free athlete app:
+- **Read-only roster**, obtained only through explicit athlete grants. One row
+  per athlete: name, shared since, last run date, runs and distance over the
+  last 7 days, CTL / ATL / TSB, ACWR and its band, rolling easy share (80/20),
+  and flags.
+- **Flags on the roster**: `sharp_increase` (ACWR in the sharp-increase band,
+  a >30% week-on-week jump) and `recurring_pain` (two or more pain reports in
+  the last 14 days). No push or email notification: the flag is shown when you
+  open the roster.
+- **Athlete detail**: the same summary plus the **last 10 activities** — date,
+  distance, moving time, average pace and RPE. Nothing else.
+- **Optional pain indicator**: only if the athlete ticks a **separate** consent
+  box; the coach then sees a yes/no flag and the number of reports in the last
+  14 days — never where it hurts.
+- **Athlete-controlled sharing**: the athlete names your email address in their
+  profile, accepts the sharing sentence, sees when you last read their data and
+  how many times, and can revoke at any moment. Access ends on your next request.
+- **Phase 1, already usable**: the athlete can export their own one-page report
+  (Markdown or print/PDF) and send it to you directly.
 
-- **Roster view** — one line per athlete: load, ACWR band, form, readiness, pain flag, plan compliance.
-- **Risk alerts** — athletes entering the high-risk ACWR band, a >30% week-on-week jump, recurring pain, or red flags.
-- **Per-athlete briefing** — the same metrics the athlete sees, plus trends and adherence.
-- **Team / athlete AI summaries** — a morning brief: "who's at risk, who's ready, who's off-plan."
-- **Plan assignment** — assign a periodized plan (or let the AI draft one) and track completion.
-- **Reports** — a clean weekly PDF/CSV per athlete or for the whole squad.
-
-## What the coach sees
+## What the coach sees — and does not see
 
 | View | Content |
 |---|---|
-| **Roster** | Load, ACWR band, CTL/ATL/TSB, readiness, pain, compliance |
-| **Alerts** | High-risk ACWR, >30% load jump, recurring pain, red flags |
-| **Athlete** | Trends, 80/20 split, VO2max/race predictions, session feedback |
-| **Briefing** | AI-generated triage: who needs attention, who is ready |
-| **Plans** | Assigned weeks/sessions, target zones, completion |
-| **Reports** | Weekly export per athlete / squad |
+| **Roster** | Name, shared since, last run, 7-day runs and distance, CTL/ATL/TSB, ACWR and band, easy share, flags, optional pain flag and 14-day count |
+| **Athlete** | The same summary + last 10 activities: date, distance, moving time, average pace, RPE |
+| **Phase 1 report** | The athlete's own one-page report, sent by the athlete |
 
-## The AI advantage for coaches
+**Never shared, even with an active grant**: GPS track, map and heatmap, route
+preview, activity filename, free-text notes, weight, nutrition, supplements,
+shoes, goals, plans, strength sessions, check-in detail (sleep, readiness,
+stress, legs, conditions), pain location, side, severity, timing and trend,
+injury verdicts. **Read-only**: a coach has no write access to the athlete's
+workspace, and nothing is copied into the coach's workspace — the roster is
+computed from the athlete's data on each request.
 
-- **Triage first** — "3 athletes in the high-risk band, 2 reporting recurring pain, 1 off-plan."
-- **Per-athlete briefing** — a five-line summary the coach can act on immediately.
-- **Plan drafting** — a first-draft periodized plan per athlete, editable by the coach.
-- **Guardrails** — uses only the data, flags uncertainty, never diagnoses, and escalates medical concerns.
+## Not yet available
+
+These appear in the long-term offer but are **not built** and must not be sold
+as available:
+
+- Plan assignment and compliance tracking.
+- Coach notes and feedback.
+- AI summaries, team briefings and "triage" (the LLM coach is disabled in hosted
+  server mode; enabling it is a separate decision).
+- Per-athlete or squad PDF/CSV exports (only the athlete's own report export
+  exists).
+- Push or email alerts.
+- Billing, paid tiers, athlete caps, roles, SSO, club workspace.
+
+## The athlete's control
+
+- **Explicit consent per coach**, given in the app at the moment of the grant,
+  with the accepted consent version recorded.
+- **Pain is a second opt-in**: never on by default, never detailed.
+- **Every read is logged**: the athlete sees the date of the last read and the
+  number of reads.
+- **Revocation is immediate** and does not delete the athlete's account.
+- **The grant and its history** stay in the athlete's data until account
+  deletion; a revoked grant keeps its revocation date.
+- **Data does not leave the host**: the coach reads through the same tunnel and
+  the same host, as another identity.
 
 ## How athletes' data gets in (phased — honest)
 
-**Phase 1 — Coach report (available first).**
-Athletes use the free app and export a weekly report (PDF/CSV). Coaches get structured, comparable data without changing anyone's workflow. *Lowest effort, fastest validation.*
+**Phase 1 — Coach report (available).**
+The athlete exports a one-page report from the app and sends it. Structured,
+comparable data without changing anyone's workflow.
 
-**Phase 2 — Coach workspace (pilot).**
-Athletes opt in and share their data; the coach sees a read-only roster with alerts and AI summaries. No complex accounts yet.
+**Phase 2 — Read-only roster (available in the hosted pilot).**
+The athlete grants a named coach address read-only access to the allow-listed
+summary described above. Explicit consent, immediate revocation, logged reads,
+no write access.
 
-**Phase 3 — Full platform.**
-Accounts and roles, sync/upload, plan assignment, billing and club-level administration.
+**Phase 3 — Full platform (not built).**
+Plan assignment, AI summaries once the hosted LLM question is settled, billing
+and club administration.
 
 ## Privacy & consent
 
-- **Athletes own their data**; sharing with a coach is **opt-in**.
-- **Data minimisation**: derived metrics (not raw GPS) are used for AI summaries.
-- **Local-first option** for privacy-sensitive athletes and clubs.
-- **GDPR-minded**: consent, access and deletion.
+- **Athletes own their data**; sharing with a coach is **opt-in**, per coach,
+  revocable at any time.
+- **Data minimisation**: only derived metrics and an allow-listed activity
+  summary — never raw GPS tracks, notes or health detail.
+- **Health data** (pain) is shared only through a separate opt-in checkbox, as
+  a boolean and a count.
+- **GDPR-minded**: explicit consent (art. 6(1)(a) and 9(2)(a)), access, right to
+  withdraw, deletion.
+- **Local-first option** for athletes and clubs who do not want a hosted
+  instance.
 
 ## Why Coach Running
 
-- **Analytics engine already built** — faster to a credible B2B product than starting from zero.
-- **Device-agnostic** — Strava, Garmin, OpenTracks.
-- **Explainable metrics + AI** — coaches trust numbers they can defend to athletes.
-- **Privacy-first** — a real differentiator with clubs and athletes.
+- **Analytics engine already built** — load, ACWR, 80/20, pace zones and best
+  efforts are explainable and already on real data.
+- **Device-agnostic** — KMZ, GPX, TCX; files come from Strava, Garmin,
+  OpenTracks and others.
+- **Explainable metrics** — coaches can defend every number to an athlete.
+- **Privacy-first** — the athlete grants, sees every read and revokes in one
+  gesture. A real differentiator with clubs and athletes.
 
-## Pricing (illustrative — to be adjusted)
+## Pricing
 
-| Plan | Includes | Price |
-|---|---|---|
-| **Coach Report** | Weekly PDF/CSV per athlete | Free / low-cost add-on |
-| **Coach Starter** | Up to 15 athletes, roster, alerts, AI summaries | €— / month |
-| **Coach Pro** | Up to 50 athletes, plan assignment, reports | €— / month |
-| **Club / Enterprise** | Unlimited, roles, SSO, data residency, support | Contact |
-
-> The athlete app stays free. The B2B value is the coach workspace, alerts, reporting and managed AI.
+Pricing is not set. **The pilot is free** while we validate with 5–10 coaches
+and clubs. Nothing is charged and **no athlete cap or tier limit is enforced**
+in the application. A paid offer will be announced separately once the pilot has
+validated what coaches actually use.
 
 ## Pilot
 
-We are looking for **5–10 coaches and clubs** to pilot Phases 1–2. You keep your current workflow; we deliver a weekly structured report and a read-only roster, and we iterate with you.
+We are looking for **5–10 coaches and clubs** to pilot Phases 1–2. You keep your
+current workflow; you get a weekly report from your athletes and the read-only
+roster, and we iterate with you.
 
 ## Roadmap
 
-- Phase 1: coach report export.
-- Phase 2: read-only coach workspace + AI summaries.
-- Phase 3: full multi-athlete platform (accounts, sync, plan assignment, billing).
-- Later: club administration, API integrations, data residency.
+- Phase 1: athlete report export (available).
+- Phase 2: read-only roster via athlete grant (available in the hosted pilot).
+- Phase 3 (not built): plan assignment, AI summaries, billing, club
+  administration, API integrations.
 
 ---
 

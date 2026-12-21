@@ -18,11 +18,18 @@ Contact: the French contact page, <https://mathiscertenais.com/fr/contact/>.
 | Purpose | Data | Basis |
 | --- | --- | --- |
 | Showing a user their own running statistics and report | activities, notes, markers | explicit consent, art. 6(1)(a) and 9(2)(a) |
+| Sharing the metrics an athlete selects with a coach the athlete names | allow-listed projection only (ADR-0014), grant and daily access log | explicit consent, art. 6(1)(a) and 9(2)(a), given per coach at the moment of the grant |
 | Authenticating a user | email address | explicit consent, art. 6(1)(a) |
 | Keeping the service secure and working | logs, connection metadata | legitimate interest, art. 6(1)(f), limited to what is needed |
 
 Consent is collected in writing from each user before their first account, using
-`NOTICE.fr.md`. Withdrawing consent means deleting the account.
+`NOTICE.fr.md`. Sharing with a coach is a separate consent collected in the app at
+the moment of the grant: a required checkbox and a recorded `consent_version`
+(`SHARING_CONSENT_VERSION` in `app/config.py`). Withdrawing the sharing consent is
+the revoke action, immediate and without deleting the account; withdrawing the
+rest of the consent still means deleting the account. A new grant to a previously
+revoked or removed coach requires the checkbox again: a revoked grant is never
+re-enabled, a new row is created.
 
 ## Information duty (art. 13)
 
@@ -37,6 +44,14 @@ users are in France; the rest of the repository stays in English.
 - Erasure: `POST /api/account/delete`, immediate and self-service. It erases the
   data, not the access: revoking the address is a tunnel-policy operation, and the
   notice says so.
+- Withdrawal of a sharing consent: `DELETE /api/sharing/grants/{grant_id}` in the
+  profile, immediate and self-service; the grant row, its consent version and the
+  access log stay in the athlete's data until account deletion
+  (`GET /api/sharing/grants` lists them with `last_access_at` and the daily read
+  count). The account export ZIP contains the grants and their access log.
+- A coach reads the roster through `GET /api/roster` and
+  `GET /api/roster/{grant_id}`; unknown, revoked or someone else's grant answers
+  `404`.
 - Restriction and objection: by email to the controller.
 
 No request has to be routed through a third party.
@@ -61,6 +76,17 @@ personal data and sets no cookie. The DPA still covers the connection metadata.
 - Access (One-time PIN, allow-list of three addresses, 24 h session) is the gate;
   the identity header is trusted only because of the network topology (ADR-0010).
 - Non-root container, read-only root filesystem, `tmpfs` for temporary files.
+- Athlete-initiated sharing grants (ADR-0014): the coach only ever receives the
+  allow-listed projection built field by field in `app/roster.py` — no GPS track,
+  no map, no route preview, no filename, no activity id, no note, no weight, no
+  nutrition, no pain location/side/severity/trend, no verdict, no check-in
+  detail. Nothing is copied into the coach's workspace; the view is computed per
+  request from the athlete's workspace. A coach read never calls the rescan path
+  (no connector import, no auto-shoe) and writes only the mandated daily
+  `grant_access` row (first read, last read, count), visible to the athlete.
+  Revocation closes both roster routes on the next request without a restart.
+  The pain flag is a second opt-in checkbox; the coach sees a boolean and a
+  14-day count, never where it hurts.
 - The public vitrine on Cloudflare Pages holds no personal data and no cookie.
 - No third-party runtime dependency beyond the two declared in `requirements.txt`.
 
@@ -69,6 +95,8 @@ personal data and sets no cookie. The DPA still covers the connection metadata.
 - [x] Contact set to the French contact page, above and in `NOTICE.fr.md`.
 - [ ] Cloudflare DPA downloaded and stored in this directory.
 - [ ] Written consent received from both invited users.
+- [ ] Written consent from the pilot coach as a user of the service (ADR-0014,
+  slice 4).
 - [ ] Encrypted backups in place (30-day rotation) plus one dated restore test.
 - [ ] Retention verified: deletion removes the directory and backups expire in 30 days.
 - [ ] Container log rotation capped on the VM.

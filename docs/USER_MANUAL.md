@@ -167,20 +167,41 @@ Open **Coaching**:
 
 Every metric has a **"How is this computed?"** section.
 
-## 8. AI coach (optional)
+## 8. Sharing with a coach (server mode only)
+
+The hosted instance lets an athlete give a named coach read-only access to an
+allow-listed summary of their training.
+
+- **As an athlete**: open **More → Profile → Share with a coach**, enter the
+  coach's email address, tick the consent box (and optionally the separate
+  **pain indicator** box), then **Share with this coach**. The list below shows
+  each grant, its state, and the last time the coach read it. **Revoke** cuts
+  access immediately; a revoked grant stays in the list with its revocation date.
+  The coach never sees the GPS track, notes, weight, nutrition or pain detail.
+- **As a coach**: your email address must be the one the athlete added, and you
+  sign in with that same address. Open **More → Coach roster**: the list shows each
+  athlete's summary and flags; open an athlete for the summary and their last 10
+  activities (date, distance, moving time, average pace, RPE). The view is
+  read-only; if the athlete revokes, the athlete and the detail are no longer
+  accessible on your next action.
+
+The full wording is in `docs/privacy/NOTICE.fr.md`, section « Si tu partages
+avec un coach ».
+
+## 9. AI coach (optional)
 
 Add a `.env` file at the project root (see `.env.example`) with a local Ollama
 or an OpenAI-compatible endpoint, then restart. Without it, the insight cards
 still work offline.
 
-## 9. Backup
+## 10. Backup
 
 - The database is `coach.db` (in the app folder, or `~/CoachRunning/` for the
   packaged app).
 - Your activity files are in `data/`.
 - Copy both to back up everything.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 - **A file is not imported**: check the extension and the folder; press **↻**.
 - **A run appears twice**: the same run in two sources is deduplicated

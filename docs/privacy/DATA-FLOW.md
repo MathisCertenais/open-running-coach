@@ -27,6 +27,34 @@ The email address is the only identity. It is hashed before it becomes a path, s
 no file, directory, log line or backup name contains it. At rest the disk is the
 laptop's FileVault for the staging VM, and will be LUKS on the Mac mini (ADR-0012).
 
+## Path of one coach read
+
+```
+  coach's browser
+      │  HTTPS (TLS 1.3)
+      ▼
+  Cloudflare edge ──── Access: the coach's own email one-time code, 24 h session
+      │  Cloudflare Tunnel
+      ▼
+  app container
+      │  grant for sha256(coach email)? ── no → 404 / empty roster
+      │  yes → open the athlete's workspace for that opaque grant_id
+      │  read-only scan + allow-listed projection built field by field (app/roster.py)
+      │  one write: grant_access row in the athlete's coach.db
+      │             (UTC day, first_at, last_at, read count)
+      ▼
+  response: summary metrics + up to 10 activity rows
+            date, distance, moving time, average pace, RPE only
+            no GPS, no map, no notes, no weight, no nutrition,
+            no pain detail, no verdict
+```
+
+Nothing is copied into the coach's workspace: the view is computed from the
+athlete's workspace on each request, so revoking the grant closes both roster
+routes on the next request. Grants follow the coach's address (hashed), not the
+coach's workspace: deleting the coach's workspace does not remove a grant the
+athlete made, and the athlete sees a grant that is never read and can revoke it.
+
 ## Public vitrine
 
 `running.mathiscertenais.com` is a static site on Cloudflare Pages: HTML, CSS,
@@ -40,10 +68,12 @@ ordinary connection metadata for a visit.
 | Category | Examples | Stored in | Visible to |
 | --- | --- | --- | --- |
 | Identity | email address | Cloudflare Access, and only as a hash on the server | Cloudflare, server owner |
-| Activities | GPS track, timestamps, distance, elevation, heart rate and cadence when present | `coach.db`, `data/running/` | the account owner, server owner |
-| Notes and check-ins | free-text note, RPE, pain location/side/timing | `coach.db` | the account owner, server owner |
-| Markers | weight, shoes, goals, plans, sessions, supplements | `coach.db` | the account owner, server owner |
-| Nutrition and workouts | CSV/JSON imports from the phone | `data/nutrition/`, `data/workout/` | the account owner, server owner |
+| Sharing grants | coach email address (hashed id plus the address the athlete typed), consent version, created/revoked dates, daily access log | `coach.db` of the athlete | the account owner, server owner |
+| Activities | GPS track, timestamps, distance, elevation, heart rate and cadence when present | `coach.db`, `data/running/` | the account owner, server owner; the allow-listed summary only to a coach with an active grant |
+| Notes and check-ins | free-text note, RPE, pain location/side/timing | `coach.db` | the account owner, server owner — never a coach (RPE only, as one column of the coach's last-activity rows) |
+| Markers | weight, shoes, goals, plans, sessions, supplements | `coach.db` | the account owner, server owner — never a coach |
+| Nutrition and workouts | CSV/JSON imports from the phone | `data/nutrition/`, `data/workout/` | the account owner, server owner — never a coach |
+| Coach view | allow-listed projection computed per request: name, shared since, last run date, 7-day runs and distance, CTL/ATL/TSB, ACWR and band, rolling easy share, derived flags, optional pain flag and count (only when the athlete opted in), last 10 activity rows without id | not stored in the coach's workspace | the granted coach, while the grant is active |
 
 Pain and injury entries make part of this dataset health data under article 9 of
 the GDPR. The project therefore treats **all** of it as sensitive, including the
@@ -58,7 +88,9 @@ GPS tracks.
 | Nothing else | — | the LLM coach and the wger pull are disabled in server mode |
 
 No analytics, no crash reporting, no licence check, no backup to a third-party
-service.
+service. A coach the athlete granted reads the allow-listed projection inside the
+same app through the same tunnel: it is not a new destination, and nothing is
+sent to the coach's workspace.
 
 ## Logs
 
@@ -73,6 +105,7 @@ is an open item in `README.md`.
 | Data | Retention |
 | --- | --- |
 | Account and workspace | until the owner deletes the account; deletion is immediate |
+| Sharing grants, consent version, access log | with the athlete's workspace; a revoked grant is kept with `revoked_at` until the account is deleted |
 | Encrypted backups | planned: 30 days, rolling (not yet in place on the staging host) |
 | Access session | 24 hours |
 | Container logs | on the VM disk until the container is recreated; cap is an open item |
@@ -85,5 +118,8 @@ today on the staging host there is no backup copy.
 
 Access, rectification, erasure and portability are served by the application
 itself: the report export gives a readable copy, the workspace directory is the
-complete dataset, and account deletion is self-service. A request by email is also
-honoured by the server owner.
+complete dataset, and account deletion is self-service. Withdrawal of a sharing
+consent is the revoke action in the profile: immediate, self-service, and it does
+not delete the account. The athlete sees, for each grant, the last date the coach
+read it and the number of reads; the grant list and its access log are part of the
+workspace ZIP. A request by email is also honoured by the server owner.

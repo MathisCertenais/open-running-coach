@@ -24,6 +24,9 @@ TUNNEL_TOKEN=… docker compose up -d --build   # hosted mode (server + tunnel)
 | `app/activity.py` | Basic statistics: distance, pace, elevation, moving time |
 | `app/analysis.py` | Splits, laps, pace zones, GAP, best efforts, matched runs, monthly stats |
 | `app/coaching.py` | Training load, CTL/ATL/TSB, ACWR, 80/20, VO2max, race prediction, plan generation |
+| `app/sharing.py` | Athlete-side coach grants: validation, consent, cross-workspace read, access log |
+| `app/roster.py` | Coach-facing allow-listed projection (the only shape a coach can read) |
+| `app/scan.py` | Pure activity scan over a workspace, shared by rescan and roster reads |
 | `app/store.py` | SQLite persistence (stdlib `sqlite3`) |
 | `app/parsers/` | Format parsers sharing one `Activity` / `TrackPoint` model |
 | `app/connectors/` | File-based imports (OpenNutriTracker, wger-style JSON) |

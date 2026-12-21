@@ -20,11 +20,15 @@ Two public addresses run the same repository:
   Cloudflare Tunnel. Each verified email gets an isolated workspace under
   `data/users/<sha256(email)>`; the image is built from `Dockerfile` and
   `compose.yaml` (server mode disables the LLM coach, model registry and wger
-  pull; the UI and `/report` are bilingual EN/FR).
+  pull; the UI and `/report` are bilingual EN/FR). In server mode an athlete can
+  grant a named coach address read-only access to an allow-listed training
+  summary (ADR-0014); the coach sees a roster from **More → Coach roster** and
+  the athlete can revoke at any moment from **Profile → Share with a coach**.
 
 Deployment contract: `docs/adr/0010-multi-user-deployment.md` (workspaces),
 `docs/adr/0011-bilingual-ui.md` (bilingual UI), `docs/adr/0012-hosted-topology.md`
-(Cloudflare DNS, Pages, Tunnel, Access, staging VM) and `docs/privacy/`.
+(Cloudflare DNS, Pages, Tunnel, Access, staging VM), `docs/adr/0014-coach-roster.md`
+(athlete-granted coach roster) and `docs/privacy/`.
 
 ## Features
 
@@ -243,6 +247,10 @@ open-running-coach/
 | POST | `/api/coaching/chat` | Ask the coach (session history in the body) |
 | POST | `/api/coaching/review` | Generate a structured weekly review |
 | POST | `/api/reload` | Re-read the `data/` folder |
+| GET/POST | `/api/sharing/grants` | Server mode: list / create an athlete grant to a coach (consent required) |
+| DELETE | `/api/sharing/grants/{id}` | Server mode: revoke a grant (immediate) |
+| GET | `/api/roster` | Server mode: athletes shared with the calling coach address |
+| GET | `/api/roster/{grant_id}` | Server mode: allow-listed athlete view + last 10 activities |
 
 ## Data format
 

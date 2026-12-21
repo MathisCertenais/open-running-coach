@@ -728,8 +728,8 @@ const I18N_DICT = {
 
     "sharing.title": "Share with a coach",
     "sharing.sub": "Give a coach read-only access to selected metrics. You can revoke it at any time, and you see when they last looked.",
-    "sharing.what_shared": "A coach sees: load (CTL, ATL), form (TSB), load change (ACWR), easy share (80/20), distance over 7 days, and your last runs (date, distance, duration, pace, RPE).",
-    "sharing.what_private": "Never shared: GPS track, notes, weight, nutrition, check-ins, pain details.",
+    "sharing.what_shared": "A coach sees: load (CTL, ATL), form (TSB), load change (ACWR), easy share (80/20), your last run date, runs and distance over 7 days, and your last runs (date, distance, duration, pace, RPE).",
+    "sharing.what_private": "Never shared: GPS track, notes, weight, nutrition, check-in detail (sleep, stress, legs), pain details or injury verdicts.",
     "sharing.coach_email_label": "Coach's email (the address they sign in with)",
     "sharing.consent": "I agree that {coach} can see these metrics, and I can withdraw this sharing at any time.",
     "sharing.consent_this_coach": "this coach",
@@ -1576,8 +1576,8 @@ const I18N_DICT = {
 
     "sharing.title": "Partager avec un coach",
     "sharing.sub": "Donne à un coach un accès en lecture seule à certaines mesures. Tu peux le révoquer à tout moment et tu vois quand il a consulté tes données pour la dernière fois.",
-    "sharing.what_shared": "Un coach voit : la charge (CTL, ATL), la forme (TSB), la variation de charge (ACWR), la part d'endurance facile (80/20), la distance sur 7 jours et tes dernières sorties (date, distance, durée, allure, RPE).",
-    "sharing.what_private": "Ne sont jamais partagés : le tracé GPS, tes notes, ton poids, ta nutrition, tes ressentis et le détail de la douleur.",
+    "sharing.what_shared": "Un coach voit : la charge (CTL, ATL), la forme (TSB), la variation de charge (ACWR), la part d'endurance facile (80/20), la date de ta dernière sortie, le nombre de sorties et la distance sur 7 jours, et tes dernières sorties (date, distance, durée, allure, RPE).",
+    "sharing.what_private": "Ne sont jamais partagés : le tracé GPS, tes notes, ton poids, ta nutrition, le détail de tes check-ins (sommeil, stress, jambes), le détail de la douleur ou tes verdicts de blessure.",
     "sharing.coach_email_label": "E-mail du coach (l'adresse avec laquelle il se connecte)",
     "sharing.consent": "J'accepte que {coach} voie ces indicateurs, et je peux retirer ce partage à tout moment.",
     "sharing.consent_this_coach": "ce coach",

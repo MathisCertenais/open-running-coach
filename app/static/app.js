@@ -11,6 +11,7 @@ const state = {
   listScroll: 0,
   detailFromList: false,
   importFromApp: false,
+  fuelFromApp: false,
   currentView: "activities",
   map: null,
   trackLayer: null,
@@ -310,6 +311,7 @@ function switchView(name, opts = {}) {
   const view = document.getElementById("view-" + name);
   if (view) view.classList.remove("hidden");
   if (name === "import") state.importFromApp = !opts.fromRoute;
+  if (name === "fuel") state.fuelFromApp = !opts.fromRoute;
   updateMobileShell(name);
   syncHash(name, opts);
 
@@ -335,6 +337,7 @@ function updateMobileShell(name) {
   document.body.classList.toggle("is-more", name === "more");
   document.body.classList.toggle("is-coaching", name === "coaching");
   document.body.classList.toggle("is-import", name === "import");
+  document.body.classList.toggle("is-fuel", name === "fuel");
   syncActivityBodyClass();
   document.querySelectorAll(".m-tab").forEach((b) => {
     const active = b.dataset.view === name || (b.dataset.view === "more" && !PRIMARY_TABS.includes(name));
@@ -445,6 +448,17 @@ function backFromImport() {
   }
   // Deep link: there is no in-app entry to return to, so land on More, the
   // view that lists Import, without stacking another history entry.
+  history.replaceState(null, "", HASH_BY_VIEW.more);
+  switchView("more", { fromRoute: true });
+}
+
+function backFromFuel() {
+  if (state.fuelFromApp) {
+    history.back();
+    return;
+  }
+  // Deep link: there is no in-app entry to return to, so land on More, the
+  // view that lists Fuel, without stacking another history entry.
   history.replaceState(null, "", HASH_BY_VIEW.more);
   switchView("more", { fromRoute: true });
 }
@@ -3749,6 +3763,8 @@ async function loadPlannerSessions() {
   }
 }
 
+const DELETE_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+
 function plannedRunHtml(run) {
   const meta = WORKOUT_TYPE_META[run.type] || { label: run.type, icon: "🏃" };
   const details = [];
@@ -3756,7 +3772,7 @@ function plannedRunHtml(run) {
   if (run.distance_km) details.push(`${run.distance_km} km`);
   if (run.zones) details.push(run.zones);
   return `<div class="planner-run planned" title="${esc(t("planner.planned_title", { label: meta.label, week: run.week }))}">
-    <span>${meta.icon}</span>
+    <span class="planner-run-icon" aria-hidden="true">${meta.icon}</span>
     <span class="planner-run-main">${esc(meta.label)} · ${esc(details.join(" · "))}</span>
   </div>`;
 }
@@ -3769,14 +3785,14 @@ function sessionCardHtml(s) {
   if (s.rpe) meta.push(`RPE ${s.rpe}`);
   const badge = s.status === "completed" ? "completed" : (s.status === "skipped" ? "skipped" : "planned");
   return `<div class="planner-session status-${badge}">
-    <div class="planner-session-head"><span>${icon}</span><span class="planner-session-title">${esc(label)}</span></div>
-    <div class="planner-session-meta">${esc(meta.join(" · "))} <span class="badge ${badge === "completed" ? "running" : "unknown"}">${esc(sessionStatusLabel(badge))}</span></div>
+    <div class="planner-session-head"><span class="planner-session-icon" aria-hidden="true">${icon}</span><span class="planner-session-title">${esc(label)}</span></div>
+    <div class="planner-session-meta">${meta.length ? `${esc(meta.join(" · "))} ` : ""}<span class="badge ${badge === "completed" ? "running" : "unknown"}">${esc(sessionStatusLabel(badge))}</span></div>
     ${exerciseSummary(s)}
     <div class="planner-session-actions">
-      ${s.status !== "completed" ? `<button class="link-btn" data-session-action="complete" data-id="${s.id}">${esc(t("planner.done"))}</button>` : ""}
-      ${s.status !== "skipped" ? `<button class="link-btn" data-session-action="skip" data-id="${s.id}">${esc(t("planner.skip"))}</button>` : ""}
-      <button class="link-btn" data-session-action="edit" data-id="${s.id}">${esc(t("common.edit"))}</button>
-      <button class="link-btn danger" data-session-action="delete" data-id="${s.id}">✕</button>
+      ${s.status !== "completed" ? `<button type="button" class="link-btn" data-session-action="complete" data-id="${s.id}">${esc(t("planner.done"))}</button>` : ""}
+      ${s.status !== "skipped" ? `<button type="button" class="link-btn" data-session-action="skip" data-id="${s.id}">${esc(t("planner.skip"))}</button>` : ""}
+      <button type="button" class="link-btn" data-session-action="edit" data-id="${s.id}">${esc(t("common.edit"))}</button>
+      <button type="button" class="link-btn danger" data-session-action="delete" data-id="${s.id}" aria-label="${esc(t("common.delete"))}" title="${esc(t("common.delete"))}">${DELETE_ICON}</button>
     </div>
   </div>`;
 }
@@ -3811,18 +3827,24 @@ function renderPlanner() {
     const plannedHtml = planned.map(plannedRunHtml).join("");
     const runsHtml = runs.map((a) => `
       <div class="planner-run" data-id="${esc(a.id)}">
-        <span>🏃</span>
+        <span class="planner-run-icon" aria-hidden="true">🏃</span>
         <span class="planner-run-main">${esc(fmtDistance(a.stats.distance_m))} · ${esc(fmtPace(a.stats.avg_pace_s_per_km))}</span>
+        <svg class="planner-run-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
       </div>`).join("");
     const sessionsHtml = sessions.map(sessionCardHtml).join("");
     const empty = !runs.length && !sessions.length && !planned.length ? `<div class="planner-empty">${esc(t("planner.empty_day"))}</div>` : "";
     return `<div class="planner-day ${day.isToday ? "today" : ""}">
-      <div class="planner-day-head">${esc(day.date.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }))}</div>
+      <div class="planner-day-head">
+        <span class="planner-day-date">${esc(day.date.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }))}</span>
+        ${day.isToday ? `<span class="planner-today-chip">${esc(t("planner.today"))}</span>` : ""}
+      </div>
       ${runsHtml}${sessionsHtml}${plannedHtml}${empty}
     </div>`;
   }).join("");
 
-  grid.querySelectorAll(".planner-run").forEach((el) => {
+  // Planned runs from a plan are informational, not activities: only real
+  // runs open the activity detail.
+  grid.querySelectorAll(".planner-run:not(.planned)").forEach((el) => {
     el.tabIndex = 0;
     el.setAttribute("role", "button");
     el.addEventListener("keydown", (e) => {
@@ -3890,28 +3912,34 @@ function renderSessionForm(session) {
   const wrap = $("#session-form-wrap");
   wrap.classList.remove("hidden");
   wrap.innerHTML = `
-    <h3>${esc(session ? t("planner.edit_session") : t("planner.log_session"))}</h3>
+    <h3 id="sf-heading" tabindex="-1">${esc(session ? t("planner.edit_session") : t("planner.log_session"))}</h3>
     <div class="fb-grid">
-      <div class="fb-field"><span class="fb-label">${esc(t("common.date"))}</span><input type="date" id="sf-date" value="${esc(s.date)}" aria-label="${esc(t("common.date"))}"></div>
-      <div class="fb-field"><span class="fb-label">${esc(t("planner.kind"))}</span>${chipGroupHtml("sf-kind", SESSION_KINDS, s.kind, false, t("planner.kind"))}</div>
-      <div class="fb-field"><span class="fb-label">${esc(t("planner.status"))}</span>${chipGroupHtml("sf-status", SESSION_STATUSES, s.status, false, t("planner.status"))}</div>
-      <div class="fb-field"><span class="fb-label">${esc(t("planner.session_title"))}</span><input type="text" id="sf-title" value="${esc(s.title || "")}" placeholder="${esc(t("planner.placeholder_title"))}" aria-label="${esc(t("planner.session_title"))}"></div>
-      <div class="fb-field"><span class="fb-label">${esc(t("planner.duration"))}</span><input type="number" id="sf-duration" min="0" step="5" value="${s.duration_min ?? ""}" aria-label="${esc(t("planner.duration"))}"></div>
-      <div class="fb-field"><span class="fb-label">${esc(t("planner.rpe"))}</span><input type="number" id="sf-rpe" min="0" max="10" value="${s.rpe ?? ""}" aria-label="${esc(t("planner.rpe"))}"></div>
+      <div class="fb-field"><label class="fb-label" for="sf-date">${esc(t("common.date"))}</label><input type="date" id="sf-date" value="${esc(s.date)}"></div>
+      <div class="fb-field"><span class="fb-label" aria-hidden="true">${esc(t("planner.kind"))}</span>${chipGroupHtml("sf-kind", SESSION_KINDS, s.kind, false, t("planner.kind"))}</div>
+      <div class="fb-field"><span class="fb-label" aria-hidden="true">${esc(t("planner.status"))}</span>${chipGroupHtml("sf-status", SESSION_STATUSES, s.status, false, t("planner.status"))}</div>
+      <div class="fb-field"><label class="fb-label" for="sf-title">${esc(t("planner.session_title"))}</label><input type="text" id="sf-title" value="${esc(s.title || "")}" placeholder="${esc(t("planner.placeholder_title"))}"></div>
+      <div class="fb-field"><label class="fb-label" for="sf-duration">${esc(t("planner.duration"))}</label><input type="number" id="sf-duration" min="0" step="5" value="${s.duration_min ?? ""}"></div>
+      <div class="fb-field"><label class="fb-label" for="sf-rpe">${esc(t("planner.rpe"))}</label><input type="number" id="sf-rpe" min="0" max="10" value="${s.rpe ?? ""}"></div>
     </div>
-    <div class="fb-field"><span class="fb-label">${esc(t("planner.focus"))}</span>${chipGroupHtml("sf-focus", BODY_AREAS, s.focus || [], true, t("planner.focus"))}</div>
+    <div class="fb-field"><span class="fb-label" aria-hidden="true">${esc(t("planner.focus"))}</span>${chipGroupHtml("sf-focus", BODY_AREAS, s.focus || [], true, t("planner.focus"))}</div>
     <div class="fb-field">
-      <span class="fb-label">${esc(t("planner.exercises"))}</span>
-      <textarea id="sf-exercises" rows="3" aria-label="${esc(t("planner.exercises"))}" placeholder="${esc(t("planner.exercises_placeholder"))}">${esc(formatExerciseLines(s.exercises || []))}</textarea>
-      <span class="fb-help">${t("planner.exercises_help")}</span>
+      <label class="fb-label" for="sf-exercises">${esc(t("planner.exercises"))}</label>
+      <textarea id="sf-exercises" rows="3" aria-describedby="sf-exercises-help" placeholder="${esc(t("planner.exercises_placeholder"))}">${esc(formatExerciseLines(s.exercises || []))}</textarea>
+      <span class="fb-help" id="sf-exercises-help">${t("planner.exercises_help")}</span>
     </div>
-    <div class="fb-field"><span class="fb-label">${esc(t("common.notes"))}</span><input type="text" id="sf-notes" value="${esc(s.notes || "")}" placeholder="${esc(t("common.placeholder.optional"))}" aria-label="${esc(t("common.notes"))}"></div>
+    <div class="fb-field"><label class="fb-label" for="sf-notes">${esc(t("common.notes"))}</label><input type="text" id="sf-notes" value="${esc(s.notes || "")}" placeholder="${esc(t("common.placeholder.optional"))}"></div>
     <div class="fb-actions">
-      <button class="btn" id="sf-save">${esc(session ? t("common.save") : t("planner.add_session_submit"))}</button>
-      <button class="btn ghost" id="sf-cancel">${esc(t("common.cancel"))}</button>
-      <span class="fb-status" id="sf-status"></span>
+      <button type="button" class="btn" id="sf-save">${esc(session ? t("common.save") : t("planner.add_session_submit"))}</button>
+      <button type="button" class="btn ghost" id="sf-cancel">${esc(t("common.cancel"))}</button>
+      <span class="fb-status" id="sf-status" role="status" aria-live="polite"></span>
     </div>`;
   initChipGroups(wrap);
+  // The form opens above the week grid: bring it into view and move focus to
+  // its heading so keyboard and screen-reader users start at the form.
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  wrap.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+  const heading = $("#sf-heading");
+  if (heading) heading.focus({ preventScroll: true });
   $("#sf-save").addEventListener("click", saveSession);
   $("#sf-cancel").addEventListener("click", () => {
     wrap.classList.add("hidden");
@@ -4131,8 +4159,8 @@ function renderNutritionList() {
     return `<div class="nut-row">
       <div class="nut-row-head">
         <b>${esc(fmtDay(n.date))}</b>
-        <button class="link-btn" data-nut-edit="${esc(n.date)}">${esc(t("common.edit"))}</button>
-        <button class="link-btn danger" data-nut-delete="${n.id}">✕</button>
+        <button type="button" class="link-btn" data-nut-edit="${esc(n.date)}">${esc(t("common.edit"))}</button>
+        <button type="button" class="link-btn danger" data-nut-delete="${n.id}" aria-label="${esc(t("common.delete"))}" title="${esc(t("common.delete"))}">${DELETE_ICON}</button>
       </div>
       <div class="nut-row-meta">${esc(flags.join(" · ")) || "—"}</div>
       ${n.notes ? `<div class="nut-row-notes muted">${esc(n.notes)}</div>` : ""}
@@ -4141,7 +4169,8 @@ function renderNutritionList() {
   el.querySelectorAll("[data-nut-edit]").forEach((b) => b.addEventListener("click", () => {
     $("#nut-date").value = b.dataset.nutEdit;
     populateNutritionForm(b.dataset.nutEdit);
-    $("#nut-date").scrollIntoView({ behavior: "smooth", block: "center" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("#nut-date").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
   }));
   el.querySelectorAll("[data-nut-delete]").forEach((b) => b.addEventListener("click", async () => {
     if (!confirm(t("fuel.confirm_delete_checkin"))) return;
@@ -4163,7 +4192,7 @@ function renderSupplements() {
         <b>${esc(s.name)}</b>
         <span class="muted">${esc([s.dose, SUPP_FREQ_LABELS[s.frequency] || s.frequency].filter(Boolean).join(" · "))}</span>
       </div>
-      <button class="link-btn danger" data-supp-delete="${s.id}">✕</button>
+      <button type="button" class="link-btn danger" data-supp-delete="${s.id}" aria-label="${esc(t("common.delete"))} ${esc(s.name)}" title="${esc(t("common.delete"))}">${DELETE_ICON}</button>
     </div>`).join("");
   el.querySelectorAll("[data-supp-delete]").forEach((b) => b.addEventListener("click", async () => {
     if (!confirm(t("fuel.confirm_delete_supp"))) return;
@@ -4559,6 +4588,8 @@ const mDetailBack = $("#m-detail-back");
 if (mDetailBack) mDetailBack.addEventListener("click", backToActivitiesList);
 const importBack = $("#import-back");
 if (importBack) importBack.addEventListener("click", backFromImport);
+const fuelBack = $("#fuel-back");
+if (fuelBack) fuelBack.addEventListener("click", backFromFuel);
 
 // In-view navigation buttons carrying data-view (the Today hero "+" button)
 // switch views like a tab; the desktop nav buttons and mobile tabs already

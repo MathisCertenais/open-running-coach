@@ -302,12 +302,20 @@
           </div>
 
           <div class="analysis-panel">
-            <div class="tabs" id="analysis-tabs" role="tablist" aria-label="Run analysis" data-i18n-attr="aria-label:activities.analysis_aria">
-              <button class="tab-btn active" data-tab="splits" data-i18n="tabs.splits">Splits</button>
-              <button class="tab-btn" data-tab="laps" data-i18n="tabs.laps">Laps</button>
-              <button class="tab-btn" data-tab="zones" data-i18n="tabs.zones">Pace zones</button>
-              <button class="tab-btn" data-tab="gap" data-i18n="tabs.gap">GAP</button>
-              <button class="tab-btn" data-tab="feedback" data-i18n="tabs.feedback">Feedback</button>
+            <div class="tabs-scroll" data-tabs-scroll>
+              <div class="tabs" id="analysis-tabs" role="tablist" aria-label="Run analysis" data-i18n-attr="aria-label:activities.analysis_aria">
+                <button class="tab-btn active" data-tab="splits" data-i18n="tabs.splits">Splits</button>
+                <button class="tab-btn" data-tab="laps" data-i18n="tabs.laps">Laps</button>
+                <button class="tab-btn" data-tab="zones" data-i18n="tabs.zones">Pace zones</button>
+                <button class="tab-btn" data-tab="gap" data-i18n="tabs.gap">GAP</button>
+                <button class="tab-btn" data-tab="feedback" data-i18n="tabs.feedback">Feedback</button>
+              </div>
+              <button type="button" class="tabs-arrow tabs-arrow-prev" data-tabs-arrow="-1" hidden aria-label="Show previous tabs" data-i18n-attr="aria-label:tabs.scroll_left">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="tabs-arrow tabs-arrow-next" data-tabs-arrow="1" hidden aria-label="Show more tabs" data-i18n-attr="aria-label:tabs.scroll_right">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
             </div>
             <div class="tab-body" id="analysis-tab-body" role="tabpanel" tabindex="0"></div>
           </div>
@@ -516,14 +524,22 @@
           <h1 class="coaching-title" data-i18n="nav.coaching">Coaching</h1>
         </div>
       </header>
-      <div class="tabs coaching-tabs" id="coaching-tabs" role="tablist" aria-label="Coaching sections" data-i18n-attr="aria-label:coaching.tabs_aria">
-        <button class="tab-btn active" data-ctab="fitness" data-i18n="coaching.tab.fitness">Load &amp; fitness</button>
-        <button class="tab-btn" data-ctab="acwr" data-i18n="coaching.tab.acwr">Load change</button>
-        <button class="tab-btn" data-ctab="intensity" data-i18n="coaching.tab.intensity">Intensity (80/20)</button>
-        <button class="tab-btn" data-ctab="vo2max" data-i18n="coaching.tab.vo2max">VO2max &amp; race</button>
-        <button class="tab-btn" data-ctab="plans" data-i18n="coaching.tab.plans">Training plans</button>
-        <button class="tab-btn" data-ctab="pacing" data-i18n="coaching.tab.pacing">Race day</button>
-        <button class="tab-btn" data-ctab="coach" data-i18n="coaching.tab.coach">Coach</button>
+      <div class="tabs-scroll" data-tabs-scroll>
+        <div class="tabs coaching-tabs" id="coaching-tabs" role="tablist" aria-label="Coaching sections" data-i18n-attr="aria-label:coaching.tabs_aria">
+          <button class="tab-btn active" data-ctab="fitness" data-i18n="coaching.tab.fitness">Load &amp; fitness</button>
+          <button class="tab-btn" data-ctab="acwr" data-i18n="coaching.tab.acwr">Load change</button>
+          <button class="tab-btn" data-ctab="intensity" data-i18n="coaching.tab.intensity">Intensity (80/20)</button>
+          <button class="tab-btn" data-ctab="vo2max" data-i18n="coaching.tab.vo2max">VO2max &amp; race</button>
+          <button class="tab-btn" data-ctab="plans" data-i18n="coaching.tab.plans">Training plans</button>
+          <button class="tab-btn" data-ctab="pacing" data-i18n="coaching.tab.pacing">Race day</button>
+          <button class="tab-btn" data-ctab="coach" data-i18n="coaching.tab.coach">Coach</button>
+        </div>
+        <button type="button" class="tabs-arrow tabs-arrow-prev" data-tabs-arrow="-1" hidden aria-label="Show previous tabs" data-i18n-attr="aria-label:tabs.scroll_left">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="tabs-arrow tabs-arrow-next" data-tabs-arrow="1" hidden aria-label="Show more tabs" data-i18n-attr="aria-label:tabs.scroll_right">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
       </div>
       <div class="coaching-body" id="coaching-body" role="tabpanel" tabindex="0"></div>
     </div>

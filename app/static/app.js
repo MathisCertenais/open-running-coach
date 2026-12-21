@@ -4566,6 +4566,53 @@ function initTabs(tablistId, panelId) {
   });
 }
 
+/* Tab strips that scroll horizontally (Coaching tabs, activity analysis tabs): show an
+ * arrow and an edge fade only on sides where hidden tabs remain, so it is obvious
+ * there are more tabs to reach. Works with touch swipe and the keyboard tabs as-is. */
+function initTabScrollers() {
+  document.querySelectorAll("[data-tabs-scroll]").forEach((wrap) => {
+    const scroller = wrap.querySelector(".tabs");
+    const prev = wrap.querySelector('[data-tabs-arrow="-1"]');
+    const next = wrap.querySelector('[data-tabs-arrow="1"]');
+    if (!scroller || !prev || !next) return;
+    const activeTab = () =>
+      scroller.querySelector('.tab-btn[aria-selected="true"], .tab-btn.active');
+    const update = () => {
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      const hasLeft = scroller.scrollLeft > 1;
+      const hasRight = max - scroller.scrollLeft > 1;
+      wrap.dataset.overflowLeft = hasLeft ? "true" : "false";
+      wrap.dataset.overflowRight = hasRight ? "true" : "false";
+      const focused = document.activeElement;
+      const losesFocus =
+        (focused === prev && !hasLeft) || (focused === next && !hasRight);
+      prev.hidden = !hasLeft;
+      next.hidden = !hasRight;
+      if (losesFocus) {
+        const tab = activeTab();
+        if (tab) tab.focus();
+      }
+    };
+    const scrollStep = (dir) => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const amount = Math.max(160, Math.round(scroller.clientWidth * 0.6));
+      scroller.scrollBy({ left: dir * amount, behavior: reduce ? "auto" : "smooth" });
+    };
+    prev.addEventListener("click", () => scrollStep(-1));
+    next.addEventListener("click", () => scrollStep(1));
+    scroller.addEventListener("scroll", update, { passive: true });
+    scroller.addEventListener("click", () => window.setTimeout(update, 60));
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(update).observe(scroller);
+    }
+    window.addEventListener("resize", update);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(update).catch(() => {});
+    }
+    update();
+  });
+}
+
 /* ------------------------------ Init ------------------------------ */
 
 document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -4778,6 +4825,7 @@ initWgerImport();
 initDataWatcher();
 initTabs("analysis-tabs", "analysis-tab-body");
 initTabs("coaching-tabs", "coaching-body");
+initTabScrollers();
 $("#save-note-btn").addEventListener("click", saveNote);
 $("#reload-btn").addEventListener("click", reloadData);
 $("#goal-form").addEventListener("submit", addGoal);

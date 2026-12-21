@@ -140,6 +140,8 @@ const I18N_DICT = {
     "tabs.laps": "Laps",
     "tabs.zones": "Pace zones",
     "tabs.gap": "GAP",
+    "tabs.scroll_left": "Show previous tabs",
+    "tabs.scroll_right": "Show more tabs",
 
     "notes.title": "Notes",
     "notes.toggle_title": "Collapse / expand",
@@ -903,6 +905,8 @@ const I18N_DICT = {
     "tabs.laps": "Tours",
     "tabs.zones": "Zones d'allure",
     "tabs.gap": "GAP",
+    "tabs.scroll_left": "Afficher les onglets précédents",
+    "tabs.scroll_right": "Afficher plus d'onglets",
 
     "notes.title": "Notes",
     "notes.toggle_title": "Réduire / développer",

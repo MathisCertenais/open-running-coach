@@ -152,6 +152,45 @@ MATCH_DISTANCE_RATIO = 0.25  # tolerated distance difference (25%)
 # Zone index i -> weight i+1 (Z1 Recovery = 1 ... Z6 Sprint = 6).
 PACE_ZONE_WEIGHTS = [1, 2, 3, 4, 5, 6]
 
+# Heart-rate zones (% of HRmax) for the heart-rate-based load (ADR-0006).
+# Edwards (1993) five-zone summated-HR model, reproduced in Foster et al.
+# (2001) as the session-RPE criterion (docs/research/02-session-rpe.md): five
+# bands of 50-60 .. 90-100% HRmax with multipliers 1..5. %HRmax is the reference
+# because it needs no resting HR (unlike Karvonen %HRR / Banister TRIMP).
+# Bounds: min <= pct < max. The top band is open-ended: an age-predicted HRmax
+# is an estimate and fit athletes routinely exceed it, so clipping the hardest
+# minutes would under-count the session. Values below the first band are
+# ignored, not clamped.
+HR_ZONES = [
+    {"name": "Z1 Very easy", "min": 50.0, "max": 60.0, "color": "#94a3b8"},
+    {"name": "Z2 Easy", "min": 60.0, "max": 70.0, "color": "#3b82f6"},
+    {"name": "Z3 Moderate", "min": 70.0, "max": 80.0, "color": "#10b981"},
+    {"name": "Z4 Hard", "min": 80.0, "max": 90.0, "color": "#f59e0b"},
+    {"name": "Z5 Maximal", "min": 90.0, "max": None, "color": "#ef4444"},
+]
+# Linear weights 1..5 by zone index (Edwards 1993): minutes in zone i x weight
+# i+1. Same "minutes x weight" unit as PACE_ZONE_WEIGHTS, so CTL/ATL/ACWR stay
+# comparable across sources.
+HR_ZONE_WEIGHTS = [1, 2, 3, 4, 5]
+
+# Age-predicted maximal heart rate (bpm): Tanaka et al. (2001), "Age-predicted
+# maximal heart rate revisited", J Am Coll Cardiol 37(1):153-156:
+#     HRmax = 208 - 0.7 x age
+# The fit covers ages 10-100 and sits closer to measured HRmax than 220 - age.
+HR_MAX_AGE_INTERCEPT = 208.0
+HR_MAX_AGE_COEF = 0.7
+# A profile `max_hr` (bpm) overrides the prediction. Values outside this
+# plausible range are treated as typos and fall through to the prediction.
+HR_MAX_OVERRIDE_MIN_BPM = 100.0
+HR_MAX_OVERRIDE_MAX_BPM = 230.0
+# Live HR samples outside this range are sensor noise and are ignored.
+HR_SAMPLE_MIN_BPM = 30.0
+HR_SAMPLE_MAX_BPM = 230.0
+# Used when the profile has neither a plausible `max_hr` nor a usable birth
+# date: the athlete still gets HR-based load from their HR file, with a less
+# accurate reference than a dated profile.
+HR_MAX_DEFAULT_BPM = 185.0
+
 # CTL / ATL time constants (days) — Coggan Performance Management Chart.
 CTL_TAU_DAYS = 42.0
 ATL_TAU_DAYS = 7.0

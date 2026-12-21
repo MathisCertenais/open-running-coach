@@ -1291,8 +1291,10 @@ function renderLoadBars(el, days) {
     const source = d.source || (d.has_rpe ? "rpe" : "pace");
     const sourceLabel = source === "mixed"
       ? t("fitness.source.mixed")
-      : source === "rpe" ? t("fitness.source.rpe") : t("fitness.source.pace");
-    const color = source === "rpe" ? "#f59e0b" : source === "mixed" ? "#a855f7" : "#1e90ff";
+      : source === "rpe" ? t("fitness.source.rpe")
+      : source === "hr" ? t("fitness.source.hr") : t("fitness.source.pace");
+    const color = source === "rpe" ? "#f59e0b" : source === "mixed" ? "#a855f7"
+      : source === "hr" ? "#10b981" : "#1e90ff";
     svg += `<rect x="${x + 1}" y="${y}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, h)}" fill="${color}" opacity="0.75"><title>${d.date} — ${d.load} (${esc(sourceLabel)})</title></rect>`;
   });
   const step = Math.max(1, Math.floor(n / 8));
@@ -1326,6 +1328,7 @@ function renderFitness(load, fitness) {
   const body = $("#coaching-body");
   const days = fitness.days || [];
   const cur = fitness.current;
+  const usesHr = (load.days || days).some((d) => d.source === "hr");
   const html = [];
   html.push(`
     <div class="panel coaching-panel">
@@ -1339,7 +1342,7 @@ function renderFitness(load, fitness) {
       </div>` : ""}
       <h4 class="chart-title">${esc(t("fitness.load_title"))}</h4>
       <div class="chart" id="load-bars"></div>
-      <p class="muted legend-line"><span class="dot" style="background:#1e90ff"></span> ${esc(t("fitness.legend_pace"))} · <span class="dot" style="background:#f59e0b"></span> ${esc(t("fitness.legend_rpe"))}</p>
+      <p class="muted legend-line"><span class="dot" style="background:#1e90ff"></span> ${esc(t("fitness.legend_pace"))} · <span class="dot" style="background:#10b981"></span> ${esc(t("fitness.legend_hr"))} · <span class="dot" style="background:#f59e0b"></span> ${esc(t("fitness.legend_rpe"))}</p>
       ${
         (load.divergence || []).length
           ? `<h4 class="chart-title">${esc(t("fitness.divergence_title"))}</h4>
@@ -1367,6 +1370,7 @@ function renderFitness(load, fitness) {
         <p>${t("fitness.explain_2")}</p>
         <p>${t("fitness.explain_3")}</p>
         <p>${t("fitness.explain_4")}</p>
+        ${usesHr ? `<p>${esc(t("fitness.explain_hr"))}</p>` : ""}
       </details>
     </div>`);
 

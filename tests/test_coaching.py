@@ -7,16 +7,21 @@ never depends on the wall clock or on the machine's time zone.
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
 from app import coaching
+from app.analysis import compute_pace_zones
 from app.config import (
     ACWR_ACUTE_DAYS,
     ATL_TAU_DAYS,
     CTL_TAU_DAYS,
     FORM_NEUTRAL_BAND,
+    HR_MAX_DEFAULT_BPM,
+    HR_ZONE_WEIGHTS,
+    IDENTITY_HEADER,
     PACE_ZONE_WEIGHTS,
     PLAN_DELOAD_EVERY,
     PLAN_DELOAD_FACTOR,
@@ -26,7 +31,19 @@ from app.config import (
     PLAN_TAPER_FACTORS,
     RIEGEL_EXPONENT,
 )
-from tests.builders import daily_activity, make_activity, make_points, speed_for_pace
+from app.parsers import parse_file
+from app.tenancy import workspace_id
+from tests.asgi_client import request
+from tests.builders import (
+    daily_activity,
+    make_activity,
+    make_hr_points,
+    make_points,
+    speed_for_pace,
+)
+from tests.fixtures.make_gpx import write_gpx
+from tests.fixtures.make_tcx import write_tcx
+from tests.fixtures.track import build_run
 
 TODAY = date(2026, 3, 30)
 
@@ -118,6 +135,275 @@ def test_zero_duration_activity_falls_back_to_pace_load():
 
     assert payload["source"] == "pace"
     assert payload["duration_min"] == 0
+
+
+# ---------------------------------------------------------------------------
+# Heart-rate zones and HR-based load (ADR-0006)
+# ---------------------------------------------------------------------------
+def hr_zone_mixed_points():
+    """Ten minutes each at 55%, 75% and 95% of a 200 bpm HRmax."""
+    return make_hr_points(
+        [
+            (600, speed_for_pace(400), 110),  # Z1
+            (600, speed_for_pace(300), 150),  # Z3
+            (600, speed_for_pace(250), 190),  # Z5
+        ]
+    )
+
+
+def test_hr_zone_minutes_attributes_time_to_the_right_zone():
+    minutes = coaching.hr_zone_minutes(hr_zone_mixed_points(), hr_max=200)
+
+    assert len(minutes) == len(HR_ZONE_WEIGHTS)
+    assert minutes[0] == pytest.approx(10.0, abs=0.1)  # Z1
+    assert minutes[2] == pytest.approx(10.0, abs=0.1)  # Z3
+    assert minutes[4] == pytest.approx(10.0, abs=0.1)  # Z5
+    assert minutes[1] == pytest.approx(0.0, abs=0.1)
+    assert minutes[3] == pytest.approx(0.0, abs=0.1)
+    assert sum(minutes) == pytest.approx(30.0, abs=0.2)
+
+
+def test_hr_load_is_the_weighted_sum_of_zone_minutes():
+    points = hr_zone_mixed_points()
+    minutes = coaching.hr_zone_minutes(points, hr_max=200)
+    expected = sum(m * w for m, w in zip(minutes, HR_ZONE_WEIGHTS))
+
+    assert coaching.hr_load(points, hr_max=200) == pytest.approx(expected)
+    assert coaching.hr_load(points, hr_max=200) == pytest.approx(90.0, abs=0.5)
+
+
+def test_hr_zones_return_the_same_shape_as_pace_zones():
+    points = hr_zone_mixed_points()
+    pace = compute_pace_zones(points)
+    hr = coaching.compute_hr_zones(points, hr_max=200)
+
+    assert set(hr) == set(pace)
+    for key in pace["zones"][0]:
+        assert key in hr["zones"][0]
+
+
+def test_hr_zones_ignore_an_activity_without_heart_rate():
+    points = make_points([(600, speed_for_pace(300))])
+
+    payload = coaching.compute_hr_zones(points, hr_max=200)
+
+    assert payload["total_time_s"] == 0.0
+    assert all(z["time_s"] == 0.0 for z in payload["zones"])
+
+
+def test_hr_below_the_first_band_and_above_the_sensor_range_are_ignored():
+    points = make_hr_points(
+        [
+            (600, speed_for_pace(300), 90),  # 45% of 200 -> below Z1
+            (600, speed_for_pace(300), 250),  # above HR_SAMPLE_MAX_BPM
+        ]
+    )
+
+    payload = coaching.compute_hr_zones(points, hr_max=200)
+
+    assert payload["total_time_s"] == 0.0
+
+
+def test_hr_above_the_reference_max_lands_in_the_top_zone():
+    # The top band is open-ended: a true HRmax can beat the age prediction.
+    points = make_hr_points([(600, speed_for_pace(300), 210)])
+
+    minutes = coaching.hr_zone_minutes(points, hr_max=200)
+
+    assert minutes[4] == pytest.approx(10.0, abs=0.1)
+
+
+def test_hr_zones_need_timestamps():
+    points = make_hr_points([(600, speed_for_pace(300), 150)])
+    for point in points:
+        point.time = None
+
+    payload = coaching.compute_hr_zones(points, hr_max=200)
+
+    assert payload["total_time_s"] == 0.0
+
+
+def test_a_gap_longer_than_the_moving_gap_is_not_counted():
+    points = make_hr_points([(10, speed_for_pace(300), 150)])
+    gap = [points[0], points[-1]]
+    gap[1].time = gap[0].time + timedelta(seconds=300)
+
+    payload = coaching.compute_hr_zones(gap, hr_max=200)
+
+    assert payload["total_time_s"] == 0.0
+
+
+def test_one_missing_hr_on_a_step_is_tolerated():
+    points = make_hr_points([(600, speed_for_pace(300), 150)])
+    for index, point in enumerate(points):
+        if index % 2:
+            point.hr = None
+
+    minutes = coaching.hr_zone_minutes(points, hr_max=200)
+
+    assert minutes[2] == pytest.approx(10.0, abs=0.2)
+
+
+def test_max_hr_override_wins_over_the_birth_date():
+    profile = {"max_hr": "192", "birth_date": "1996-03-01"}
+
+    assert coaching.max_hr_for_profile(profile, today=date(2026, 3, 1)) == 192.0
+
+
+def test_max_hr_uses_tanaka_from_the_birth_date():
+    profile = {"birth_date": "1996-03-01"}
+
+    assert coaching.max_hr_for_profile(profile, today=date(2026, 3, 1)) == (
+        pytest.approx(187.0)
+    )
+
+
+def test_max_hr_falls_back_to_the_default_without_a_usable_profile():
+    today = date(2026, 3, 1)
+
+    assert coaching.max_hr_for_profile({}, today=today) == HR_MAX_DEFAULT_BPM
+    # A typo'd override does not poison the reference: the birth date is used.
+    assert coaching.max_hr_for_profile(
+        {"max_hr": "999", "birth_date": "1996-03-01"}, today=today
+    ) == pytest.approx(187.0)
+
+
+def test_activity_with_hr_uses_hr_zones_as_its_load_source():
+    activity = make_activity(hr_zone_mixed_points(), activity_id="hr-run")
+
+    payload = coaching.activity_load(activity, None, hr_max=200)
+
+    assert payload["source"] == "hr"
+    assert payload["load"] == pytest.approx(90.0, abs=0.5)
+    assert payload["hr_load"] == payload["load"]
+    assert payload["pace_load"] > 0
+
+
+def test_activity_without_hr_still_uses_pace():
+    activity = daily_activity(at(TODAY))
+
+    payload = coaching.activity_load(activity, None)
+
+    assert payload["source"] == "pace"
+    assert payload["load"] == payload["pace_load"]
+    assert payload["hr_load"] == 0
+
+
+def test_session_rpe_still_overrides_the_hr_source():
+    activity = make_activity(hr_zone_mixed_points(), activity_id="hr-run")
+
+    payload = coaching.activity_load(activity, 5, hr_max=200)
+
+    assert payload["source"] == "rpe"
+    assert payload["load"] == pytest.approx(5 * 30, abs=1)
+    assert payload["hr_load"] == pytest.approx(90.0, abs=0.5)
+    assert payload["pace_load"] > 0
+
+
+def test_activity_with_unusable_hr_falls_back_to_pace():
+    points = make_hr_points([(600, speed_for_pace(300), 90)])  # 45% of 200
+    activity = make_activity(points, activity_id="low-hr")
+
+    payload = coaching.activity_load(activity, None, hr_max=200)
+
+    assert payload["source"] == "pace"
+    assert payload["load"] > 0
+
+
+def test_a_gpx_file_with_hr_uses_hr_zones(tmp_path):
+    activity = parse_file(write_gpx(tmp_path / "run.gpx", build_run()))
+
+    payload = coaching.activity_load(activity, None, hr_max=185)
+
+    assert payload["source"] == "hr"
+    assert payload["hr_load"] > 0
+
+
+def test_a_tcx_file_with_hr_uses_hr_zones(tmp_path):
+    activity = parse_file(write_tcx(tmp_path / "run.tcx", build_run()))
+
+    payload = coaching.activity_load(activity, None, hr_max=185)
+
+    assert payload["source"] == "hr"
+
+
+def test_a_file_without_hr_uses_pace_zones(tmp_path):
+    run = build_run(with_sensors=False)
+    activity = parse_file(write_gpx(tmp_path / "run.gpx", run))
+
+    payload = coaching.activity_load(activity, None, hr_max=185)
+
+    assert payload["source"] == "pace"
+
+
+def test_daily_source_is_hr_when_the_run_has_hr():
+    activity = daily_activity(at(TODAY), hr=150)
+
+    series = coaching.full_load_series([activity], {}, today=TODAY, hr_max=200)
+
+    assert series[-1]["source"] == "hr"
+
+
+def test_daily_source_is_mixed_when_rpe_and_hr_runs_share_a_day():
+    morning = daily_activity(at(TODAY, 6), activity_id="morning", hr=150)
+    evening = daily_activity(at(TODAY, 18), activity_id="evening", hr=150)
+
+    series = coaching.full_load_series(
+        [morning, evening], {"morning": 5}, today=TODAY, hr_max=200
+    )
+
+    assert series[-1]["source"] == "mixed"
+    assert series[-1]["activities"] == 2
+
+
+def test_hr_support_keeps_the_fitness_and_acwr_series_shape():
+    pace_run = daily_activity(at(TODAY), activity_id="pace")
+    hr_run = daily_activity(at(TODAY), activity_id="hr", hr=150)
+
+    fit_pace = coaching.fitness_series([pace_run], {}, today=TODAY)["current"]
+    fit_hr = coaching.fitness_series([hr_run], {}, today=TODAY, hr_max=200)["current"]
+    acwr_pace = coaching.acwr_series([pace_run], {}, today=TODAY)["days"][-1]
+    acwr_hr = coaching.acwr_series([hr_run], {}, today=TODAY, hr_max=200)["days"][-1]
+
+    # Pace-only numbers are unchanged: 60 min in Z3 (weight 3).
+    assert fit_pace["load"] == pytest.approx(180.0, abs=0.5)
+    assert fit_pace["source"] == "pace"
+    assert set(fit_pace) == set(fit_hr)
+    # HR run: 60 min at 75% HRmax = Z3, weight 3 -> same shape, HR source.
+    assert fit_hr["load"] == pytest.approx(180.0, abs=0.5)
+    assert fit_hr["source"] == "hr"
+    assert set(acwr_pace) == set(acwr_hr)
+    assert acwr_hr["source"] == "hr"
+    assert acwr_hr["load"] == fit_hr["load"]
+
+
+def test_coaching_routes_carry_the_hr_source(server_mode):
+    email = "hr-runner@example.test"
+    root = server_mode / workspace_id(email)
+    running = root / "data"
+    running.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(timezone.utc).replace(hour=6, minute=0, second=0, microsecond=0)
+    write_gpx(running / "run.gpx", build_run(start=now))
+    headers = {IDENTITY_HEADER: email}
+    profile = json.dumps(
+        {"name": "HR Runner", "height_cm": "175", "birth_date": "1996-03-01"}
+    ).encode("utf-8")
+    saved = request(
+        "PUT",
+        "/api/profile",
+        headers={**headers, "Content-Type": "application/json"},
+        body=profile,
+    )
+    assert saved.status_code == 200
+
+    load = request("GET", "/api/coaching/load", headers=headers).json()
+    fitness = request("GET", "/api/coaching/fitness", headers=headers).json()
+    acwr = request("GET", "/api/coaching/acwr", headers=headers).json()
+
+    assert load["current"]["source"] == "hr"
+    assert load["days"][-1]["source"] == "hr"
+    assert fitness["days"][-1]["source"] == "hr"
+    assert "source" in acwr["days"][-1]
 
 
 # ---------------------------------------------------------------------------

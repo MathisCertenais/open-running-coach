@@ -1,9 +1,10 @@
 """Coaching analytics: training load, fitness/fatigue/form, injury risk (ACWR),
 intensity distribution (80/20), VO2max / race prediction and plan generation.
 
-All models work from pace + duration (+ optional session-RPE), so they remain
-valid even though heart-rate data is not available yet. Heart rate can be
-plugged in later without reworking the load series.
+Load is always minutes in zone x weight: heart-rate zones when the activity
+carries usable HR samples, otherwise pace zones, with session-RPE overriding
+both when an effort is logged (ADR-0006). Everything downstream (CTL/ATL, ACWR,
+the daily series) consumes the same unit whatever the source.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from math import exp
 from typing import Optional
 
 from . import injuries
-from .activity import compute_stats
+from .activity import compute_stats, is_moving_step, step_distance
 from .analysis import (
     compute_best_efforts,
     compute_pace_zones,
@@ -31,6 +32,15 @@ from .config import (
     FADE_MIN_DISTANCE_M,
     FADE_TREND_RUNS,
     FORM_NEUTRAL_BAND,
+    HR_MAX_AGE_COEF,
+    HR_MAX_AGE_INTERCEPT,
+    HR_MAX_DEFAULT_BPM,
+    HR_MAX_OVERRIDE_MAX_BPM,
+    HR_MAX_OVERRIDE_MIN_BPM,
+    HR_SAMPLE_MAX_BPM,
+    HR_SAMPLE_MIN_BPM,
+    HR_ZONE_WEIGHTS,
+    HR_ZONES,
     INSIGHT_EASY_HIGH_PCT,
     INSIGHT_EASY_MAX_PCT,
     INSIGHT_EASY_MIN_PCT,
@@ -88,7 +98,7 @@ from .config import (
     WORKOUT_PACES,
     WORKOUT_ZONES,
 )
-from .parsers import Activity
+from .parsers import Activity, TrackPoint
 
 
 # ---------------------------------------------------------------------------
@@ -109,14 +119,125 @@ def pace_load(points: list) -> float:
     return sum(minutes[i] * PACE_ZONE_WEIGHTS[i] for i in range(len(minutes)))
 
 
-def activity_load(activity: Activity, rpe: Optional[int]) -> dict:
+def _resolve_hr_max(hr_max: Optional[float]) -> float:
+    """A usable max HR (bpm): the supplied plausible value, else the default."""
+    if (
+        hr_max is not None
+        and HR_MAX_OVERRIDE_MIN_BPM <= hr_max <= HR_MAX_OVERRIDE_MAX_BPM
+    ):
+        return float(hr_max)
+    return HR_MAX_DEFAULT_BPM
+
+
+def _step_hr(a: TrackPoint, b: TrackPoint) -> Optional[float]:
+    """Mean plausible HR of a step's endpoints; tolerates one missing value."""
+    values = [
+        p.hr
+        for p in (a, b)
+        if p.hr is not None and HR_SAMPLE_MIN_BPM <= p.hr <= HR_SAMPLE_MAX_BPM
+    ]
+    if not values:
+        return None
+    return sum(values) / len(values)
+
+
+def _hr_zone_index(pct_hr_max: float) -> Optional[int]:
+    for i, z in enumerate(HR_ZONES):
+        mn, mx = z["min"], z["max"]
+        if (mn is None or pct_hr_max >= mn) and (mx is None or pct_hr_max < mx):
+            return i
+    return None
+
+
+def compute_hr_zones(points: list[TrackPoint], hr_max: Optional[float] = None) -> dict:
+    """Time and distance per heart-rate zone (%HRmax, Edwards 1993).
+
+    Mirrors ``compute_pace_zones``: each moving step between consecutive GPS
+    points is classified by the mean HR of its endpoints (a missing endpoint is
+    tolerated) and its moving seconds are added to that zone. Steps without a
+    timestamp, without a plausible HR, or longer than ``MAX_MOVING_GAP`` are
+    skipped exactly like a non-moving pace step. ``hr_max`` defaults to the
+    configured fallback when no profile-derived value is supplied.
+    """
+    ceiling = _resolve_hr_max(hr_max)
+    valid = [p for p in points if p.lat is not None and p.lon is not None]
+    zones = [
+        {
+            "name": z["name"],
+            "color": z["color"],
+            "min": z["min"],
+            "max": z["max"],
+            "time_s": 0.0,
+            "distance_m": 0.0,
+        }
+        for z in HR_ZONES
+    ]
+    total_time = 0.0
+    total_distance = 0.0
+
+    for i in range(1, len(valid)):
+        a, b = valid[i - 1], valid[i]
+        if not is_moving_step(a, b):
+            continue
+        hr = _step_hr(a, b)
+        if hr is None:
+            continue
+        zi = _hr_zone_index(100.0 * hr / ceiling)
+        if zi is None:
+            continue
+        dt = (b.time - a.time).total_seconds()
+        d = step_distance(a, b)
+        zones[zi]["time_s"] += dt
+        zones[zi]["distance_m"] += d
+        total_time += dt
+        total_distance += d
+
+    for z in zones:
+        z["time_s"] = round(z["time_s"], 1)
+        z["distance_m"] = round(z["distance_m"], 1)
+        z["percent"] = (
+            round(100.0 * z["time_s"] / total_time, 1) if total_time > 0 else 0.0
+        )
+
+    return {
+        "zones": zones,
+        "total_time_s": round(total_time, 1),
+        "total_distance_m": round(total_distance, 1),
+    }
+
+
+def hr_zone_minutes(
+    points: list[TrackPoint], hr_max: Optional[float] = None
+) -> list[float]:
+    """Minutes spent in each HR zone (index-aligned with HR_ZONES)."""
+    zones = compute_hr_zones(points, hr_max=hr_max)["zones"]
+    return [z["time_s"] / 60.0 for z in zones]
+
+
+def hr_load(points: list[TrackPoint], hr_max: Optional[float] = None) -> float:
+    """Heart-rate-based load: minutes in zone x weight (Edwards 1993, weights 1-5)."""
+    minutes = hr_zone_minutes(points, hr_max=hr_max)
+    return sum(minutes[i] * HR_ZONE_WEIGHTS[i] for i in range(len(minutes)))
+
+
+def activity_load(
+    activity: Activity, rpe: Optional[int], hr_max: Optional[float] = None
+) -> dict:
     """Training load of one activity.
 
-    Rule: if session-RPE is logged, use RPE x duration (Foster 2001);
-    otherwise use the pace-based load. Duration is moving time (minutes).
+    Precedence (ADR-0006): a logged session-RPE wins (RPE x duration,
+    Foster 2001); otherwise heart-rate zones when the activity carries usable
+    HR samples (Edwards 1993); otherwise pace zones. Duration is moving time
+    (minutes). ``hr_max`` is the athlete's max HR for the HR zones; it falls
+    back to the configured default when omitted.
     """
     stats = compute_stats(activity)
     duration_min = stats["moving_time_s"] / 60.0
+    pace = pace_load(activity.points)
+    hr_zones = compute_hr_zones(activity.points, hr_max=hr_max)
+    hr_minutes = [z["time_s"] / 60.0 for z in hr_zones["zones"]]
+    hr = sum(hr_minutes[i] * HR_ZONE_WEIGHTS[i] for i in range(len(hr_minutes)))
+    has_hr = hr_zones["total_time_s"] > 0
     if rpe is not None and duration_min > 0:
         load = rpe * duration_min
         return {
@@ -124,15 +245,25 @@ def activity_load(activity: Activity, rpe: Optional[int]) -> dict:
             "load": round(load, 1),
             "rpe": rpe,
             "duration_min": round(duration_min, 1),
-            "pace_load": round(pace_load(activity.points), 1),
+            "pace_load": round(pace, 1),
+            "hr_load": round(hr, 1),
         }
-    load = pace_load(activity.points)
+    if has_hr:
+        return {
+            "source": "hr",
+            "load": round(hr, 1),
+            "rpe": None,
+            "duration_min": round(duration_min, 1),
+            "pace_load": round(pace, 1),
+            "hr_load": round(hr, 1),
+        }
     return {
         "source": "pace",
-        "load": round(load, 1),
+        "load": round(pace, 1),
         "rpe": None,
         "duration_min": round(duration_min, 1),
-        "pace_load": round(load, 1),
+        "pace_load": round(pace, 1),
+        "hr_load": round(hr, 1),
     }
 
 
@@ -144,51 +275,69 @@ def _activity_date(activity: Activity) -> Optional[date]:
 
 
 def daily_load_map(
-    activities: list[Activity], rpe_map: dict[str, int]
+    activities: list[Activity],
+    rpe_map: dict[str, int],
+    hr_max: Optional[float] = None,
 ) -> dict[date, dict]:
     """Aggregate activities into a per-day load map (UTC date of start time).
 
-    Each bucket counts how many activities contributed load from RPE versus from
-    pace, so the caller can label the day without guessing.
+    Each bucket counts how many activities contributed load from RPE, heart
+    rate or pace, so the caller can label the day without guessing.
     """
     daily: dict[date, dict] = {}
     for a in activities:
         d = _activity_date(a)
         if d is None:
             continue
-        ld = activity_load(a, rpe_map.get(a.id))
+        ld = activity_load(a, rpe_map.get(a.id), hr_max=hr_max)
         bucket = daily.setdefault(
-            d, {"load": 0.0, "activities": 0, "rpe_count": 0, "pace_count": 0}
+            d,
+            {
+                "load": 0.0,
+                "activities": 0,
+                "rpe_count": 0,
+                "pace_count": 0,
+                "hr_count": 0,
+            },
         )
         bucket["load"] += ld["load"]
         bucket["activities"] += 1
         if ld["source"] == "rpe":
             bucket["rpe_count"] += 1
+        elif ld["source"] == "hr":
+            bucket["hr_count"] += 1
         else:
             bucket["pace_count"] += 1
     return daily
 
 
 def _day_source(bucket: dict) -> str:
-    """Which load source produced a day's total: ``rpe``, ``pace`` or ``mixed``."""
-    has_rpe = bucket["rpe_count"] > 0
-    has_pace = bucket["pace_count"] > 0
-    if has_rpe and has_pace:
+    """Which source produced a day's total: ``rpe``, ``hr``, ``pace`` or ``mixed``."""
+    counts = {
+        "rpe": bucket["rpe_count"],
+        "hr": bucket.get("hr_count", 0),
+        "pace": bucket["pace_count"],
+    }
+    present = [name for name, count in counts.items() if count > 0]
+    if not present:
+        return "pace"
+    if len(present) > 1:
         return "mixed"
-    return "rpe" if has_rpe else "pace"
+    return present[0]
 
 
 def full_load_series(
     activities: list[Activity],
     rpe_map: dict[str, int],
     today: Optional[date] = None,
+    hr_max: Optional[float] = None,
 ) -> list[dict]:
     """Continuous daily training-load series (zero-filled), first activity → today.
 
     ``today`` defaults to the current UTC date; pass it explicitly in tests so
     the series never depends on the wall clock or on the local time zone.
     """
-    daily = daily_load_map(activities, rpe_map)
+    daily = daily_load_map(activities, rpe_map, hr_max=hr_max)
     if not daily:
         return []
     start = min(daily)
@@ -220,6 +369,7 @@ def fitness_series(
     activities: list[Activity],
     rpe_map: dict[str, int],
     today: Optional[date] = None,
+    hr_max: Optional[float] = None,
 ) -> dict:
     """Coggan Performance Management Chart.
 
@@ -227,7 +377,7 @@ def fitness_series(
     ATL_today = ATL_yesterday + (TL - ATL_yesterday) / 7
     Form (TSB) = CTL - ATL
     """
-    series = full_load_series(activities, rpe_map, today=today)
+    series = full_load_series(activities, rpe_map, today=today, hr_max=hr_max)
     if not series:
         return {"days": [], "current": None}
 
@@ -245,6 +395,7 @@ def fitness_series(
             {
                 "date": item["date"],
                 "load": item["load"],
+                "source": item["source"],
                 "ctl": round(ctl, 1),
                 "atl": round(atl, 1),
                 "tsb": round(tsb, 1),
@@ -303,6 +454,7 @@ def acwr_series(
     activities: list[Activity],
     rpe_map: dict[str, int],
     today: Optional[date] = None,
+    hr_max: Optional[float] = None,
 ) -> dict:
     """Ratio of recent to longer-term load. Descriptive, not predictive.
 
@@ -310,7 +462,7 @@ def acwr_series(
     chronic = mean load over days -28..-7 (the acute week is excluded)
     ratio   = acute / chronic
     """
-    series = full_load_series(activities, rpe_map, today=today)
+    series = full_load_series(activities, rpe_map, today=today, hr_max=hr_max)
     if not series:
         return {"days": [], "current": None}
 
@@ -340,6 +492,7 @@ def acwr_series(
             {
                 "date": item["date"],
                 "load": item["load"],
+                "source": item["source"],
                 "acute": round(acute, 1) if acute is not None else None,
                 "chronic": round(chronic, 1) if chronic is not None else None,
                 "acwr": round(acwr, 2) if acwr is not None else None,
@@ -924,6 +1077,27 @@ def zone_definitions() -> list[dict]:
     ]
 
 
+def max_hr_for_profile(profile: Optional[dict], today: Optional[date] = None) -> float:
+    """Maximal heart rate (bpm) used to scale the heart-rate zones.
+
+    Priority: a plausible ``max_hr`` override in the profile, then the Tanaka
+    et al. (2001) age prediction from ``birth_date`` (208 - 0.7 x age), then
+    ``HR_MAX_DEFAULT_BPM`` when neither is usable. Age formulas assume an adult
+    range: years outside ``_age_from_birth``'s bounds fall back to the default.
+    """
+    data = profile or {}
+    override = _to_float(data.get("max_hr"))
+    if (
+        override is not None
+        and HR_MAX_OVERRIDE_MIN_BPM <= override <= HR_MAX_OVERRIDE_MAX_BPM
+    ):
+        return override
+    age = _age_from_birth(data.get("birth_date"), today=today)
+    if age is not None:
+        return HR_MAX_AGE_INTERCEPT - HR_MAX_AGE_COEF * age
+    return HR_MAX_DEFAULT_BPM
+
+
 # ---------------------------------------------------------------------------
 # Coach context (compact, privacy-conscious snapshot for the LLM)
 # ---------------------------------------------------------------------------
@@ -934,14 +1108,16 @@ def _to_float(value) -> Optional[float]:
         return None
 
 
-def _age_from_birth(birth_date: Optional[str]) -> Optional[int]:
+def _age_from_birth(
+    birth_date: Optional[str], today: Optional[date] = None
+) -> Optional[int]:
     if not birth_date:
         return None
     try:
         b = datetime.strptime(str(birth_date)[:10], "%Y-%m-%d").date()
     except ValueError:
         return None
-    today = date.today()
+    today = today or date.today()
     age = today.year - b.year - ((today.month, today.day) < (b.month, b.day))
     return age if 0 <= age < 130 else None
 
@@ -992,7 +1168,8 @@ def build_snapshot(
     }
 
     # Load series and rolling sums.
-    series = full_load_series(activities, rpe_map)
+    hr_max = max_hr_for_profile(profile)
+    series = full_load_series(activities, rpe_map, hr_max=hr_max)
     loads = [d["load"] for d in series]
     last_7d = round(sum(loads[-7:]), 1) if loads else 0.0
     prev_7d = round(sum(loads[-14:-7]), 1) if len(loads) > 7 else 0.0
@@ -1002,9 +1179,9 @@ def build_snapshot(
     last_date = max(dated).date() if dated else None
     days_since = (date.today() - last_date).days if last_date else None
 
-    fit = fitness_series(activities, rpe_map)
+    fit = fitness_series(activities, rpe_map, hr_max=hr_max)
     cur_fit = fit.get("current") or {}
-    acwr = acwr_series(activities, rpe_map).get("current") or {}
+    acwr = acwr_series(activities, rpe_map, hr_max=hr_max).get("current") or {}
     inten = intensity_distribution(activities)["rolling"]
     vo2 = vo2max_and_predictions(activities)
 

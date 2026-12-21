@@ -37,6 +37,10 @@ const state = {
   plannerEditing: null,
   nutritionLogs: [],
   supplements: [],
+  rosterDetailFromList: false,
+  rosterLastGrant: null,
+  rosterFocusGrant: null,
+  rosterSeq: 0,
 };
 
 const ACTIVITY_LABELS = {
@@ -72,6 +76,8 @@ function applyMode() {
   if (homeChat) homeChat.classList.add("hidden");
   const wgerPanel = $("#wger-panel");
   if (wgerPanel) wgerPanel.classList.add("hidden");
+  const rosterRow = $("#more-roster-row");
+  if (rosterRow) rosterRow.classList.remove("hidden");
   if (state.coachingTab === "coach") state.coachingTab = "fitness";
 }
 
@@ -272,6 +278,7 @@ const HASH_BY_VIEW = {
   heatmap: "#/more/heatmap",
   goals: "#/more/goals",
   profile: "#/more/profile",
+  roster: "#/more/roster",
 };
 const VIEW_BY_HASH = {
   "#/home": "home",
@@ -286,11 +293,12 @@ const VIEW_BY_HASH = {
   "#/more/heatmap": "heatmap",
   "#/more/goals": "goals",
   "#/more/profile": "profile",
+  "#/more/roster": "roster",
 };
 const PRIMARY_TABS = ["home", "activities", "coaching", "planner"];
 // Views reached from More: on phones each carries a detail-style header whose
 // round back button returns to history, or lands on More for a deep link.
-const MORE_SUBVIEWS = ["import", "fuel", "stats", "records", "heatmap", "goals", "profile"];
+const MORE_SUBVIEWS = ["import", "fuel", "stats", "records", "heatmap", "goals", "profile", "roster"];
 const APPBAR_TITLE_KEYS = {
   home: "tab.today",
   activities: "tab.activities",
@@ -304,10 +312,13 @@ const APPBAR_TITLE_KEYS = {
   heatmap: "nav.heatmap",
   goals: "nav.goals",
   profile: "nav.profile",
+  roster: "nav.roster",
 };
 const DESKTOP_MQ = window.matchMedia("(min-width: 1024px)");
 
 function switchView(name, opts = {}) {
+  // The roster only exists in a hosted deployment (ADR-0010, ADR-0014).
+  if (name === "roster" && !SERVER_MODE) return;
   state.currentView = name;
   document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
   document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -336,6 +347,7 @@ function switchView(name, opts = {}) {
   if (name === "goals") loadGoals();
   if (name === "coaching") loadCoaching();
   if (name === "profile") loadProfile();
+  if (name === "roster") loadRoster();
   if (name === "planner") showPlanner();
   if (name === "fuel") showFuel();
   if (name === "activities") enterActivities(opts);
@@ -395,7 +407,24 @@ function syncHash(name, opts) {
 function routeFromHash() {
   const raw = location.hash || "";
   if (raw.startsWith("#/activity/")) return "activities";
-  return VIEW_BY_HASH[raw] || null;
+  if (raw.startsWith("#/more/roster/")) return SERVER_MODE ? "roster" : null;
+  const view = VIEW_BY_HASH[raw] || null;
+  if (view === "roster" && !SERVER_MODE) return null;
+  return view;
+}
+
+// "#/more/roster/<grant_id>" opens one athlete; "#/more/roster" is the list.
+function rosterGrantIdFromHash(hash = location.hash) {
+  const raw = hash || "";
+  const prefix = "#/more/roster/";
+  if (!raw.startsWith(prefix)) return null;
+  const encoded = raw.slice(prefix.length);
+  if (!encoded) return null;
+  try {
+    return decodeURIComponent(encoded);
+  } catch (err) {
+    return encoded;
+  }
 }
 
 // "#/activity/<id>" carries the activity id; decode because ids can contain
@@ -523,6 +552,10 @@ function routeFromLocation() {
       // Back button or browser back from the detail lands on the list.
       showActivitiesList({ restoreScroll: true, focusId: state.selectedId });
       syncHash(view, { replace: true });
+    } else if (view === "roster") {
+      // List <-> athlete detail both live under #/more/roster: re-read the
+      // hash and render the matching pane, leaving the detail hash intact.
+      loadRoster();
     } else {
       syncHash(view, { replace: true });
     }
@@ -3310,7 +3343,7 @@ async function loadProfile() {
   renderInjuries(injuriesData);
   renderProfileDerived();
   populateShoeSelect(state.currentDetail && state.currentDetail.shoe ? state.currentDetail.shoe.id : null);
-  await loadAccount();
+  await Promise.all([loadAccount(), loadSharing()]);
 }
 
 function renderProfileDerived() {
@@ -3407,6 +3440,469 @@ async function deleteAccount(e) {
   } catch (err) {
     status.textContent = t("account.err_network");
   }
+}
+
+/* ----------------------- Coach sharing (hosted) ------------------ */
+
+// The server's 400 details for POST /api/sharing/grants are fixed English
+// sentences (app/sharing.py). Map each to the active language; an unmapped
+// detail falls back to serverError (English text in EN, generic copy in FR).
+function sharingErrorMessage(detail) {
+  if (detail === "Consent is required to share with a coach") return t("sharing.err_consent");
+  if (detail === "Enter the coach's email address") return t("sharing.err_email_required");
+  if (detail === "Enter a valid email address, like name@example.com") return t("sharing.err_email_invalid");
+  if (detail === "You cannot share with your own address") return t("sharing.err_self");
+  if (detail === "This coach already has an active grant; revoke it first") return t("sharing.err_duplicate");
+  return serverError(detail, "sharing.err_create");
+}
+
+function fmtStamp(iso) {
+  if (!iso) return "";
+  return `${fmtDate(iso)} · ${fmtTime(iso)}`;
+}
+
+// The consent sentence names the coach as soon as an address is typed.
+function syncSharingConsentText() {
+  const text = $("#sharing-consent-text");
+  const emailInput = $("#sharing-email");
+  if (!text || !emailInput) return;
+  const email = emailInput.value.trim();
+  text.textContent = t("sharing.consent", { coach: email || t("sharing.consent_this_coach") });
+}
+
+function setSharingStatus(message, kind) {
+  const status = $("#sharing-status");
+  if (!status) return;
+  status.textContent = message || "";
+  status.classList.toggle("is-ok", kind === "ok");
+  status.classList.toggle("is-error", kind === "error");
+}
+
+async function loadSharing(opts = {}) {
+  if (!SERVER_MODE) return;
+  const panel = $("#sharing-panel");
+  const list = $("#sharing-list");
+  if (!panel || !list) return;
+  panel.classList.remove("hidden");
+  syncSharingConsentText();
+  if (!opts.keepStatus) setSharingStatus("", null);
+  if (!list.dataset.loaded) {
+    list.innerHTML = `<p class="empty-note">${esc(t("common.loading"))}</p>`;
+  }
+  let grants;
+  try {
+    const res = await fetch("/api/sharing/grants");
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    grants = data.grants || [];
+  } catch (err) {
+    list.innerHTML = "";
+    delete list.dataset.loaded;
+    setSharingStatus(t("sharing.err_read"), "error");
+    return;
+  }
+  list.dataset.loaded = "1";
+  renderGrants(grants);
+}
+
+function renderGrants(grants) {
+  const list = $("#sharing-list");
+  if (!list) return;
+  if (!grants.length) {
+    list.innerHTML = `<p class="empty-note">${esc(t("sharing.none"))}</p>`;
+    return;
+  }
+  list.innerHTML = grants.map((g, index) => {
+    const active = Boolean(g.active);
+    const stateLabel = active ? t("sharing.state_active") : t("sharing.state_revoked");
+    const meta = [
+      `<span>${esc(t("sharing.shared_since", { date: fmtDate(g.created_at) }))}</span>`,
+      `<span>${esc(g.last_access_at ? t("sharing.last_read", { date: fmtStamp(g.last_access_at) }) : t("sharing.never_read"))}</span>`,
+    ];
+    if (!active && g.revoked_at) {
+      meta.push(`<span>${esc(t("sharing.revoked_on", { date: fmtDate(g.revoked_at) }))}</span>`);
+    }
+    if (g.share_pain) meta.push(`<span class="roster-chip">${esc(t("sharing.pain_shared"))}</span>`);
+    const revoke = active
+      ? `<button type="button" class="btn ghost danger sharing-revoke" data-grant="${esc(g.id)}" data-coach="${esc(g.coach_email)}" aria-label="${esc(t("sharing.revoke_aria", { coach: g.coach_email }))}">${esc(t("sharing.revoke"))}</button>`
+      : "";
+    return `<article class="sharing-grant${active ? "" : " is-revoked"}" aria-labelledby="sharing-coach-${index}">
+      <div class="sharing-grant-head">
+        <strong class="sharing-coach" id="sharing-coach-${index}">${esc(g.coach_email)}</strong>
+        <span class="roster-chip">${esc(stateLabel)}</span>
+      </div>
+      <div class="sharing-grant-meta">${meta.join("")}</div>
+      ${revoke}
+    </article>`;
+  }).join("");
+}
+
+async function submitSharing(e) {
+  e.preventDefault();
+  const emailInput = $("#sharing-email");
+  const consent = $("#sharing-consent");
+  const painBox = $("#sharing-pain");
+  const button = $("#sharing-submit");
+  const form = $("#sharing-form");
+  if (!emailInput || !consent || !button || !form) return;
+  const email = emailInput.value.trim();
+  if (!email) {
+    setSharingStatus(t("sharing.err_email_required"), "error");
+    emailInput.focus();
+    return;
+  }
+  if (!emailInput.checkValidity()) {
+    setSharingStatus(t("sharing.err_email_invalid"), "error");
+    emailInput.focus();
+    return;
+  }
+  // No request is sent without an explicit, ticked consent (the server
+  // enforces the same rule; this gives the person a local message first).
+  if (!consent.checked) {
+    setSharingStatus(t("sharing.consent_required"), "error");
+    consent.focus();
+    return;
+  }
+  button.disabled = true;
+  setSharingStatus(t("sharing.submitting"), null);
+  let data;
+  try {
+    const res = await fetch("/api/sharing/grants", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        coach_email: email,
+        share_pain: Boolean(painBox && painBox.checked),
+        consent: true,
+      }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const detail = typeof payload.detail === "string" ? payload.detail : "";
+      setSharingStatus(sharingErrorMessage(detail), "error");
+      button.disabled = false;
+      return;
+    }
+    data = payload;
+  } catch (err) {
+    setSharingStatus(t("sharing.err_network"), "error");
+    button.disabled = false;
+    return;
+  }
+  button.disabled = false;
+  const coach = (data.grant && data.grant.coach_email) || email;
+  let message = t("sharing.created", { coach });
+  if (data.coach_known === false) message += " " + t("sharing.unknown_address");
+  form.reset();
+  syncSharingConsentText();
+  await loadSharing({ keepStatus: true });
+  setSharingStatus(message, "ok");
+}
+
+async function revokeGrant(button) {
+  const grantId = button.dataset.grant || "";
+  const coach = button.dataset.coach || "";
+  if (!grantId) return;
+  if (!window.confirm(t("sharing.revoke_confirm", { coach }))) return;
+  button.disabled = true;
+  try {
+    const res = await fetch(`/api/sharing/grants/${encodeURIComponent(grantId)}`, { method: "DELETE" });
+    if (!res.ok) {
+      button.disabled = false;
+      setSharingStatus(t("sharing.err_revoke"), "error");
+      return;
+    }
+  } catch (err) {
+    button.disabled = false;
+    setSharingStatus(t("sharing.err_network"), "error");
+    return;
+  }
+  await loadSharing({ keepStatus: true });
+  setSharingStatus(t("sharing.revoked_status"), "ok");
+}
+
+/* ---------------------- Coach roster (hosted) -------------------- */
+
+const ROSTER_CHEVRON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>`;
+const ROSTER_EYE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+
+// The read-only notice is plain text, not a colour cue (ADR-0014).
+function rosterBanner(text) {
+  return `<p class="roster-banner">${ROSTER_EYE}<span>${esc(text)}</span></p>`;
+}
+
+function setRosterHeading(text) {
+  const mobile = $("#roster-title");
+  if (mobile) mobile.textContent = text;
+  const desk = $("#roster-desk-title");
+  if (desk) desk.textContent = text;
+}
+
+function focusRosterHeading() {
+  const title = DESKTOP_MQ.matches ? $("#roster-desk-title") : $("#roster-title");
+  if (title) title.focus({ preventScroll: true });
+}
+
+async function loadRoster() {
+  if (!SERVER_MODE) return;
+  const grantId = rosterGrantIdFromHash();
+  if (grantId) await loadRosterDetail(grantId);
+  else await loadRosterList();
+}
+
+function renderRosterError(message, retry) {
+  const body = $("#roster-body");
+  if (!body) return;
+  body.innerHTML = `<div class="view-empty">
+    <p class="empty-note">${esc(message)}</p>
+    <button type="button" class="btn ghost roster-retry">${esc(t("roster.retry"))}</button>
+  </div>`;
+  const button = body.querySelector(".roster-retry");
+  if (button) button.addEventListener("click", retry);
+}
+
+function rosterMetricsHtml(a) {
+  const ctl = a.ctl != null ? fmtNumberLocale(a.ctl, 1) : "—";
+  const atl = a.atl != null ? fmtNumberLocale(a.atl, 1) : "—";
+  const tsb = a.tsb != null ? fmtSignedOne(a.tsb) : "—";
+  return `<span class="c-metrics roster-metrics">
+    <span class="c-metric"><span class="c-metric-value">${esc(ctl)}</span><span class="c-metric-label">${esc(t("metric.ctl"))}</span></span>
+    <span class="c-metric"><span class="c-metric-value">${esc(atl)}</span><span class="c-metric-label">${esc(t("metric.atl"))}</span></span>
+    <span class="c-metric"><span class="c-metric-value">${esc(tsb)}</span><span class="c-metric-label">${esc(t("metric.tsb"))}</span></span>
+  </span>`;
+}
+
+function rosterAcwrChip(acwr, band) {
+  if (acwr == null || band == null) {
+    return `<span class="roster-chip">${esc(t("acwr.band.no_data"))}</span>`;
+  }
+  const meta = ACWR_BAND_META[band];
+  const label = meta ? meta.label : band;
+  return `<span class="roster-chip"><span class="t-chip-dot band-${esc(band)}" aria-hidden="true"></span>${esc(fmtNumberLocale(acwr, 2))} · ${esc(label)}</span>`;
+}
+
+function rosterFlagChip(flag) {
+  const label = flag === "sharp_increase"
+    ? t("acwr.band.sharp_increase")
+    : flag === "recurring_pain"
+      ? t("roster.flag.recurring_pain")
+      : flag;
+  return `<span class="roster-chip is-flag"><span class="roster-flag-mark" aria-hidden="true">!</span>${esc(label)}</span>`;
+}
+
+function rosterPainChip(a) {
+  if (typeof a.pain_flag !== "boolean") return "";
+  if (a.pain_flag) {
+    const count = Number(a.pain_reports_14d) || 0;
+    const countText = tn("roster.pain_count_one", "roster.pain_count_other", count);
+    return `<span class="roster-chip is-pain">${esc(t("roster.pain_reported"))} · ${esc(countText)}</span>`;
+  }
+  return `<span class="roster-chip">${esc(t("roster.col_pain"))} · ${esc(t("roster.pain_none"))}</span>`;
+}
+
+function rosterChipsHtml(a) {
+  const chips = [rosterAcwrChip(a.acwr, a.acwr_band)];
+  if (a.easy_share_pct != null) {
+    chips.push(`<span class="roster-chip">${esc(t("today.easy_value", { pct: Math.round(a.easy_share_pct) }))}</span>`);
+  }
+  for (const flag of a.flags || []) chips.push(rosterFlagChip(flag));
+  chips.push(rosterPainChip(a));
+  return chips.filter(Boolean).join("");
+}
+
+function rosterWeekLabel(a) {
+  const runs = Number(a.runs_7d) || 0;
+  const distance = fmtDistanceShort(a.distance_7d_m || 0);
+  return runs === 1
+    ? t("roster.week_one", { runs, distance })
+    : t("roster.week_other", { runs, distance });
+}
+
+function renderRosterList(athletes) {
+  const body = $("#roster-body");
+  if (!body) return;
+  body.dataset.loaded = "1";
+  if (!athletes.length) {
+    body.innerHTML = `${rosterBanner(t("roster.read_only_list"))}
+      <div class="roster-empty">
+        <p class="roster-empty-title">${esc(t("roster.empty"))}</p>
+        <p class="empty-note">${esc(t("roster.empty_how"))}</p>
+      </div>`;
+    return;
+  }
+  const cards = athletes.map((a) => {
+    const lastRun = a.last_run ? fmtDay(a.last_run) : t("roster.no_runs");
+    const sub = `${t("sharing.shared_since", { date: fmtDay(a.shared_since) })} · ${t("roster.col_last_run")} ${lastRun}`;
+    return `<li>
+      <button type="button" class="roster-athlete" data-grant="${esc(a.grant_id)}">
+        <span class="roster-athlete-head">
+          <span class="roster-name">${esc(a.name || t("roster.title"))}</span>
+          <span class="row-chevron" aria-hidden="true">${ROSTER_CHEVRON}</span>
+        </span>
+        <span class="roster-athlete-sub">${esc(sub)}</span>
+        ${rosterMetricsHtml(a)}
+        <span class="roster-chips">${rosterChipsHtml(a)}</span>
+        <span class="roster-week">${esc(rosterWeekLabel(a))}</span>
+      </button>
+    </li>`;
+  }).join("");
+  body.innerHTML = `${rosterBanner(t("roster.read_only_list"))}<ul class="roster-list">${cards}</ul>`;
+  body.querySelectorAll(".roster-athlete").forEach((button) => {
+    button.addEventListener("click", () => openRosterAthlete(button.dataset.grant));
+  });
+}
+
+async function loadRosterList() {
+  const body = $("#roster-body");
+  const status = $("#roster-status");
+  if (!body) return;
+  state.rosterDetailFromList = false;
+  setRosterHeading(t("roster.title"));
+  if (status) status.textContent = "";
+  const seq = ++state.rosterSeq;
+  body.innerHTML = `<p class="roster-loading">${esc(t("common.loading"))}</p>`;
+  let athletes;
+  try {
+    const res = await fetch("/api/roster");
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    athletes = data.athletes || [];
+  } catch (err) {
+    if (seq !== state.rosterSeq) return;
+    renderRosterError(t("roster.err_load"), loadRosterList);
+    return;
+  }
+  if (seq !== state.rosterSeq) return;
+  renderRosterList(athletes);
+  if (state.rosterFocusGrant) {
+    const wanted = state.rosterFocusGrant;
+    state.rosterFocusGrant = null;
+    const card = [...body.querySelectorAll(".roster-athlete")].find((el) => el.dataset.grant === wanted);
+    if (card) card.focus({ preventScroll: true });
+  }
+}
+
+function openRosterAthlete(grantId) {
+  if (!grantId) return;
+  state.rosterDetailFromList = true;
+  state.rosterLastGrant = grantId;
+  history.pushState(null, "", "#/more/roster/" + encodeURIComponent(grantId));
+  loadRosterDetail(grantId);
+}
+
+function openRosterList() {
+  history.replaceState(null, "", HASH_BY_VIEW.roster);
+  loadRosterList();
+}
+
+// Detail back returns to the list; the list back returns to More like the
+// other More sub-views (history when there is an entry, More for a deep link).
+function backFromRoster() {
+  if (rosterGrantIdFromHash()) {
+    if (state.rosterDetailFromList) {
+      state.rosterFocusGrant = state.rosterLastGrant;
+      history.back();
+    } else {
+      openRosterList();
+    }
+    return;
+  }
+  backFromMoreSub();
+}
+
+function rosterRunRow(r) {
+  const meta = [
+    fmtDistanceShort(r.distance_m),
+    fmtDuration(r.moving_time_s),
+    fmtPaceShort(r.avg_pace_s_per_km),
+  ].join(" · ");
+  const rpe = r.rpe != null
+    ? `<span class="roster-run-rpe">${esc(t("roster.rpe", { value: r.rpe }))}</span>`
+    : "";
+  return `<li class="roster-run">
+    <span class="roster-run-date">${esc(fmtDay(r.date))}</span>
+    <span class="roster-run-meta">${esc(meta)}</span>
+    ${rpe}
+  </li>`;
+}
+
+function renderRosterDetail(a, activities) {
+  const body = $("#roster-body");
+  if (!body) return;
+  const name = a.name || t("roster.title");
+  setRosterHeading(name);
+  const shared = a.shared_since
+    ? `<p class="roster-since">${esc(t("sharing.shared_since", { date: fmtDay(a.shared_since) }))}</p>`
+    : "";
+  const easy = a.easy_share_pct != null
+    ? `<div class="roster-fact"><dt>${esc(t("roster.col_easy"))}</dt><dd>${esc(t("today.easy_value", { pct: Math.round(a.easy_share_pct) }))}</dd></div>`
+    : "";
+  const pain = typeof a.pain_flag === "boolean"
+    ? `<div class="roster-fact"><dt>${esc(t("roster.col_pain"))}</dt><dd>${rosterPainChip(a)}</dd></div>`
+    : "";
+  const flags = (a.flags || []).map(rosterFlagChip).join("");
+  const runs = activities.length
+    ? `<ul class="roster-runs" aria-label="${esc(t("roster.runs_aria"))}">${activities.map(rosterRunRow).join("")}</ul>`
+    : `<p class="empty-note">${esc(t("roster.runs_empty"))}</p>`;
+  body.innerHTML = `
+    ${rosterBanner(t("roster.read_only", { name }))}
+    ${shared}
+    <section class="roster-card" aria-labelledby="roster-summary-title">
+      <h2 class="roster-card-title" id="roster-summary-title">${esc(t("roster.summary"))}</h2>
+      ${rosterMetricsHtml(a)}
+      <dl class="roster-facts">
+        <div class="roster-fact"><dt>${esc(t("roster.col_acwr"))}</dt><dd>${rosterAcwrChip(a.acwr, a.acwr_band)}</dd></div>
+        ${easy}
+        <div class="roster-fact"><dt>${esc(t("roster.col_last_run"))}</dt><dd>${esc(a.last_run ? fmtDay(a.last_run) : t("roster.no_runs"))}</dd></div>
+        <div class="roster-fact"><dt>${esc(t("roster.last_7_days"))}</dt><dd>${esc(rosterWeekLabel(a))}</dd></div>
+        ${pain}
+      </dl>
+      ${flags ? `<div class="roster-chips roster-flags">${flags}</div>` : ""}
+    </section>
+    <section class="roster-card" aria-labelledby="roster-runs-title">
+      <h2 class="roster-card-title" id="roster-runs-title">${esc(t("roster.runs_title"))}</h2>
+      ${runs}
+    </section>`;
+}
+
+async function loadRosterDetail(grantId) {
+  const body = $("#roster-body");
+  const status = $("#roster-status");
+  if (!body) return;
+  const seq = ++state.rosterSeq;
+  const focusHeading = state.rosterDetailFromList;
+  if (status) status.textContent = "";
+  body.innerHTML = `<p class="roster-loading">${esc(t("common.loading"))}</p>`;
+  let res;
+  let data = null;
+  try {
+    res = await fetch(`/api/roster/${encodeURIComponent(grantId)}`);
+    if (res.ok) data = await res.json();
+  } catch (err) {
+    if (seq !== state.rosterSeq) return;
+    renderRosterError(t("roster.err_detail"), () => loadRosterDetail(grantId));
+    return;
+  }
+  if (seq !== state.rosterSeq) return;
+  if (res.status === 404) {
+    // Revoked, unknown or someone else's grant: the API answers the same 404
+    // for all three, so show one calm "no longer active" state (ADR-0014).
+    setRosterHeading(t("roster.title"));
+    body.innerHTML = `<div class="roster-gone">
+      <p class="empty-note">${esc(t("roster.gone"))}</p>
+      <button type="button" class="btn ghost" id="roster-gone-back">${esc(t("roster.back_to_list"))}</button>
+    </div>`;
+    const back = $("#roster-gone-back");
+    if (back) back.addEventListener("click", openRosterList);
+    if (focusHeading) focusRosterHeading();
+    return;
+  }
+  if (!data) {
+    renderRosterError(t("roster.err_detail"), () => loadRosterDetail(grantId));
+    return;
+  }
+  renderRosterDetail(data.athlete || {}, data.activities || []);
+  if (focusHeading) focusRosterHeading();
 }
 
 /* ---------------------------- Weight ------------------------------ */
@@ -4885,6 +5381,8 @@ for (const id of ["profile-back", "stats-back", "records-back", "goals-back", "h
   const back = document.getElementById(id);
   if (back) back.addEventListener("click", backFromMoreSub);
 }
+const rosterBack = document.getElementById("roster-back");
+if (rosterBack) rosterBack.addEventListener("click", backFromRoster);
 
 // In-view navigation buttons carrying data-view (the Today hero "+" button)
 // switch views like a tab; the desktop nav buttons and mobile tabs already
@@ -5084,6 +5582,12 @@ $("#onboarding-form").addEventListener("submit", submitOnboarding);
 $("#profile-form").addEventListener("submit", submitProfile);
 $("#account-confirm").addEventListener("input", syncAccountDelete);
 $("#account-delete-form").addEventListener("submit", deleteAccount);
+$("#sharing-form").addEventListener("submit", submitSharing);
+$("#sharing-email").addEventListener("input", syncSharingConsentText);
+$("#sharing-list").addEventListener("click", (e) => {
+  const button = e.target.closest(".sharing-revoke");
+  if (button) revokeGrant(button);
+});
 $("#weight-form").addEventListener("submit", addWeight);
 $("#shoe-form").addEventListener("submit", addShoe);
 $("#shoe-default").addEventListener("change", saveDefaultShoe);

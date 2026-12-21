@@ -106,9 +106,6 @@
   <!-- Mobile shell (below 1024 px, ADR-0013): compact app bar above the
        current view; the desktop header above is hidden at that width. -->
   <header class="m-appbar" role="banner">
-    <button type="button" class="m-appbar-btn hidden" id="m-back" aria-label="Back" data-i18n-attr="aria-label:a11y.back">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
-    </button>
     <h1 class="m-appbar-title" id="m-appbar-title" data-i18n="tab.today">Today</h1>
     <button type="button" class="m-appbar-btn" id="m-add" data-view="import" aria-label="Import a file" title="Import a file" data-i18n-attr="aria-label:a11y.add_activity;title:a11y.add_activity">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
@@ -225,7 +222,14 @@
           <h2 data-i18n="activities.my_runs">My runs</h2>
           <span class="count" id="count"></span>
         </div>
-        <ul class="activity-list" id="activity-list" role="list"></ul>
+        <p class="m-list-summary" id="m-list-summary" aria-live="polite"></p>
+        <ul class="activity-list" id="activity-list" role="list">
+          <li class="activity-loading" data-i18n="common.loading">Loading…</li>
+        </ul>
+        <div class="m-act-empty hidden" id="activity-empty">
+          <p class="m-act-empty-text" data-i18n="today.no_runs">No run yet.</p>
+          <button type="button" class="t-btn-primary" data-view="import" data-i18n="today.import_runs">Import runs</button>
+        </div>
       </aside>
 
       <div class="content">
@@ -235,26 +239,35 @@
 
         <div id="detail" class="detail hidden">
           <div class="detail-head">
+            <button type="button" class="m-detail-back" id="m-detail-back" aria-label="Back" data-i18n-attr="aria-label:a11y.back">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
             <div class="detail-title">
               <span class="badge" id="d-type"></span>
-              <h2 id="d-title"></h2>
+              <h2 id="d-title" tabindex="-1"></h2>
               <span class="detail-date" id="d-date"></span>
               <div class="shoe-select-wrap">
-                <label class="shoe-label">👟
-                  <select id="shoe-select"><option value="" data-i18n="activities.no_shoe">No shoe</option></select>
+                <label class="shoe-label"><span aria-hidden="true">👟</span>
+                  <select id="shoe-select" aria-label="Shoes" data-i18n-attr="aria-label:shoes.title"><option value="" data-i18n="activities.no_shoe">No shoe</option></select>
                 </label>
               </div>
             </div>
             <div class="detail-stats" id="d-stats"></div>
           </div>
 
-          <div id="map"></div>
+          <div id="map" role="region" aria-label="Route map" aria-describedby="map-summary" data-i18n-attr="aria-label:activities.map_aria"></div>
+          <p id="map-summary" class="sr-only"></p>
+
+          <section class="m-stats-card" aria-labelledby="m-stats-title">
+            <h3 id="m-stats-title" class="sr-only" data-i18n="activities.key_stats">Key statistics</h3>
+            <div class="m-stats-grid" id="m-stats-grid"></div>
+          </section>
 
           <div class="notes-panel" id="notes-panel">
             <div class="notes-head">
               <button class="collapse-btn" id="notes-toggle" type="button" title="Collapse / expand" aria-label="Collapse notes" aria-expanded="true" aria-controls="notes-panel" data-i18n-attr="title:notes.toggle_title;aria-label:notes.collapse">▾</button>
               <h3 data-i18n="notes.title">Notes</h3>
-              <span class="notes-status" id="notes-status"></span>
+              <span class="notes-status" id="notes-status" role="status" aria-live="polite"></span>
             </div>
             <div class="notes-body">
               <textarea id="note-input" rows="2" placeholder="Add a note to this run (feeling, conditions, goal…)" data-i18n-attr="placeholder:notes.placeholder"></textarea>
@@ -267,10 +280,10 @@
           <div class="analysis-panel">
             <div class="tabs" id="analysis-tabs" role="tablist" aria-label="Run analysis" data-i18n-attr="aria-label:activities.analysis_aria">
               <button class="tab-btn active" data-tab="splits" data-i18n="tabs.splits">Splits</button>
-              <button class="tab-btn" data-tab="feedback" data-i18n="tabs.feedback">Feedback</button>
               <button class="tab-btn" data-tab="laps" data-i18n="tabs.laps">Laps</button>
               <button class="tab-btn" data-tab="zones" data-i18n="tabs.zones">Pace zones</button>
               <button class="tab-btn" data-tab="gap" data-i18n="tabs.gap">GAP</button>
+              <button class="tab-btn" data-tab="feedback" data-i18n="tabs.feedback">Feedback</button>
             </div>
             <div class="tab-body" id="analysis-tab-body" role="tabpanel" tabindex="0"></div>
           </div>

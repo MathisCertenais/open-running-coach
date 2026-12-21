@@ -7,6 +7,9 @@
 const state = {
   activities: [],
   selectedId: null,
+  loadingActivityId: null,
+  listScroll: 0,
+  detailFromList: false,
   currentView: "activities",
   map: null,
   trackLayer: null,
@@ -315,14 +318,17 @@ function switchView(name, opts = {}) {
   if (name === "profile") loadProfile();
   if (name === "planner") showPlanner();
   if (name === "fuel") showFuel();
+  if (name === "activities") enterActivities(opts);
   if (name === "activities" && state.map) setTimeout(() => state.map.invalidateSize(), 50);
 }
 
 // Keep the mobile app bar and bottom tabs in sync with the visible view.
 // Every secondary view highlights "More", which is where it is reached from.
 function updateMobileShell(name) {
-  // Today replaces the mobile app bar with its in-view hero (CSS keys on this).
+  // Today replaces the mobile app bar with its in-view hero (CSS keys on this);
+  // the activity detail does the same with its own back/title header.
   document.body.classList.toggle("is-home", name === "home");
+  syncActivityBodyClass();
   document.querySelectorAll(".m-tab").forEach((b) => {
     const active = b.dataset.view === name || (b.dataset.view === "more" && !PRIMARY_TABS.includes(name));
     b.classList.toggle("active", active);
@@ -359,11 +365,90 @@ function routeFromHash() {
   return VIEW_BY_HASH[raw] || null;
 }
 
+// "#/activity/<id>" carries the activity id; decode because ids can contain
+// characters the URL encodes (they are file hashes in practice, but stay safe).
+function activityIdFromHash(hash = location.hash) {
+  const raw = hash || "";
+  if (!raw.startsWith("#/activity/")) return null;
+  const encoded = raw.slice("#/activity/".length);
+  if (!encoded) return null;
+  try {
+    return decodeURIComponent(encoded);
+  } catch (err) {
+    return encoded;
+  }
+}
+
+// Activities is a two-pane view on desktop and a list/detail pair on phones
+// (ADR-0013): below 1024 px only one of the two panes is visible at a time.
+function setActivityDetailMode(on) {
+  const view = $("#view-activities");
+  if (!view) return;
+  view.classList.toggle("is-detail", on);
+  syncActivityBodyClass();
+}
+
+function syncActivityBodyClass() {
+  const view = $("#view-activities");
+  const on = state.currentView === "activities" && !!view && view.classList.contains("is-detail");
+  document.body.classList.toggle("is-activity-detail", on);
+}
+
+function enterActivities(opts = {}) {
+  const id = activityIdFromHash();
+  if (id) {
+    selectActivity(id, { fromRoute: true });
+    return;
+  }
+  setActivityDetailMode(false);
+  if (!DESKTOP_MQ.matches && opts.restoreScroll) {
+    const view = $("#view-activities");
+    if (view) view.scrollTop = state.listScroll || 0;
+  }
+}
+
+function showActivitiesList(opts = {}) {
+  if (DESKTOP_MQ.matches) return;
+  const view = $("#view-activities");
+  if (!view) return;
+  setActivityDetailMode(false);
+  state.detailFromList = false;
+  if (opts.restoreScroll) view.scrollTop = state.listScroll || 0;
+  if (opts.focusId) {
+    const row = [...view.querySelectorAll(".activity-item")].find((el) => el.dataset.id === opts.focusId);
+    if (row) row.focus({ preventScroll: true });
+  }
+}
+
+function backToActivitiesList() {
+  if (state.detailFromList) {
+    history.back();
+    return;
+  }
+  // Deep link: there is no list entry to go back to, so land on #/activities
+  // without stacking another history entry on top of the detail.
+  history.replaceState(null, "", "#/activities");
+  showActivitiesList({ restoreScroll: false });
+}
+
 function routeFromLocation() {
+  const activityId = activityIdFromHash();
+  if (activityId) {
+    if (state.currentView !== "activities") switchView("activities", { fromRoute: true });
+    selectActivity(activityId, { fromRoute: true });
+    return;
+  }
   const view = routeFromHash();
   if (view) {
-    if (view !== state.currentView) switchView(view, { fromRoute: true });
-    else syncHash(view, { replace: true });
+    if (view !== state.currentView) {
+      switchView(view, { fromRoute: true });
+    } else if (view === "activities") {
+      // Back button or browser back from the detail lands on the list.
+      showActivitiesList({ restoreScroll: true, focusId: state.selectedId });
+      syncHash(view, { replace: true });
+    } else {
+      syncHash(view, { replace: true });
+    }
   } else if (!location.hash && state.currentView !== "home") {
     // Back to the bare URL (the entry before the first tab): Today.
     switchView("home", { fromRoute: true });
@@ -377,12 +462,24 @@ function renderSummary(summary) {
   $("#sum-distance").textContent = fmtDistance(summary.distance_m);
   $("#sum-time").textContent = fmtDuration(summary.moving_time_s);
   $("#sum-elevation").textContent = Math.round(summary.elevation_gain_m) + " m";
+  const mobileLine = $("#m-list-summary");
+  if (mobileLine) {
+    mobileLine.textContent = [
+      tn("activities.count_one", "activities.count_other", summary.activities),
+      fmtDistanceShort(summary.distance_m),
+      fmtClock(summary.moving_time_s),
+      Math.round(summary.elevation_gain_m) + " m " + t("summary.elevation"),
+    ].join(" · ");
+  }
 }
 
 function renderList(activities) {
   const ul = $("#activity-list");
+  if (!ul) return;
   ul.innerHTML = "";
   $("#count").textContent = tn("activities.count_one", "activities.count_other", activities.length);
+  const empty = $("#activity-empty");
+  if (empty) empty.classList.toggle("hidden", activities.length > 0);
 
   for (const a of activities) {
     const li = document.createElement("li");
@@ -392,33 +489,23 @@ function renderList(activities) {
     btn.dataset.id = a.id;
     btn.setAttribute("aria-pressed", a.id === state.selectedId ? "true" : "false");
 
-    const st = a.stats;
-    const row1 = document.createElement("div");
-    row1.className = "row1";
-    const date = document.createElement("span");
-    date.className = "date";
-    date.textContent = fmtDate(a.start_time);
-    const badge = document.createElement("span");
-    badge.className = "badge " + esc(a.activity_type);
-    badge.textContent = typeLabel(a.activity_type);
-    row1.append(date, badge);
+    const st = a.stats || {};
+    const name = a.name || a.filename || typeLabel(a.activity_type);
+    const sub = [fmtRelativeDate(a.start_time), fmtClock(st.moving_time_s)].filter(Boolean).join(" · ");
 
-    const row2 = document.createElement("div");
-    row2.className = "row2";
-    row2.innerHTML =
-      "<span><b>" + esc(fmtDistance(st.distance_m)) + "</b></span>" +
-      "<span><b>" + esc(fmtDuration(st.moving_time_s)) + "</b></span>" +
-      "<span>" + esc(fmtPace(st.avg_pace_s_per_km)) + "</span>" +
-      "<span>⬆ " + Math.round(st.elevation_gain_m) + " m</span>";
-
-    btn.append(row1, row2);
-
-    if (a.has_note) {
-      const note = document.createElement("div");
-      note.className = "has-note";
-      note.textContent = "📝 " + (a.note.length > 60 ? a.note.slice(0, 60) + "…" : a.note);
-      btn.append(note);
-    }
+    // Same row grammar as Today's recent runs: route thumbnail, name and
+    // date/duration, right-aligned distance and pace.
+    btn.innerHTML = `
+      <span class="t-run-thumb" aria-hidden="true">${routePreviewSvg(a.route_preview)}</span>
+      <span class="activity-item-main">
+        <span class="activity-item-name">${esc(name)}</span>
+        <span class="activity-item-sub">${esc(sub)}</span>
+        ${a.has_note && a.note ? `<span class="activity-item-note">📝 ${esc(a.note.length > 60 ? a.note.slice(0, 60) + "…" : a.note)}</span>` : ""}
+      </span>
+      <span class="activity-item-right">
+        <span class="activity-item-dist">${esc(fmtDistanceShort(st.distance_m))}</span>
+        <span class="activity-item-pace">${esc(fmtPaceShort(st.avg_pace_s_per_km))}</span>
+      </span>`;
 
     btn.addEventListener("click", () => selectActivity(a.id));
     li.append(btn);
@@ -452,28 +539,38 @@ function drawTrack(detail) {
   if (vp.length === 0) return;
 
   const group = L.featureGroup().addTo(state.map);
-
   const speeds = vp.map((p) => p.speed).filter((s) => s != null && s > 0);
   const maxSpeed = percentile(speeds, 0.95) || 4;
+  const mobile = !DESKTOP_MQ.matches;
 
-  const segments = [];
-  let cur = null;
-  for (let i = 1; i < vp.length; i++) {
-    const a = vp[i - 1], b = vp[i];
-    const speed = (a.speed != null && b.speed != null) ? (a.speed + b.speed) / 2 : (a.speed ?? b.speed);
-    const bucket = speed == null ? -1 : Math.round(speed / maxSpeed * 40);
-    if (!cur || cur.bucket !== bucket) {
-      cur = { bucket, coords: [[a.lat, a.lon]], speed };
-      segments.push(cur);
-    }
-    cur.coords.push([b.lat, b.lon]);
-  }
-
-  for (const seg of segments) {
-    L.polyline(seg.coords, {
-      color: seg.bucket === -1 ? "#94a3b8" : speedColor(seg.speed, maxSpeed),
-      weight: 4, opacity: 0.85, lineJoin: "round", lineCap: "round",
+  if (mobile) {
+    // Phone hero: one accent-coloured trace as in the Stitch detail screen;
+    // the speed legend would crowd the 34vh map and needs desktop space.
+    const accent = getComputedStyle(document.documentElement)
+      .getPropertyValue("--color-accent").trim() || "#fc4c02";
+    L.polyline(vp.map((p) => [p.lat, p.lon]), {
+      color: accent, weight: 4, opacity: 0.95, lineJoin: "round", lineCap: "round",
     }).addTo(group);
+  } else {
+    const segments = [];
+    let cur = null;
+    for (let i = 1; i < vp.length; i++) {
+      const a = vp[i - 1], b = vp[i];
+      const speed = (a.speed != null && b.speed != null) ? (a.speed + b.speed) / 2 : (a.speed ?? b.speed);
+      const bucket = speed == null ? -1 : Math.round(speed / maxSpeed * 40);
+      if (!cur || cur.bucket !== bucket) {
+        cur = { bucket, coords: [[a.lat, a.lon]], speed };
+        segments.push(cur);
+      }
+      cur.coords.push([b.lat, b.lon]);
+    }
+
+    for (const seg of segments) {
+      L.polyline(seg.coords, {
+        color: seg.bucket === -1 ? "#94a3b8" : speedColor(seg.speed, maxSpeed),
+        weight: 4, opacity: 0.85, lineJoin: "round", lineCap: "round",
+      }).addTo(group);
+    }
   }
 
   const start = vp[0], end = vp[vp.length - 1];
@@ -492,7 +589,7 @@ function drawTrack(detail) {
   state.trackLayer = group;
   state.map.fitBounds(group.getBounds(), { padding: [30, 30] });
 
-  showLegend(maxSpeed);
+  if (!mobile) showLegend(maxSpeed);
 }
 
 function showLegend(maxSpeed) {
@@ -522,14 +619,54 @@ function statHtml(value, label, cls) {
   return `<div class="stat ${cls || ""}"><span class="stat-value">${esc(value)}</span><span class="stat-label">${esc(label)}</span></div>`;
 }
 
+// Split "10.2 km" or "5:08 /km" into a figure and its unit so the mobile
+// stats card can render the unit smaller, as in the Stitch detail screen.
+function splitNumberUnit(text) {
+  const value = String(text ?? "—");
+  const idx = value.lastIndexOf(" ");
+  if (idx <= 0) return [value, ""];
+  return [value.slice(0, idx), value.slice(idx + 1)];
+}
+
+function renderMobileStats(st) {
+  const host = $("#m-stats-grid");
+  if (!host) return;
+  const [distVal, distUnit] = splitNumberUnit(fmtDistanceShort(st.distance_m));
+  const [paceVal, paceUnit] = splitNumberUnit(fmtPaceShort(st.avg_pace_s_per_km));
+  const elev = st.elevation_gain_m == null ? null : Math.round(st.elevation_gain_m);
+  const items = [
+    { label: t("stat.distance"), value: distVal, unit: distUnit },
+    { label: t("stat.moving_time"), value: fmtClock(st.moving_time_s), unit: "" },
+    { label: t("stat.avg_pace"), value: paceVal, unit: paceUnit, accent: true },
+    { label: t("stat.elevation_gain"), value: elev == null ? "—" : String(elev), unit: elev == null ? "" : "m" },
+  ];
+  host.innerHTML = items.map((it) => `
+    <div class="m-stat">
+      <span class="m-stat-label">${esc(it.label)}</span>
+      <span class="m-stat-value${it.accent ? " is-accent" : ""}">${esc(it.value)}${it.unit ? ` <span class="m-stat-unit">${esc(it.unit)}</span>` : ""}</span>
+    </div>`).join("");
+}
+
+function setAnalysisTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll("#analysis-tabs .tab-btn").forEach((b) => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+    b.setAttribute("tabindex", active ? "0" : "-1");
+  });
+}
+
 function renderDetail(detail) {
   $("#empty-state").classList.add("hidden");
   $("#detail").classList.remove("hidden");
 
   $("#d-type").className = "badge " + esc(detail.activity_type);
   $("#d-type").textContent = typeLabel(detail.activity_type);
-  $("#d-title").textContent = detail.has_note && detail.note
-    ? detail.note : t("activities.run_of", { date: fmtDate(detail.start_time) });
+  const displayName = detail.name || detail.filename
+    || (detail.has_note && detail.note
+      ? detail.note : t("activities.run_of", { date: fmtDate(detail.start_time) }));
+  $("#d-title").textContent = displayName;
   $("#d-date").textContent = fmtDateTime(detail.start_time);
 
   const st = detail.stats;
@@ -547,6 +684,15 @@ function renderDetail(detail) {
     statsHtml.push(statHtml((st.max_hr ?? "—") + " bpm", t("stat.max_hr")));
   }
   $("#d-stats").innerHTML = statsHtml.join("");
+  renderMobileStats(st);
+
+  const mapSummary = $("#map-summary");
+  if (mapSummary) {
+    mapSummary.textContent = t("activities.map_summary", {
+      distance: fmtDistanceShort(st.distance_m),
+      duration: fmtClock(st.moving_time_s),
+    });
+  }
 
   $("#note-input").value = detail.note || "";
   $("#notes-status").textContent = "";
@@ -554,8 +700,7 @@ function renderDetail(detail) {
   populateShoeSelect(detail.shoe ? detail.shoe.id : null);
 
   state.currentDetail = detail;
-  state.activeTab = "splits";
-  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === "splits"));
+  setAnalysisTab("splits");
   renderTab();
 
   initMap();
@@ -576,19 +721,55 @@ function renderTab() {
 
 function renderSplits(splits) {
   if (!splits.length) return `<p class="empty-note">${esc(t("splits.empty"))}</p>`;
-  let rows = splits.map((s) => `
-    <tr>
-      <td class="num">${s.index}</td>
+  const paces = splits.map((s) => s.pace_s_per_km).filter((p) => p != null && p > 0);
+  const hasPaces = paces.length > 0;
+  const fastest = hasPaces ? Math.min(...paces) : null;
+  const slowest = hasPaces ? Math.max(...paces) : null;
+  const span = hasPaces ? slowest - fastest : 0;
+  const totalDist = splits.reduce((sum, s) => sum + (s.distance_m || 0), 0);
+  const totalTime = splits.reduce((sum, s) => sum + (s.moving_time_s || 0), 0);
+  const avgPace = totalDist > 0 ? (totalTime / totalDist) * 1000 : null;
+  // Faster pace = taller bar: the plot reads like the Stitch splits chart.
+  const barPct = (pace) => {
+    if (!hasPaces || pace == null || pace <= 0) return 25;
+    if (span <= 0) return 62.5;
+    return 25 + 75 * ((slowest - pace) / span);
+  };
+  const isBest = (s) => hasPaces && span > 0 && s.pace_s_per_km === fastest;
+  const bars = splits.map((s) =>
+    `<div class="split-bar-col"><div class="split-bar${isBest(s) ? " is-best" : ""}" style="height:${barPct(s.pace_s_per_km).toFixed(1)}%"></div></div>`).join("");
+  const labels = splits.map((s) =>
+    `<span class="split-label${isBest(s) ? " is-best" : ""}">${s.index}</span>`).join("");
+  const avgLine = hasPaces && avgPace != null
+    ? `<div class="splits-avg" style="bottom:${barPct(avgPace).toFixed(1)}%"><span>${esc(t("splits.avg", { pace: fmtPaceShort(avgPace) }))}</span></div>`
+    : "";
+  const chart = hasPaces ? `
+    <div class="splits-head">
+      <h3 class="splits-title">${esc(t("splits.chart_title"))}</h3>
+      <span class="splits-best">${esc(t("splits.best", { pace: fmtPaceShort(fastest) }))}</span>
+    </div>
+    <div class="splits-chart" aria-hidden="true">
+      <div class="splits-plot">
+        <div class="splits-bars">${avgLine}${bars}</div>
+      </div>
+      <div class="splits-labels">${labels}</div>
+    </div>` : "";
+  const rows = splits.map((s) => `
+    <tr${isBest(s) ? ' class="is-best"' : ""}>
+      <td class="num">${s.index}${isBest(s) ? ` <span class="sr-only">(${esc(t("splits.best_tag"))})</span>` : ""}</td>
       <td class="num">${fmtDistance(s.distance_m)}</td>
       <td class="num">${fmtDuration(s.moving_time_s)}</td>
       <td class="num">${fmtPace(s.pace_s_per_km)}</td>
       <td class="num">${Math.round(s.elevation_gain_m)} m</td>
     </tr>`).join("");
   return `
-    <table class="data" aria-label="${esc(t("splits.aria"))}">
-      <thead><tr><th scope="col" class="num">${esc(t("splits.km"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
+    ${chart}
+    <div class="table-wrap" role="region" aria-label="${esc(t("splits.aria"))}" tabindex="0">
+      <table class="data" aria-label="${esc(t("splits.aria"))}">
+        <thead><tr><th scope="col" class="num">${esc(t("splits.km"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
 }
 
 function renderLaps(laps) {
@@ -603,10 +784,12 @@ function renderLaps(laps) {
       <td class="num">${Math.round(l.elevation_gain_m)} m</td>
     </tr>`).join("");
   return `
-    <table class="data" aria-label="${esc(t("laps.aria"))}">
-      <thead><tr><th scope="col" class="num">#</th><th scope="col">${esc(t("laps.start"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
+    <div class="table-wrap" role="region" aria-label="${esc(t("laps.aria"))}" tabindex="0">
+      <table class="data" aria-label="${esc(t("laps.aria"))}">
+        <thead><tr><th scope="col" class="num">#</th><th scope="col">${esc(t("laps.start"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
 }
 
 function renderZones(zones) {
@@ -632,21 +815,41 @@ function renderGap(detail) {
   return `
     <p><strong>${esc(t("gap.what_title"))}</strong> ${esc(t("gap.what_body"))}</p>
     <p>${t("gap.example")}</p>
-    <table class="data" style="max-width:480px">
-      <tbody>
-        <tr><td>${esc(t("gap.actual"))}</td><td class="num">${fmtPace(real)}</td></tr>
-        <tr><td>${esc(t("gap.flat_equiv"))}</td><td class="num"><b>${fmtPace(g.gap_pace_s_per_km)}</b></td></tr>
-        <tr><td>${esc(t("gap.difference"))}</td><td class="num">${sign}${fmtDuration(Math.abs(delta))} /km</td></tr>
-        <tr><td>${esc(t("gap.avg_grade"))}</td><td class="num">${g.avg_grade_pct} %</td></tr>
-      </tbody>
-    </table>
-    <p class="muted" style="font-size:12px;margin-top:10px">${esc(t("gap.note"))}</p>`;
+    <div class="table-wrap" role="region" aria-label="${esc(t("tabs.gap"))}" tabindex="0">
+      <table class="data gap-table">
+        <tbody>
+          <tr><td>${esc(t("gap.actual"))}</td><td class="num">${fmtPace(real)}</td></tr>
+          <tr><td>${esc(t("gap.flat_equiv"))}</td><td class="num"><b>${fmtPace(g.gap_pace_s_per_km)}</b></td></tr>
+          <tr><td>${esc(t("gap.difference"))}</td><td class="num">${sign}${fmtDuration(Math.abs(delta))} /km</td></tr>
+          <tr><td>${esc(t("gap.avg_grade"))}</td><td class="num">${g.avg_grade_pct} %</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="gap-note">${esc(t("gap.note"))}</p>`;
 }
 
 /* -------------------------- Selection ----------------------------- */
 
-async function selectActivity(id) {
+async function selectActivity(id, opts = {}) {
+  const mobile = !DESKTOP_MQ.matches;
+  const view = $("#view-activities");
+  if (opts.fromRoute && state.selectedId === id && view && view.classList.contains("is-detail")
+      && (state.loadingActivityId === id || (state.currentDetail && state.currentDetail.id === id))) {
+    return;
+  }
+  if (mobile && !opts.fromRoute) {
+    const wasList = !view.classList.contains("is-detail");
+    if (wasList) {
+      state.listScroll = view.scrollTop;
+      state.detailFromList = true;
+    }
+    const hash = "#/activity/" + encodeURIComponent(id);
+    if (location.hash !== hash) history.pushState(null, "", hash);
+  } else if (opts.fromRoute) {
+    state.detailFromList = false;
+  }
   state.selectedId = id;
+  state.loadingActivityId = id;
   document.querySelectorAll(".activity-item").forEach((el) => {
     const active = el.dataset.id === id;
     el.classList.toggle("active", active);
@@ -656,9 +859,25 @@ async function selectActivity(id) {
     const res = await fetch(`/api/activities/${encodeURIComponent(id)}`);
     if (!res.ok) throw new Error("Not found");
     const detail = await res.json();
+    if (state.selectedId !== id) return;
+    if (mobile) setActivityDetailMode(true);
     renderDetail(detail);
+    if (mobile) {
+      view.scrollTop = 0;
+      setTimeout(() => { if (state.map) state.map.invalidateSize(); }, 60);
+      if (!opts.fromRoute) {
+        const back = $("#m-detail-back");
+        if (back) back.focus({ preventScroll: true });
+      }
+    }
   } catch (err) {
     console.error(err);
+    if (mobile && opts.fromRoute) {
+      history.replaceState(null, "", "#/activities");
+      showActivitiesList({ restoreScroll: false });
+    }
+  } finally {
+    if (state.loadingActivityId === id) state.loadingActivityId = null;
   }
 }
 
@@ -675,9 +894,12 @@ async function saveNote() {
       body: JSON.stringify({ note }),
     });
     if (!res.ok) throw new Error("save failed");
-    status.textContent = t("notes.saved");
-    status.classList.add("saved");
     await loadActivities(true);
+    // Re-rendering the refreshed detail clears the status line; restore it
+    // so the athlete still gets the confirmation.
+    const refreshed = $("#notes-status");
+    refreshed.textContent = t("notes.saved");
+    refreshed.classList.add("saved");
   } catch (err) {
     status.textContent = t("errors.save");
     status.classList.remove("saved");
@@ -2513,7 +2735,8 @@ async function boot() {
     await loadShoes();
     await loadActivities();
     if (!applyDeepLink()) {
-      switchView(routeFromHash() || "home", { replace: true });
+      const startView = routeFromHash();
+      switchView(startView || "home", { replace: true, fromRoute: !!startView });
     }
   } catch (err) {
     console.error(err);
@@ -3149,7 +3372,7 @@ function renderFeedbackTab(detail) {
       </div>
       <div class="fb-actions">
         <button class="btn" id="fb-save">${esc(t("fb.save"))}</button>
-        <span class="fb-status" id="fb-status"></span>
+        <span class="fb-status" id="fb-status" role="status" aria-live="polite"></span>
       </div>
     </div>`;
   initChipGroups(body);
@@ -3712,11 +3935,16 @@ async function loadActivities(keepSelection) {
 
     if (keepSelection && state.selectedId) {
       const still = data.activities.find((a) => a.id === state.selectedId);
-      if (still) await selectActivity(state.selectedId);
+      const view = $("#view-activities");
+      const detailOpen = DESKTOP_MQ.matches || (view && view.classList.contains("is-detail"));
+      if (still && detailOpen) await selectActivity(state.selectedId);
     }
     const urlId = new URLSearchParams(window.location.search).get("id");
     if (urlId && data.activities.some((a) => a.id === urlId)) {
-      await selectActivity(urlId);
+      if (!DESKTOP_MQ.matches && !activityIdFromHash()) {
+        history.replaceState(null, "", "#/activity/" + encodeURIComponent(urlId));
+      }
+      await selectActivity(urlId, { fromRoute: true });
     }
   } catch (err) {
     console.error(err);
@@ -4030,13 +4258,15 @@ document.querySelectorAll(".nav-btn").forEach((b) => {
   });
 });
 
-// Mobile bottom tabs. The app bar's "+" opens Import from Today; the back
-// button (#m-back) stays hidden until the activity detail route is wired.
+// Mobile bottom tabs. The app bar's "+" opens Import from Today; the detail
+// screen carries its own round back button (#m-detail-back).
 document.querySelectorAll(".m-tab").forEach((b) => {
   b.addEventListener("click", () => switchView(b.dataset.view));
 });
 const mAdd = $("#m-add");
 if (mAdd) mAdd.addEventListener("click", () => switchView("import"));
+const mDetailBack = $("#m-detail-back");
+if (mDetailBack) mDetailBack.addEventListener("click", backToActivitiesList);
 
 // In-view navigation buttons carrying data-view (the Today hero "+" button)
 // switch views like a tab; the desktop nav buttons and mobile tabs already
@@ -4059,9 +4289,20 @@ function placeHeaderControls() {
   const host = DESKTOP_MQ.matches ? $(".topbar") : $("#m-settings-controls");
   if (host && controls.parentElement !== host) host.appendChild(controls);
 }
+function onDesktopChange() {
+  placeHeaderControls();
+  syncActivityBodyClass();
+  const view = $("#view-activities");
+  const detailVisible = DESKTOP_MQ.matches || (view && view.classList.contains("is-detail"));
+  if (state.currentView === "activities" && state.currentDetail && detailVisible) {
+    // Redraw so the phone gets the orange trace and desktop the speed scale.
+    drawTrack(state.currentDetail);
+    if (state.map) setTimeout(() => state.map.invalidateSize(), 50);
+  }
+}
 placeHeaderControls();
-if (DESKTOP_MQ.addEventListener) DESKTOP_MQ.addEventListener("change", placeHeaderControls);
-else if (DESKTOP_MQ.addListener) DESKTOP_MQ.addListener(placeHeaderControls);
+if (DESKTOP_MQ.addEventListener) DESKTOP_MQ.addEventListener("change", onDesktopChange);
+else if (DESKTOP_MQ.addListener) DESKTOP_MQ.addListener(onDesktopChange);
 
 // The "More" menu closes when focus or a click moves outside it, so it never
 // stays over the page after the athlete starts looking at something else.
@@ -4096,8 +4337,7 @@ document.addEventListener("click", (e) => {
 });
 document.querySelectorAll("#analysis-tabs .tab-btn").forEach((b) => {
   b.addEventListener("click", () => {
-    state.activeTab = b.dataset.tab;
-    document.querySelectorAll("#analysis-tabs .tab-btn").forEach((x) => x.classList.toggle("active", x === b));
+    setAnalysisTab(b.dataset.tab);
     renderTab();
   });
 });

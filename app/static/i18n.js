@@ -121,6 +121,9 @@ const I18N_DICT = {
     "activities.count_one": "{count} run",
     "activities.count_other": "{count} runs",
     "activities.run_of": "Run of {date}",
+    "activities.key_stats": "Key statistics",
+    "activities.map_aria": "Route map",
+    "activities.map_summary": "Map of the route: {distance} in {duration}. Start and finish markers are shown.",
 
     "activity.running": "Running",
     "activity.trail": "Trail",
@@ -159,6 +162,10 @@ const I18N_DICT = {
     "splits.empty": "No splits available.",
     "splits.aria": "Splits per kilometre",
     "splits.km": "Km",
+    "splits.chart_title": "Pace per km",
+    "splits.best": "Best · {pace}",
+    "splits.best_tag": "Best",
+    "splits.avg": "Avg · {pace}",
 
     "laps.empty": "No segment (lap) detected on this run.",
     "laps.aria": "Laps",
@@ -838,6 +845,9 @@ const I18N_DICT = {
     "activities.count_one": "{count} course",
     "activities.count_other": "{count} courses",
     "activities.run_of": "Course du {date}",
+    "activities.key_stats": "Statistiques principales",
+    "activities.map_aria": "Carte du parcours",
+    "activities.map_summary": "Carte du parcours : {distance} en {duration}. Les marqueurs de départ et d'arrivée sont affichés.",
 
     "activity.running": "Course",
     "activity.trail": "Trail",
@@ -876,6 +886,10 @@ const I18N_DICT = {
     "splits.empty": "Aucun split disponible.",
     "splits.aria": "Temps par kilomètre",
     "splits.km": "Km",
+    "splits.chart_title": "Allure par km",
+    "splits.best": "Meilleur · {pace}",
+    "splits.best_tag": "Meilleur",
+    "splits.avg": "Moy. · {pace}",
 
     "laps.empty": "Aucun segment (tour) détecté sur cette course.",
     "laps.aria": "Tours",

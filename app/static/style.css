@@ -1688,19 +1688,30 @@ body.onboarding-open { overflow: hidden; }
   }
   .topbar { display: none; }
 
-  /* Today, Coaching, Import and the activity detail render their Stitch header
-     inside the view instead of the app bar, so the top inset is the only thing
-     reserved above it. */
+  /* Today, Coaching and the More sub-views (Import, Fuel, Profile, Stats,
+     Records, Goals, Heatmap) render their Stitch header inside the view
+     instead of the app bar, so the top inset is the only thing reserved
+     above it. */
   body.is-home,
   body.is-more,
   body.is-coaching,
   body.is-import,
-  body.is-fuel { --top-h: env(safe-area-inset-top, 0px); }
+  body.is-fuel,
+  body.is-profile,
+  body.is-stats,
+  body.is-records,
+  body.is-goals,
+  body.is-heatmap { --top-h: env(safe-area-inset-top, 0px); }
   body.is-home .m-appbar,
   body.is-more .m-appbar,
   body.is-coaching .m-appbar,
   body.is-import .m-appbar,
-  body.is-fuel .m-appbar { display: none; }
+  body.is-fuel .m-appbar,
+  body.is-profile .m-appbar,
+  body.is-stats .m-appbar,
+  body.is-records .m-appbar,
+  body.is-goals .m-appbar,
+  body.is-heatmap .m-appbar { display: none; }
   /* Coaching tables keep their columns readable and scroll inside .table-wrap. */
   #view-coaching table.data th,
   #view-coaching table.data td { white-space: nowrap; }
@@ -3413,4 +3424,680 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
   .tabs-scroll::before,
   .tabs-scroll::after,
   .tabs-arrow { transition: none; }
+}
+
+/* ===== More sub-views: Profile, Stats, Records, Goals, Heatmap (ADR-0013) =====
+   Phones open each of these from More with the detail-style header (round
+   back button + title) and 16 px token cards; desktop keeps the centred
+   1120 px column and two-column grids, re-themed with the same tokens. */
+.profile-page, .stats-page, .records-page, .goals-page, .heat-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 calc(16px + env(safe-area-inset-right, 0px)) 24px calc(16px + env(safe-area-inset-left, 0px));
+}
+.profile-mhead, .stats-mhead, .records-mhead, .goals-mhead, .heat-mhead { display: none; }
+.profile-mhead-title, .stats-mhead-title, .records-mhead-title, .goals-mhead-title, .heat-mhead-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-top: 10px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.15px;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.heat-lead { display: none; }
+
+.profile-card, .records-card, .stats-card, .goals-card {
+  min-width: 0;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+/* Empty states: a calm note plus the one action that fills the view. */
+.view-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 6px 0 2px; }
+.view-empty .empty-note { margin: 0; padding: 0; font-size: 13px; line-height: 18px; color: var(--color-text-muted); text-wrap: pretty; }
+.empty-action { min-height: var(--touch-min); }
+
+/* ----- Heatmap: tall hero map card, legend and text summary ----- */
+.heat-card {
+  overflow: hidden;
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.heat-card #heatmap-map {
+  width: 100%;
+  height: min(62vh, 560px);
+  min-height: 320px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-sunken);
+}
+#view-heatmap .heat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 16px 16px;
+}
+#view-heatmap .heat-empty .empty-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-text-muted); }
+#view-heatmap .heat-empty .btn { min-height: var(--touch-min); border-radius: var(--radius-control); font-size: 14px; }
+.heat-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+.heat-legend-label { flex: none; font-weight: 500; letter-spacing: 0.2px; }
+.heat-legend-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--color-series-blue),
+    var(--color-series-peach) 45%,
+    var(--color-series-salmon) 72%,
+    var(--color-accent)
+  );
+}
+.heat-summary {
+  margin: 0;
+  padding: 0 16px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.heat-summary:empty { display: none; }
+
+/* ----- Records: best efforts and matched routes as rows ----- */
+#best-efforts, #matched-runs { min-width: 0; }
+.record-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  cursor: pointer;
+}
+.record-row:last-child { border-bottom: 0; }
+.record-row:hover { background: var(--color-surface-2); }
+.record-row:focus-visible { outline-offset: -3px; border-radius: var(--radius-control); }
+.record-medal { flex: none; width: 28px; margin: 0; font-size: 20px; line-height: 1; text-align: center; }
+.record-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.record-dist { width: auto; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-text); }
+.record-pace { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.record-time {
+  flex: none;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.row-chevron { flex: none; color: var(--color-text-subtle); }
+.match-group { margin-bottom: 16px; }
+.match-group:last-child { margin-bottom: 0; }
+.match-group-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.match-group-meta { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-text-muted); }
+.match-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  cursor: pointer;
+}
+.match-card:last-child { margin-bottom: 0; }
+.match-card:hover { background: var(--color-surface-3); }
+.match-card:focus-visible { outline-offset: 2px; }
+.match-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.match-date { width: auto; font-size: 12px; line-height: 16px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.match-note { flex: none; font-size: 14px; line-height: 20px; color: var(--color-text); white-space: normal; overflow-wrap: anywhere; }
+.match-pace { flex: none; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.badge.best-badge { flex: none; background: var(--color-success-bg); color: var(--color-success); }
+
+/* ----- Stats: responsive bars + table that scrolls inside its region ----- */
+#monthly-chart {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 190px;
+  padding: 4px 0 0;
+  overflow-x: auto;
+}
+#monthly-chart.is-empty { display: block; height: auto; padding: 0; overflow: visible; }
+.month-col {
+  flex: 1 0 40px;
+  min-width: 40px;
+  height: 100%;
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.month-bar-area { flex: 1; width: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+.month-bar { width: 100%; max-width: 46px; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--color-accent); }
+.month-bar.prev { background: var(--color-border-strong); }
+.month-value { flex: none; font-size: 11px; line-height: 14px; color: var(--color-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.month-label { flex: none; position: static; bottom: auto; font-size: 11px; line-height: 14px; color: var(--color-text-muted); white-space: nowrap; }
+#monthly-table { margin-top: 14px; min-width: 0; }
+#view-stats .table-wrap { border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface-2); }
+#view-stats table.data { border-collapse: collapse; font-size: 12px; line-height: 16px; }
+#view-stats table.data th,
+#view-stats table.data td { padding: 10px 8px; white-space: nowrap; border-bottom: 1px solid var(--color-border); }
+#view-stats table.data th { position: static; background: transparent; font-size: 10px; letter-spacing: 0.3px; }
+#view-stats table.data tbody tr:last-child td { border-bottom: 0; }
+.month-cards { display: none; }
+
+/* ----- Goals: cards with a labelled progress bar ----- */
+.goal-card {
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+}
+.goal-card:last-child { margin-bottom: 0; }
+.goal-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.goal-card-title { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-text); overflow-wrap: anywhere; }
+.goal-card .badge { margin-left: 0; flex: none; font-variant-numeric: tabular-nums; }
+.btn.goal-delete {
+  float: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+}
+.goal-progress-track {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  overflow: hidden;
+}
+.goal-progress-fill { height: 100%; border-radius: var(--radius-pill); background: var(--color-accent); }
+.goal-progress-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----- Profile: derived stats, weight rows, shoes, default shoe ----- */
+.shoes-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.shoes-list { display: grid; gap: 12px; min-width: 0; }
+.shoe-card {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+}
+.shoe-card.retired { opacity: 0.72; }
+.shoe-card-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.shoe-name { flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--color-text); overflow-wrap: anywhere; }
+.shoe-card-head .badge { flex: none; }
+.shoe-km {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.shoe-notes { margin-top: 4px; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+.shoe-bar {
+  height: 8px;
+  margin: 10px 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  overflow: hidden;
+}
+.shoe-bar-fill { height: 100%; border-radius: var(--radius-pill); background: var(--color-success); }
+.shoe-bar-fill.warn { background: var(--color-warning); }
+.shoe-bar-fill.over { background: var(--color-danger); }
+.shoe-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.shoe-actions > .muted { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12px; line-height: 16px; }
+.shoe-over { flex: none; }
+.btn.shoe-retire { flex: none; min-height: 36px; padding: 6px 12px; border-radius: var(--radius-pill); font-size: 12px; line-height: 16px; }
+.btn.shoe-delete {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+}
+.weight-list { margin-top: 8px; }
+.weight-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+  line-height: 18px;
+}
+.weight-row:last-child { border-bottom: 0; }
+.weight-date { flex: 1; min-width: 0; color: var(--color-text-muted); }
+.weight-value { flex: none; font-weight: 600; color: var(--color-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.btn.weight-delete {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+}
+.view-empty .btn.ghost:hover,
+.profile-card .export-actions .btn.ghost:hover,
+.btn.ghost.shoe-retire:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+  background: var(--color-surface-2);
+}
+#account-panel .btn.ghost.danger:hover {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+@media (max-width: 1023.98px) {
+  .profile-mhead, .stats-mhead, .records-mhead, .goals-mhead, .heat-mhead {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 0 0;
+  }
+  .profile-desk-head, .stats-desk-head, .records-desk-head, .goals-desk-head, .heat-desk-head { display: none; }
+  .heat-lead {
+    display: block;
+    margin: 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .profile-grid, .records-grid, .goals-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 0;
+    min-width: 0;
+  }
+  .profile-grid .shoes-panel { grid-column: auto; }
+  .profile-card, .records-card, .stats-card, .goals-card { padding: 16px; }
+
+  /* Card titles become small uppercase eyebrows, as on Fuel. */
+  .profile-card > h3, .records-card > h3, .stats-card > h3, .goals-card > h3 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .profile-card > .panel-sub, .records-card > .panel-sub, .stats-card > .panel-sub, .goals-card > .panel-sub {
+    margin: -4px 0 12px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-text-muted);
+  }
+
+  /* Forms: 44 px controls and 16 px text so iOS does not zoom on focus. */
+  #view-profile .goal-form, #view-goals .goal-form { gap: 12px; }
+  #view-profile .goal-form > label, #view-goals .goal-form > label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  #view-profile .goal-form.inline-form { flex-direction: column; align-items: stretch; gap: 12px; }
+  #view-profile .goal-form.inline-form > label { flex: none; width: 100%; min-width: 0; }
+  #view-profile .goal-form input:not([type="checkbox"]),
+  #view-profile .goal-form select,
+  #view-goals .goal-form input:not([type="checkbox"]),
+  #view-goals .goal-form select {
+    width: 100%;
+    min-height: var(--touch-min);
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  #view-profile .goal-form input:focus-visible,
+  #view-profile .goal-form select:focus-visible,
+  #view-goals .goal-form input:focus-visible,
+  #view-goals .goal-form select:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    border-color: var(--color-accent);
+  }
+  #view-profile .goal-form > .btn,
+  #view-goals .goal-form > .btn { width: 100%; min-height: 48px; }
+  .profile-page .btn, .records-page .btn, .stats-page .btn, .goals-page .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--touch-min);
+    padding: 10px 16px;
+    border-radius: var(--radius-control);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .profile-page .goal-form > .btn { min-height: 48px; }
+
+  /* Profile internals */
+  .profile-derived { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+  .profile-derived > .muted { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 18px; }
+  .derived-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-2);
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.2px;
+    color: var(--color-text-muted);
+  }
+  .derived-item b {
+    font-size: 22px;
+    line-height: 26px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .profile-chart { margin: 4px 0 12px; min-height: 60px; }
+  .profile-chart svg { display: block; width: 100%; max-width: 100%; height: auto; }
+  .weight-list { margin-top: 8px; }
+  .weight-row { min-height: 48px; padding: 4px 0; font-size: 14px; line-height: 20px; }
+  .weight-date { font-size: 13px; line-height: 18px; }
+  .btn.weight-delete, .btn.shoe-delete, .btn.goal-delete {
+    width: var(--touch-min);
+    height: var(--touch-min);
+    min-height: var(--touch-min);
+    padding: 0;
+    border-radius: var(--radius-pill);
+    color: var(--color-text-muted);
+  }
+  .shoe-card { padding: 14px; }
+  .btn.shoe-retire { min-height: var(--touch-min); padding: 8px 12px; font-size: 13px; line-height: 18px; }
+  .shoe-default {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-2);
+  }
+  .shoe-default h4 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .shoe-default > label:not(.checkbox-row) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .shoe-default select {
+    width: 100%;
+    min-height: var(--touch-min);
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .shoe-default select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .shoe-default .checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: var(--touch-min);
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+  .shoe-default .checkbox-row input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 9px 0 0;
+    padding: 0;
+    accent-color: var(--color-accent);
+  }
+  #shoe-default-status { margin: 8px 0 0; font-size: 13px; line-height: 18px; }
+  #shoe-default-status:empty { display: none; }
+  .profile-card .export-actions { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 12px; }
+  .profile-card .export-actions .btn { width: 100%; }
+  .injury-card {
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-left-width: 4px;
+    border-radius: var(--radius-control);
+    background: var(--color-surface-2);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .injury-card.active { border-left-color: var(--color-warning); }
+  .injury-verdict .link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-min);
+    padding: 8px 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    font-size: 13px;
+  }
+  .injury-timeline summary { display: flex; align-items: center; min-height: 44px; }
+  #account-panel .panel-sub { margin: -4px 0 12px; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+  #account-email { color: var(--color-text); overflow-wrap: anywhere; word-break: break-word; }
+  #account-panel .export-actions { margin-top: 0; margin-bottom: 16px; }
+  .account-delete-form { margin-top: 4px; }
+  #account-status { margin: 10px 0 0; font-size: 13px; line-height: 18px; }
+  #account-status:empty { display: none; }
+  #account-panel .btn.ghost.danger { border-color: var(--color-danger); }
+  #account-panel .btn.ghost:disabled { color: var(--color-text-subtle); border-color: var(--color-border-strong); }
+
+  /* Records */
+  .record-row { gap: 10px; min-height: 60px; }
+  .record-row:focus-visible { outline-offset: -2px; }
+  .record-time { font-size: 17px; line-height: 24px; }
+  .match-card { min-height: 56px; padding: 10px 12px; }
+
+  /* Stats */
+  #view-stats #monthly-chart { gap: 6px; height: 180px; }
+  .month-col { flex: 1 0 44px; min-width: 44px; }
+  .month-value, .month-label { font-size: 10px; line-height: 14px; }
+  /* Stats: the table becomes one card per month on phones, so every figure
+     is visible without a sideways scroll. */
+  #monthly-table .stats-table-wrap { display: none; }
+  .month-cards { display: grid; gap: 10px; margin-top: 12px; }
+  .month-card {
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-2);
+  }
+  .month-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .month-card-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-text); }
+  .month-card-value {
+    flex: none;
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 700;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .month-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 0; }
+  .month-card-grid > div { min-width: 0; }
+  .month-card-grid dt {
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .month-card-grid dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  /* Goals */
+  .goal-card { padding: 12px; }
+  .goal-progress-text { font-size: 12px; }
+
+  /* Heatmap: tall hero card; the legend and summary sit under the map, and the
+     zoom controls get 44 px touch targets. */
+  .heat-card #heatmap-map { height: min(62vh, 560px); min-height: 320px; }
+  .heat-card .leaflet-touch .leaflet-bar a,
+  .heat-card .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 20px; }
+}
+
+@media (min-width: 1024px) {
+  .profile-page, .stats-page, .records-page, .goals-page, .heat-page {
+    max-width: 1120px;
+    padding: 0 24px 32px;
+  }
+  .profile-desk-head, .stats-desk-head, .records-desk-head, .goals-desk-head, .heat-desk-head { display: block; padding: 20px 0 12px; }
+  .profile-grid, .records-grid, .goals-grid { padding: 0; }
+  .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .records-grid, .goals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .profile-grid .shoes-panel { grid-column: 1 / -1; }
+  .shoes-body { display: flex; flex-direction: column; gap: 16px; }
+  #shoe-form { order: -1; }
+
+  #view-profile .goal-form > label, #view-goals .goal-form > label { font-size: 12px; font-weight: 500; color: var(--color-text-muted); }
+  #view-profile .goal-form input:not([type="checkbox"]),
+  #view-profile .goal-form select,
+  #view-goals .goal-form input:not([type="checkbox"]),
+  #view-goals .goal-form select {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  #view-profile .goal-form input:focus-visible,
+  #view-profile .goal-form select:focus-visible,
+  #view-goals .goal-form input:focus-visible,
+  #view-goals .goal-form select:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    border-color: var(--color-accent);
+  }
+  #view-profile .goal-form > .btn, #view-goals .goal-form > .btn { align-self: flex-start; min-height: 40px; padding: 8px 16px; font-size: 13px; }
+  #view-profile .goal-form.inline-form { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+  #view-profile .goal-form.inline-form > label { flex: 1; width: auto; min-width: 120px; }
+  #view-profile .goal-form.inline-form > .btn { align-self: auto; }
+  .shoe-default select { min-height: 40px; padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font-size: 14px; }
+  .shoe-default select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .profile-card .export-actions .btn { width: auto; }
+  .heat-card #heatmap-map { height: calc(100vh - 300px); min-height: 420px; max-height: 720px; }
+  .heat-legend { padding: 12px 20px; }
+  .heat-summary { padding: 0 20px 14px; }
+  #view-stats #monthly-chart { height: 210px; }
+  #view-stats .table-wrap { max-height: 420px; overflow: auto; }
 }

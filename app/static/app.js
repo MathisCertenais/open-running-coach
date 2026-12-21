@@ -12,12 +12,17 @@ const state = {
   detailFromList: false,
   importFromApp: false,
   fuelFromApp: false,
+  moreSubFromApp: false,
+  lastMoreSub: null,
   currentView: "activities",
   map: null,
   trackLayer: null,
   legendControl: null,
   heatmapMap: null,
   heatLayer: null,
+  heatmapLoaded: false,
+  heatmapLoading: false,
+  heatmapQueued: false,
   activeTab: "splits",
   currentDetail: null,
   coachingTab: "fitness",
@@ -283,6 +288,9 @@ const VIEW_BY_HASH = {
   "#/more/profile": "profile",
 };
 const PRIMARY_TABS = ["home", "activities", "coaching", "planner"];
+// Views reached from More: on phones each carries a detail-style header whose
+// round back button returns to history, or lands on More for a deep link.
+const MORE_SUBVIEWS = ["import", "fuel", "stats", "records", "heatmap", "goals", "profile"];
 const APPBAR_TITLE_KEYS = {
   home: "tab.today",
   activities: "tab.activities",
@@ -312,6 +320,12 @@ function switchView(name, opts = {}) {
   if (view) view.classList.remove("hidden");
   if (name === "import") state.importFromApp = !opts.fromRoute;
   if (name === "fuel") state.fuelFromApp = !opts.fromRoute;
+  if (MORE_SUBVIEWS.includes(name)) {
+    state.moreSubFromApp = !opts.fromRoute;
+    if (!opts.fromRoute) state.lastMoreSub = name;
+  } else if (name !== "more") {
+    state.lastMoreSub = null;
+  }
   updateMobileShell(name);
   syncHash(name, opts);
 
@@ -326,6 +340,12 @@ function switchView(name, opts = {}) {
   if (name === "fuel") showFuel();
   if (name === "activities") enterActivities(opts);
   if (name === "activities" && state.map) setTimeout(() => state.map.invalidateSize(), 50);
+  // Phones: opening a More sub-view hides the row that had focus, so hand the
+  // keyboard to the new view's back button instead of letting focus drop to body.
+  if (!DESKTOP_MQ.matches && !opts.fromRoute && MORE_SUBVIEWS.includes(name)) {
+    const back = document.querySelector(`#view-${name} .m-detail-back`);
+    if (back) back.focus({ preventScroll: true });
+  }
 }
 
 // Keep the mobile app bar and bottom tabs in sync with the visible view.
@@ -336,8 +356,11 @@ function updateMobileShell(name) {
   document.body.classList.toggle("is-home", name === "home");
   document.body.classList.toggle("is-more", name === "more");
   document.body.classList.toggle("is-coaching", name === "coaching");
-  document.body.classList.toggle("is-import", name === "import");
-  document.body.classList.toggle("is-fuel", name === "fuel");
+  // Import and Fuel keep their dedicated classes; the rest of the More
+  // sub-views follow the same in-view detail header grammar.
+  for (const sub of MORE_SUBVIEWS) {
+    document.body.classList.toggle(`is-${sub}`, name === sub);
+  }
   syncActivityBodyClass();
   document.querySelectorAll(".m-tab").forEach((b) => {
     const active = b.dataset.view === name || (b.dataset.view === "more" && !PRIMARY_TABS.includes(name));
@@ -463,6 +486,19 @@ function backFromFuel() {
   switchView("more", { fromRoute: true });
 }
 
+// Profile, Stats, Records, Goals and Heatmap open from More like Fuel: the
+// round back button uses history when there is an entry to pop and lands on
+// More without stacking another entry for a deep link.
+function backFromMoreSub() {
+  if (state.moreSubFromApp) {
+    history.back();
+    return;
+  }
+  state.lastMoreSub = null;
+  history.replaceState(null, "", HASH_BY_VIEW.more);
+  switchView("more", { fromRoute: true });
+}
+
 function routeFromLocation() {
   const activityId = activityIdFromHash();
   if (activityId) {
@@ -474,6 +510,15 @@ function routeFromLocation() {
   if (view) {
     if (view !== state.currentView) {
       switchView(view, { fromRoute: true });
+      // Back from a More sub-view: return focus to the row that opened it.
+      if (view === "more" && state.lastMoreSub && !DESKTOP_MQ.matches) {
+        const row = document.querySelector(`#view-more [data-goto="${state.lastMoreSub}"]`);
+        state.lastMoreSub = null;
+        if (row) {
+          row.focus({ preventScroll: true });
+          row.scrollIntoView({ block: "nearest" });
+        }
+      }
     } else if (view === "activities") {
       // Back button or browser back from the detail lands on the list.
       showActivitiesList({ restoreScroll: true, focusId: state.selectedId });
@@ -942,33 +987,118 @@ async function saveNote() {
 
 /* ---------------------------- Heatmap ----------------------------- */
 
-function showHeatmap() {
-  if (!state.heatmapMap) {
-    state.heatmapMap = L.map("heatmap-map");
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(state.heatmapMap);
-    fetch("/api/heatmap")
-      .then((r) => r.json())
-      .then((data) => {
-        if (!data.points || !data.points.length) return;
-        state.heatLayer = L.heatLayer(data.points.map((p) => [p[0], p[1], 0.6]), {
-          radius: 22, blur: 14, maxZoom: 17, minOpacity: 0.25,
-        }).addTo(state.heatmapMap);
-        let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
-        for (const p of data.points) {
-          if (p[0] < minLat) minLat = p[0];
-          if (p[0] > maxLat) maxLat = p[0];
-          if (p[1] < minLon) minLon = p[1];
-          if (p[1] > maxLon) maxLon = p[1];
-        }
-        state.heatmapMap.fitBounds([[minLat, minLon], [maxLat, maxLon]], { padding: [20, 20] });
-      })
-      .catch(console.error);
-  } else {
-    setTimeout(() => state.heatmapMap.invalidateSize(), 50);
+// Read a theme token so canvas-drawn colours (the heat layer) follow the
+// light/dark token layer instead of carrying hard-coded hex values.
+function themeColor(name, fallback) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+// Leaflet cannot measure a display:none container and refuses to initialise
+// the same element twice: the map is created once and only its layer changes.
+function ensureHeatmapMap() {
+  if (state.heatmapMap) return state.heatmapMap;
+  const container = $("#heatmap-map");
+  if (!container || typeof L === "undefined") return null;
+  // Leaflet animates pans and zoom through JS, so the CSS reduced-motion rule
+  // does not reach it: pass the preference when the map is built.
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  state.heatmapMap = L.map(container, {
+    zoomAnimation: !reduceMotion,
+    fadeAnimation: !reduceMotion,
+  });
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(state.heatmapMap);
+  return state.heatmapMap;
+}
+
+function setHeatmapVisible(on) {
+  const mapEl = $("#heatmap-map");
+  const empty = $("#heatmap-empty");
+  const legend = $("#heatmap-legend");
+  if (mapEl) mapEl.classList.toggle("hidden", !on);
+  if (empty) empty.classList.toggle("hidden", on);
+  if (legend) legend.classList.toggle("hidden", !on);
+}
+
+function renderHeatmap(points) {
+  const map = ensureHeatmapMap();
+  if (!map) return;
+  if (!points.length) {
+    if (state.heatLayer) {
+      map.removeLayer(state.heatLayer);
+      state.heatLayer = null;
+    }
+    setHeatmapVisible(false);
+    const summary = $("#heatmap-summary");
+    if (summary) summary.textContent = "";
+    return;
   }
+  setHeatmapVisible(true);
+  if (state.heatLayer) map.removeLayer(state.heatLayer);
+  // Cool blue for rarely used paths up to the warm accent for the busiest
+  // ones: the same ramp as the legend gradient under the map.
+  const gradient = {
+    0.2: themeColor("--color-series-blue", "#71adff"),
+    0.45: themeColor("--color-series-peach", "#ffb59f"),
+    0.75: themeColor("--color-series-salmon", "#ff8b67"),
+    1: themeColor("--color-accent", "#fc4c02"),
+  };
+  state.heatLayer = L.heatLayer(points.map((p) => [p[0], p[1], 0.6]), {
+    radius: 22, blur: 14, maxZoom: 17, minOpacity: 0.25, gradient,
+  }).addTo(map);
+  let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+  for (const p of points) {
+    if (p[0] < minLat) minLat = p[0];
+    if (p[0] > maxLat) maxLat = p[0];
+    if (p[1] < minLon) minLon = p[1];
+    if (p[1] > maxLon) maxLon = p[1];
+  }
+  map.invalidateSize();
+  map.fitBounds([[minLat, minLon], [maxLat, maxLon]], { padding: [20, 20] });
+  const summary = $("#heatmap-summary");
+  if (summary) {
+    summary.textContent = t("heatmap.summary", { count: points.length.toLocaleString(locale()) });
+  }
+}
+
+async function loadHeatmap() {
+  if (state.heatmapLoading) {
+    state.heatmapQueued = true;
+    return;
+  }
+  state.heatmapLoading = true;
+  try {
+    const res = await fetch("/api/heatmap");
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    state.heatmapLoaded = true;
+    renderHeatmap(data.points || []);
+    // The view may just have been revealed; let Leaflet re-measure the card.
+    setTimeout(() => { if (state.heatmapMap) state.heatmapMap.invalidateSize(); }, 60);
+  } catch (err) {
+    state.heatmapLoaded = false;
+    console.error(err);
+  } finally {
+    state.heatmapLoading = false;
+    if (state.heatmapQueued) {
+      state.heatmapQueued = false;
+      loadHeatmap();
+    }
+  }
+}
+
+function showHeatmap() {
+  const map = ensureHeatmapMap();
+  if (!map) return;
+  // The container was display:none until now: Leaflet must re-measure it
+  // before anything is fitted, or the newly visible card stays grey.
+  const reveal = () => { if (state.heatmapMap) state.heatmapMap.invalidateSize(); };
+  requestAnimationFrame(reveal);
+  setTimeout(reveal, 80);
+  if (!state.heatmapLoaded) loadHeatmap();
 }
 
 /* ---------------------------- Records ----------------------------- */
@@ -984,61 +1114,86 @@ async function loadRecords() {
   renderMatchedRuns(mr.groups || []);
 }
 
-// Shared by the Records view and the home card so both show the same rows
-// (medal, distance, time, pace, date) and open the run the same way.
+// Empty states offer the one action that fills them: importing runs.
+function emptyActionHtml() {
+  return `<button type="button" class="btn ghost empty-action" data-view="import">${esc(t("today.import_runs"))}</button>`;
+}
+
+const ICON_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+const ICON_CHEVRON = '<svg class="row-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>';
+
+// Shared by the Records view: medal, distance, time, pace and date. The row
+// is one keyboard-operable target that opens the run.
 function renderBestEfforts(container, efforts) {
   if (!container) return;
   const medals = ["🥇", "🥈", "🥉"];
-  if (!efforts.length) { container.innerHTML = `<p class="empty-note">${esc(t("records.empty_best"))}</p>`; return; }
+  const cta = container.closest("#view-records") ? emptyActionHtml() : "";
+  if (!efforts.length) {
+    container.innerHTML = `<div class="view-empty"><p class="empty-note">${esc(t("records.empty_best"))}</p>${cta}</div>`;
+    return;
+  }
   container.innerHTML = efforts.map((e, i) => `
-    <div class="record-row" data-id="${esc(e.activity_id)}">
-      <span class="record-medal">${medals[i] || "🏅"}</span>
-      <span class="record-dist">${esc(e.label)}</span>
+    <div class="record-row" data-id="${esc(e.activity_id)}" role="button" tabindex="0">
+      <span class="record-medal" aria-hidden="true">${medals[i] || "🏅"}</span>
+      <span class="record-body">
+        <span class="record-dist">${esc(e.label)}</span>
+        <span class="record-pace">${fmtPace(e.pace_s_per_km)} · ${fmtDate(e.date)}</span>
+      </span>
       <span class="record-time">${fmtDuration(e.time_s)}</span>
-      <span class="record-pace">${fmtPace(e.pace_s_per_km)} · ${fmtDate(e.date)}</span>
+      ${ICON_CHEVRON}
     </div>`).join("");
   container.querySelectorAll(".record-row").forEach((r) => {
-    r.tabIndex = 0;
-    r.setAttribute("role", "button");
-    r.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); r.click(); }
-    });
-    r.addEventListener("click", () => {
+    const open = () => {
       switchView("activities");
       selectActivity(r.dataset.id);
+    };
+    r.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
     });
+    r.addEventListener("click", open);
   });
 }
 
 function renderMatchedRuns(groups) {
   const el = $("#matched-runs");
+  if (!el) return;
   if (!groups.length) {
-    el.innerHTML = `<p class="empty-note">${esc(t("records.empty_matched"))}</p>`;
+    el.innerHTML = `<div class="view-empty"><p class="empty-note">${esc(t("records.empty_matched"))}</p>${emptyActionHtml()}</div>`;
     return;
   }
   el.innerHTML = groups.map((g) => {
     const bestPace = Math.min(...g.map((m) => m.pace_s_per_km));
-    const cards = g.map((m) => `
-      <div class="match-card" data-id="${esc(m.id)}">
-        <span class="match-date">${fmtDate(m.date)}</span>
-        <span class="match-note">${esc(m.note || t("records.run_fallback"))}</span>
-        <span class="match-pace" ${m.pace_s_per_km === bestPace ? 'style="color:var(--orange)"' : ""}>${fmtPace(m.pace_s_per_km)}</span>
-      </div>`).join("");
+    // The fastest run of a group used to be a colour-only signal; it now
+    // carries a "best" badge next to the pace.
+    const cards = g.map((m) => {
+      const best = m.pace_s_per_km === bestPace;
+      return `
+        <div class="match-card${best ? " is-best" : ""}" data-id="${esc(m.id)}" role="button" tabindex="0">
+          <span class="match-body">
+            <span class="match-note">${esc(m.note || t("records.run_fallback"))}</span>
+            <span class="match-date">${fmtDate(m.date)}</span>
+          </span>
+          ${best ? `<span class="badge best-badge">${esc(t("records.best"))}</span>` : ""}
+          <span class="match-pace">${fmtPace(m.pace_s_per_km)}</span>
+        </div>`;
+    }).join("");
     return `<div class="match-group">
-      <div class="match-group-head">${fmtDate(g[0].date)} → ${fmtDate(g[g.length - 1].date)} · ${esc(tn("records.runs_one", "records.runs_other", g.length))} · ${fmtDistance(g[0].distance_m)}</div>
+      <div class="match-group-head">
+        <span class="match-group-range">${fmtDate(g[0].date)} → ${fmtDate(g[g.length - 1].date)}</span>
+        <span class="match-group-meta">${esc(tn("records.runs_one", "records.runs_other", g.length))} · ${fmtDistance(g[0].distance_m)}</span>
+      </div>
       ${cards}
     </div>`;
   }).join("");
   el.querySelectorAll(".match-card").forEach((c) => {
-    c.tabIndex = 0;
-    c.setAttribute("role", "button");
-    c.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.click(); }
-    });
-    c.addEventListener("click", () => {
+    const open = () => {
       switchView("activities");
       selectActivity(c.dataset.id);
+    };
+    c.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
     });
+    c.addEventListener("click", open);
   });
 }
 
@@ -1053,46 +1208,74 @@ async function loadMonthly() {
 function renderMonthly(months) {
   const chart = $("#monthly-chart");
   const table = $("#monthly-table");
+  chart.classList.toggle("is-empty", !months.length);
   if (!months.length) {
-    chart.innerHTML = `<p class="empty-note">${esc(t("stats.empty"))}</p>`;
+    chart.removeAttribute("role");
+    chart.removeAttribute("aria-label");
+    chart.innerHTML = `<div class="view-empty"><p class="empty-note">${esc(t("stats.empty"))}</p>${emptyActionHtml()}</div>`;
     table.innerHTML = "";
     return;
   }
   const maxDist = Math.max(...months.map((m) => m.distance_m));
+  // The bar chart is one image for assistive tech; the month cards (phones)
+  // and table (desktop) under it are the text alternative with every figure.
+  chart.setAttribute("role", "img");
+  chart.setAttribute("aria-label", t("stats.chart_aria"));
   chart.innerHTML = months.map((m) => {
     const short = new Date(parseInt(m.month.slice(0, 4), 10), parseInt(m.month.slice(5, 7), 10) - 1, 1)
       .toLocaleDateString(locale(), { month: "short" });
+    const pct = maxDist > 0 ? Math.max(0, (m.distance_m / maxDist) * 100) : 0;
     return `
-    <div class="month-col" title="${esc(fmtMonth(m.month))}: ${fmtDistance(m.distance_m)}">
+    <div class="month-col">
       <span class="month-value">${(m.distance_m / 1000).toFixed(0)} km</span>
-      <div class="month-bar ${m === months[months.length - 1] ? "" : "prev"}" style="height:${(m.distance_m / maxDist) * 100}%"></div>
+      <div class="month-bar-area"><div class="month-bar ${m === months[months.length - 1] ? "" : "prev"}" style="height:${pct}%"></div></div>
       <span class="month-label">${esc(short)}</span>
     </div>`;
   }).join("");
 
-  const rows = months.slice().reverse().map((m) => {
-    let delta = "";
+  const recent = months.slice().reverse().map((m) => {
+    let deltaHtml = "—";
     if (m.delta_distance_m != null) {
-      const cls = m.delta_distance_m >= 0 ? "delta-up" : "delta-down";
-      const arrow = m.delta_distance_m >= 0 ? "▲" : "▼";
-      delta = `<span class="${cls}">${arrow} ${fmtDistance(Math.abs(m.delta_distance_m))}</span>`;
+      const up = m.delta_distance_m >= 0;
+      deltaHtml = `<span class="${up ? "delta-up" : "delta-down"}">${up ? "▲" : "▼"} ${fmtDistance(Math.abs(m.delta_distance_m))}</span>`;
     }
-    return `<tr>
+    return { m, deltaHtml };
+  });
+
+  const rows = recent.map(({ m, deltaHtml }) => `<tr>
       <td>${esc(fmtMonth(m.month))}</td>
       <td class="num">${m.activities}</td>
       <td class="num">${fmtDistance(m.distance_m)}</td>
-      <td class="num">${delta}</td>
+      <td class="num">${deltaHtml}</td>
       <td class="num">${fmtDuration(m.moving_time_s)}</td>
       <td class="num">${fmtPace(m.avg_pace_s_per_km)}</td>
       <td class="num">${m.elevation_gain_m} m</td>
-    </tr>`;
-  }).join("");
+    </tr>`).join("");
+
+  // Phones get one card per month so no figure hides behind a sideways scroll.
+  const cards = recent.map(({ m, deltaHtml }) => `
+    <article class="month-card">
+      <header class="month-card-head">
+        <h4 class="month-card-title">${esc(fmtMonth(m.month))}</h4>
+        <span class="month-card-value">${fmtDistance(m.distance_m)}</span>
+      </header>
+      <dl class="month-card-grid">
+        <div><dt>${esc(t("stats.runs"))}</dt><dd>${m.activities}</dd></div>
+        <div><dt>${esc(t("stats.delta"))}</dt><dd>${deltaHtml}</dd></div>
+        <div><dt>${esc(t("common.time"))}</dt><dd>${fmtDuration(m.moving_time_s)}</dd></div>
+        <div><dt>${esc(t("common.pace"))}</dt><dd>${fmtPace(m.avg_pace_s_per_km)}</dd></div>
+        <div><dt>${esc(t("common.elev_gain"))}</dt><dd>${m.elevation_gain_m} m</dd></div>
+      </dl>
+    </article>`).join("");
 
   table.innerHTML = `
-    <table class="data" aria-label="${esc(t("stats.aria"))}">
-      <thead><tr><th scope="col">${esc(t("stats.month"))}</th><th scope="col" class="num">${esc(t("stats.runs"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("stats.delta"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
+    <div class="table-wrap stats-table-wrap" role="region" aria-label="${esc(t("stats.aria"))}" tabindex="0">
+      <table class="data" aria-label="${esc(t("stats.aria"))}">
+        <thead><tr><th scope="col">${esc(t("stats.month"))}</th><th scope="col" class="num">${esc(t("stats.runs"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("stats.delta"))}</th><th scope="col" class="num">${esc(t("common.time"))}</th><th scope="col" class="num">${esc(t("common.pace"))}</th><th scope="col" class="num">${esc(t("common.elev_gain"))}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="month-cards">${cards}</div>`;
 }
 
 /* ---------------------------- Goals ------------------------------- */
@@ -1121,24 +1304,43 @@ async function loadGoals() {
 
 function renderGoals(goals) {
   const el = $("#goals-list");
+  if (!el) return;
   if (!goals.length) {
-    el.innerHTML = `<p class="empty-note">${esc(t("goals.empty"))}</p>`;
+    el.innerHTML = `<div class="view-empty">
+      <p class="empty-note">${esc(t("goals.empty"))}</p>
+      <button type="button" class="btn ghost empty-action goals-empty-add">${esc(t("goals.empty_cta"))}</button>
+    </div>`;
+    const add = el.querySelector(".goals-empty-add");
+    if (add) {
+      add.addEventListener("click", () => {
+        const form = $("#goal-form");
+        const first = $("#goal-period");
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (form) form.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        if (first) first.focus({ preventScroll: true });
+      });
+    }
     return;
   }
   el.innerHTML = goals.map((g) => {
     const p = g.progress;
-    const pct = Math.min(100, p.percent);
+    const pct = Math.max(0, Math.min(100, p.percent));
+    const title = `${METRIC_LABELS[g.metric]} — ${PERIOD_LABELS[g.period]}`;
+    const current = fmtGoalValue(g.metric, p.current);
+    const outOf = t("goals.out_of", { target: fmtGoalValue(g.metric, g.target) });
     return `
       <div class="goal-card">
         <div class="goal-card-head">
-          <span class="goal-card-title">${esc(METRIC_LABELS[g.metric])} — ${esc(PERIOD_LABELS[g.period])}</span>
-          <span class="badge running">${Math.round(pct)}%</span>
-          <button class="btn ghost small goal-delete" data-id="${g.id}">✕</button>
+          <span class="goal-card-title">${esc(title)}</span>
+          <span class="badge running goal-pct">${Math.round(pct)}%</span>
+          <button type="button" class="btn ghost small goal-delete" data-id="${g.id}" aria-label="${esc(t("goals.delete_aria", { title }))}">${ICON_X}</button>
         </div>
-        <div class="goal-progress-track"><div class="goal-progress-fill" style="width:${pct}%"></div></div>
+        <div class="goal-progress-track" role="progressbar" aria-label="${esc(title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-valuetext="${esc(`${current} ${outOf}`)}">
+          <div class="goal-progress-fill" style="width:${pct}%"></div>
+        </div>
         <div class="goal-progress-text">
-          <span>${fmtGoalValue(g.metric, p.current)}</span>
-          <span>${esc(t("goals.out_of", { target: fmtGoalValue(g.metric, g.target) }))}</span>
+          <span>${esc(current)}</span>
+          <span>${esc(outOf)}</span>
         </div>
       </div>`;
   }).join("");
@@ -3221,20 +3423,36 @@ function renderWeights(weights, currentWeight) {
   const list = $("#weight-list");
   if (!chart || !list) return;
   if (!weights.length) {
-    chart.innerHTML = `<p class="empty-note">${esc(t("weight.empty"))}</p>`;
+    chart.removeAttribute("role");
+    chart.removeAttribute("aria-label");
+    chart.innerHTML = `<div class="view-empty">
+      <p class="empty-note">${esc(t("weight.empty"))}</p>
+      <button type="button" class="btn ghost empty-action weight-empty-add">${esc(t("weight.add_cta"))}</button>
+    </div>`;
+    const add = chart.querySelector(".weight-empty-add");
+    if (add) {
+      add.addEventListener("click", () => {
+        const input = $("#weight-kg");
+        const form = $("#weight-form");
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (form) form.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        if (input) input.focus({ preventScroll: true });
+      });
+    }
     list.innerHTML = "";
     return;
   }
   const asc = weights.slice().sort((a, b) => a.date.localeCompare(b.date));
-  svgLineChart(chart, [{ color: "#10b981", points: asc.map((w) => ({ y: w.weight_kg })), area: true, dots: true }], {
+  svgLineChart(chart, [{ color: themeColor("--color-series-blue", "#71adff"), points: asc.map((w) => ({ y: w.weight_kg })), area: true, dots: true }], {
     height: 160, includeZero: false, yFormat: "num",
     xLabels: asc.map((w) => shortDay(w.date)),
+    ariaLabel: t("weight.chart_aria"),
   });
   list.innerHTML = weights.map((w) => `
     <div class="weight-row">
       <span class="weight-date">${esc(fmtDay(w.date))}</span>
       <span class="weight-value">${w.weight_kg} kg</span>
-      <button class="btn ghost small weight-delete" data-id="${w.id}">✕</button>
+      <button type="button" class="btn ghost small weight-delete" data-id="${w.id}" aria-label="${esc(t("weight.delete_aria", { date: fmtDay(w.date) }))}">${ICON_X}</button>
     </div>`).join("");
   list.querySelectorAll(".weight-delete").forEach((b) => b.addEventListener("click", async () => {
     await fetch(`/api/weights/${b.dataset.id}`, { method: "DELETE" });
@@ -3413,6 +3631,13 @@ async function loadShoes() {
   const data = await fetch("/api/shoes").then((r) => r.json());
   state.shoes = data.shoes || [];
   renderShoes();
+  // Adding, retiring or deleting a pair changes the default-shoe options: keep
+  // the current choice and the auto-assign toggle instead of leaving stale ones.
+  const select = $("#shoe-default");
+  const toggle = $("#shoe-auto");
+  if (select && toggle) {
+    renderDefaultShoe({ shoe_id: select.value || null, auto_assign: toggle.checked });
+  }
   populateShoeSelect(state.currentDetail && state.currentDetail.shoe ? state.currentDetail.shoe.id : null);
 }
 
@@ -3420,7 +3645,20 @@ function renderShoes() {
   const el = $("#shoes-list");
   if (!el) return;
   if (!state.shoes.length) {
-    el.innerHTML = `<p class="empty-note">${esc(t("shoes.empty"))}</p>`;
+    el.innerHTML = `<div class="view-empty">
+      <p class="empty-note">${esc(t("shoes.empty"))}</p>
+      <button type="button" class="btn ghost empty-action shoes-empty-add">${esc(t("shoes.add"))}</button>
+    </div>`;
+    const add = el.querySelector(".shoes-empty-add");
+    if (add) {
+      add.addEventListener("click", () => {
+        const input = $("#shoe-name");
+        const form = $("#shoe-form");
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (form) form.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        if (input) input.focus({ preventScroll: true });
+      });
+    }
     return;
   }
   el.innerHTML = state.shoes.map((s) => {
@@ -3428,19 +3666,23 @@ function renderShoes() {
     const pct = s.threshold_km > 0 ? Math.min(100, (km / s.threshold_km) * 100) : 0;
     const over = s.threshold_km > 0 && km >= s.threshold_km;
     const cls = over ? "over" : (pct > 80 ? "warn" : "");
+    const retireLabel = s.retired
+      ? t("shoes.restore_aria", { name: s.name })
+      : t("shoes.retire_aria", { name: s.name });
     return `
       <div class="shoe-card ${s.retired ? "retired" : ""}" data-id="${s.id}">
         <div class="shoe-card-head">
-          <b>${esc(s.name)}</b>
+          <b class="shoe-name">${esc(s.name)}</b>
           ${s.retired ? `<span class="badge unknown">${esc(t("shoes.retired"))}</span>` : ""}
           <span class="shoe-km">${km.toFixed(0)} / ${s.threshold_km.toFixed(0)} km</span>
         </div>
         ${s.notes ? `<div class="shoe-notes muted">${esc(s.notes)}</div>` : ""}
-        <div class="shoe-bar"><div class="shoe-bar-fill ${cls}" style="width:${pct}%"></div></div>
+        <div class="shoe-bar" role="progressbar" aria-label="${esc(t("shoes.mileage_aria", { name: s.name }))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><div class="shoe-bar-fill ${cls}" style="width:${pct}%"></div></div>
         <div class="shoe-actions">
           <span class="muted">${esc(tn("shoes.runs_one", "shoes.runs_other", s.activities_count))}</span>
-          <button class="btn ghost small shoe-retire" data-id="${s.id}">${esc(s.retired ? t("shoes.restore") : t("shoes.retire"))}</button>
-          <button class="btn ghost small shoe-delete" data-id="${s.id}">✕</button>
+          ${over ? `<span class="badge caution shoe-over">${esc(t("shoes.over_badge"))}</span>` : ""}
+          <button type="button" class="btn ghost small shoe-retire" data-id="${s.id}" aria-label="${esc(retireLabel)}">${esc(s.retired ? t("shoes.restore") : t("shoes.retire"))}</button>
+          <button type="button" class="btn ghost small shoe-delete" data-id="${s.id}" aria-label="${esc(t("shoes.delete_aria", { name: s.name }))}">${ICON_X}</button>
         </div>
       </div>`;
   }).join("");
@@ -4252,7 +4494,7 @@ async function reloadData() {
     await fetch("/api/reload", { method: "POST" });
     await loadActivities(true);
     if (state.currentView === "home") showHome();
-    if (state.currentView === "heatmap") { state.heatmapMap = null; showHeatmap(); }
+    if (state.currentView === "heatmap") { state.heatmapLoaded = false; loadHeatmap(); }
     if (state.currentView === "records") loadRecords();
     if (state.currentView === "stats") loadMonthly();
     if (state.currentView === "coaching") renderCoachingTab();
@@ -4637,6 +4879,12 @@ const importBack = $("#import-back");
 if (importBack) importBack.addEventListener("click", backFromImport);
 const fuelBack = $("#fuel-back");
 if (fuelBack) fuelBack.addEventListener("click", backFromFuel);
+// The other More sub-views (Profile, Stats, Records, Goals, Heatmap) share the
+// same round back button: history when there is an entry, More for a deep link.
+for (const id of ["profile-back", "stats-back", "records-back", "goals-back", "heatmap-back"]) {
+  const back = document.getElementById(id);
+  if (back) back.addEventListener("click", backFromMoreSub);
+}
 
 // In-view navigation buttons carrying data-view (the Today hero "+" button)
 // switch views like a tab; the desktop nav buttons and mobile tabs already

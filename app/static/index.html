@@ -325,70 +325,120 @@
   </section>
 
   <!-- ================= Heatmap view ================= -->
-  <section id="view-heatmap" class="view hidden">
-    <div class="view-head">
-      <h2 data-i18n="heatmap.title">Personal heatmap</h2>
-      <p class="view-sub" data-i18n="heatmap.sub">All your routes overlaid. The more a zone is used, the more intense it is.</p>
+  <section id="view-heatmap" class="view hidden" aria-labelledby="heatmap-title">
+    <div class="heat-page">
+      <!-- Mobile detail header, same pattern as Fuel and Import. -->
+      <header class="heat-mhead">
+        <button type="button" class="m-detail-back" id="heatmap-back" aria-label="Back" data-i18n-attr="aria-label:a11y.back">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h1 class="heat-mhead-title" id="heatmap-title" data-i18n="heatmap.title">Personal heatmap</h1>
+      </header>
+
+      <!-- Desktop heading; the mobile detail header and lead replace it on phones. -->
+      <div class="view-head heat-desk-head">
+        <h2 data-i18n="heatmap.title">Personal heatmap</h2>
+        <p class="view-sub" data-i18n="heatmap.sub">All your routes overlaid. The more a zone is used, the more intense it is.</p>
+      </div>
+      <p class="heat-lead" data-i18n="heatmap.sub">All your routes overlaid. The more a zone is used, the more intense it is.</p>
+
+      <div class="heat-card">
+        <div id="heatmap-map" role="region" aria-label="Route heatmap" data-i18n-attr="aria-label:heatmap.map_aria"></div>
+        <div class="heat-empty hidden" id="heatmap-empty">
+          <p class="empty-note" data-i18n="heatmap.empty">No GPS track to draw yet. Import a run with GPS to see your routes here.</p>
+          <button type="button" class="btn" data-view="import" data-i18n="today.import_runs">Import runs</button>
+        </div>
+        <div class="heat-legend" id="heatmap-legend">
+          <span class="heat-legend-label" data-i18n="heatmap.less">Less</span>
+          <span class="heat-legend-bar" aria-hidden="true"></span>
+          <span class="heat-legend-label" data-i18n="heatmap.more">More</span>
+        </div>
+        <p class="heat-summary" id="heatmap-summary" role="status" aria-live="polite"></p>
+      </div>
     </div>
-    <div id="heatmap-map"></div>
   </section>
 
   <!-- ================= Records view ================= -->
-  <section id="view-records" class="view hidden">
-    <div class="view-head"><h2 data-i18n="records.title">Records &amp; routes</h2></div>
-    <div class="records-grid">
-      <div class="panel">
-        <h3 data-i18n="records.best_efforts">Best efforts</h3>
-        <p class="panel-sub" data-i18n="records.best_efforts_sub">Your best times per reference distance (moving time). Click an effort to open its run.</p>
-        <div id="best-efforts"></div>
-      </div>
-      <div class="panel">
-        <h3 data-i18n="records.matched_title">Repeated routes (matched runs)</h3>
-        <p class="panel-sub" data-i18n="records.matched_sub">Identical routes, to track your progression.</p>
-        <div id="matched-runs"></div>
+  <section id="view-records" class="view hidden" aria-labelledby="records-title">
+    <div class="records-page">
+      <header class="records-mhead">
+        <button type="button" class="m-detail-back" id="records-back" aria-label="Back" data-i18n-attr="aria-label:a11y.back">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h1 class="records-mhead-title" id="records-title" data-i18n="records.title">Records &amp; routes</h1>
+      </header>
+      <div class="view-head records-desk-head"><h2 data-i18n="records.title">Records &amp; routes</h2></div>
+      <div class="records-grid">
+        <section class="panel records-card" aria-labelledby="records-best-title">
+          <h3 id="records-best-title" data-i18n="records.best_efforts">Best efforts</h3>
+          <p class="panel-sub" data-i18n="records.best_efforts_sub">Your best times per reference distance (moving time). Open an effort to see its run.</p>
+          <div id="best-efforts"></div>
+        </section>
+        <section class="panel records-card" aria-labelledby="records-matched-title">
+          <h3 id="records-matched-title" data-i18n="records.matched_title">Repeated routes (matched runs)</h3>
+          <p class="panel-sub" data-i18n="records.matched_sub">Identical routes, to track your progression.</p>
+          <div id="matched-runs"></div>
+        </section>
       </div>
     </div>
   </section>
 
   <!-- ================= Statistics view ================= -->
-  <section id="view-stats" class="view hidden">
-    <div class="view-head"><h2 data-i18n="stats.title">Monthly statistics</h2></div>
-    <div class="panel">
-      <div id="monthly-chart"></div>
-      <div id="monthly-table"></div>
+  <section id="view-stats" class="view hidden" aria-labelledby="stats-title">
+    <div class="stats-page">
+      <header class="stats-mhead">
+        <button type="button" class="m-detail-back" id="stats-back" aria-label="Back" data-i18n-attr="aria-label:a11y.back">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h1 class="stats-mhead-title" id="stats-title" data-i18n="stats.title">Monthly statistics</h1>
+      </header>
+      <div class="view-head stats-desk-head"><h2 data-i18n="stats.title">Monthly statistics</h2></div>
+      <section class="panel stats-card" aria-labelledby="stats-distance-title">
+        <h3 id="stats-distance-title" data-i18n="stats.distance_title">Distance per month</h3>
+        <div id="monthly-chart"></div>
+        <div id="monthly-table"></div>
+      </section>
     </div>
   </section>
 
   <!-- ================= Goals view ================= -->
-  <section id="view-goals" class="view hidden">
-    <div class="view-head"><h2 data-i18n="nav.goals">Goals</h2></div>
-    <div class="goals-grid">
-      <div class="panel">
-        <h3 data-i18n="goals.new_title">New goal</h3>
-        <form id="goal-form" class="goal-form">
-          <label><span data-i18n="goals.period">Period</span>
-            <select id="goal-period">
-              <option value="weekly" data-i18n="period.weekly">This week</option>
-              <option value="monthly" data-i18n="period.monthly">This month</option>
-              <option value="yearly" data-i18n="period.yearly">This year</option>
-            </select>
-          </label>
-          <label><span data-i18n="goals.metric">Metric</span>
-            <select id="goal-metric">
-              <option value="distance" data-i18n="metric.distance">Distance</option>
-              <option value="time" data-i18n="metric.time">Time</option>
-              <option value="elevation" data-i18n="metric.elevation">Elevation</option>
-            </select>
-          </label>
-          <label id="goal-target-label"><span data-i18n="goals.target_label_km">Target (km)</span>
-            <input type="number" id="goal-target" step="0.1" min="0" placeholder="e.g. 40" data-i18n-attr="placeholder:common.placeholder.example_40" />
-          </label>
-          <button type="submit" class="btn" data-i18n="common.add">Add</button>
-        </form>
-      </div>
-      <div class="panel">
-        <h3 data-i18n="goals.progress_title">Progress</h3>
-        <div id="goals-list"></div>
+  <section id="view-goals" class="view hidden" aria-labelledby="goals-title">
+    <div class="goals-page">
+      <header class="goals-mhead">
+        <button type="button" class="m-detail-back" id="goals-back" aria-label="Back" data-i18n-attr="aria-label:a11y.back">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h1 class="goals-mhead-title" id="goals-title" data-i18n="nav.goals">Goals</h1>
+      </header>
+      <div class="view-head goals-desk-head"><h2 data-i18n="nav.goals">Goals</h2></div>
+      <div class="goals-grid">
+        <section class="panel goals-card" aria-labelledby="goals-new-title">
+          <h3 id="goals-new-title" data-i18n="goals.new_title">New goal</h3>
+          <form id="goal-form" class="goal-form">
+            <label><span data-i18n="goals.period">Period</span>
+              <select id="goal-period">
+                <option value="weekly" data-i18n="period.weekly">This week</option>
+                <option value="monthly" data-i18n="period.monthly">This month</option>
+                <option value="yearly" data-i18n="period.yearly">This year</option>
+              </select>
+            </label>
+            <label><span data-i18n="goals.metric">Metric</span>
+              <select id="goal-metric">
+                <option value="distance" data-i18n="metric.distance">Distance</option>
+                <option value="time" data-i18n="metric.time">Time</option>
+                <option value="elevation" data-i18n="metric.elevation">Elevation</option>
+              </select>
+            </label>
+            <label id="goal-target-label"><span data-i18n="goals.target_label_km">Target (km)</span>
+              <input type="number" id="goal-target" step="0.1" min="0" placeholder="e.g. 40" data-i18n-attr="placeholder:common.placeholder.example_40" />
+            </label>
+            <button type="submit" class="btn" data-i18n="common.add">Add</button>
+          </form>
+        </section>
+        <section class="panel goals-card" aria-labelledby="goals-progress-title">
+          <h3 id="goals-progress-title" data-i18n="goals.progress_title">Progress</h3>
+          <div id="goals-list"></div>
+        </section>
       </div>
     </div>
   </section>
@@ -546,114 +596,128 @@
   </section>
 
   <!-- ================= Profile view ================= -->
-  <section id="view-profile" class="view hidden">
-    <div class="view-head"><h2 data-i18n="nav.profile">Profile</h2></div>
-    <div class="profile-grid">
-      <div class="panel">
-        <h3 data-i18n="profile.athlete">Athlete</h3>
-        <form id="profile-form" class="goal-form">
-          <label><span data-i18n="common.name">Name</span>
-            <input type="text" id="profile-name" placeholder="Your name" data-i18n-attr="placeholder:common.placeholder.your_name" />
-          </label>
-          <label><span data-i18n="common.height_cm">Height (cm)</span>
-            <input type="number" id="profile-height" step="1" min="0" placeholder="e.g. 178" data-i18n-attr="placeholder:common.placeholder.example_178" />
-          </label>
-          <label><span data-i18n="common.birth_date">Birth date</span>
-            <input type="date" id="profile-birth" />
-          </label>
-          <button type="submit" class="btn" data-i18n="common.save">Save</button>
-        </form>
-        <div class="profile-derived" id="profile-derived"></div>
-      </div>
+  <section id="view-profile" class="view hidden" aria-labelledby="profile-title">
+    <div class="profile-page">
+      <!-- Mobile detail header, same pattern as Fuel and Import. -->
+      <header class="profile-mhead">
+        <button type="button" class="m-detail-back" id="profile-back" aria-label="Back" data-i18n-attr="aria-label:a11y.back">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h1 class="profile-mhead-title" id="profile-title" data-i18n="nav.profile">Profile</h1>
+      </header>
 
-      <div class="panel">
-        <h3 data-i18n="weight.title">Weight tracking</h3>
-        <p class="panel-sub" data-i18n="weight.sub">Log your weight over time to follow its evolution.</p>
-        <div id="weight-chart"></div>
-        <form id="weight-form" class="goal-form inline-form">
-          <label><span data-i18n="common.date">Date</span>
-            <input type="date" id="weight-date" />
-          </label>
-          <label><span data-i18n="weight.kg">Weight (kg)</span>
-            <input type="number" id="weight-kg" step="0.1" min="0" placeholder="e.g. 72.5" data-i18n-attr="placeholder:weight.placeholder.example" />
-          </label>
-          <button type="submit" class="btn" data-i18n="common.add">Add</button>
-        </form>
-        <div id="weight-list" class="weight-list"></div>
-      </div>
+      <!-- Desktop heading; the mobile detail header replaces it on phones. -->
+      <div class="view-head profile-desk-head"><h2 data-i18n="nav.profile">Profile</h2></div>
 
-      <div class="panel shoes-panel">
-        <h3 data-i18n="shoes.title">Shoes</h3>
-        <p class="panel-sub" data-i18n="shoes.sub">Track the mileage of each pair. Assign a shoe to each run in the activity view; its mileage adds up automatically.</p>
-        <form id="shoe-form" class="goal-form inline-form">
-          <label><span data-i18n="common.name">Name</span>
-            <input type="text" id="shoe-name" placeholder="e.g. Asics Gel Nimbus" data-i18n-attr="placeholder:shoes.placeholder.name" />
-          </label>
-          <label><span data-i18n="shoes.threshold">Retirement threshold (km)</span>
-            <input type="number" id="shoe-threshold" step="10" min="0" value="600" />
-          </label>
-          <label><span data-i18n="common.notes">Notes</span>
-            <input type="text" id="shoe-notes" placeholder="optional" data-i18n-attr="placeholder:common.placeholder.optional" />
-          </label>
-          <button type="submit" class="btn" data-i18n="shoes.add">Add shoe</button>
-        </form>
-        <div id="shoes-list" class="shoes-list"></div>
+      <div class="profile-grid">
+        <section class="panel profile-card" aria-labelledby="profile-athlete-title">
+          <h3 id="profile-athlete-title" data-i18n="profile.athlete">Athlete</h3>
+          <form id="profile-form" class="goal-form">
+            <label><span data-i18n="common.name">Name</span>
+              <input type="text" id="profile-name" placeholder="Your name" data-i18n-attr="placeholder:common.placeholder.your_name" />
+            </label>
+            <label><span data-i18n="common.height_cm">Height (cm)</span>
+              <input type="number" id="profile-height" step="1" min="0" placeholder="e.g. 178" data-i18n-attr="placeholder:common.placeholder.example_178" />
+            </label>
+            <label><span data-i18n="common.birth_date">Birth date</span>
+              <input type="date" id="profile-birth" />
+            </label>
+            <button type="submit" class="btn" data-i18n="common.save">Save</button>
+          </form>
+          <div class="profile-derived" id="profile-derived"></div>
+        </section>
 
-        <div class="shoe-default">
-          <h4 data-i18n="shoes.new_runs">New runs</h4>
-          <label><span data-i18n="shoes.default_label">Default shoe</span>
-            <select id="shoe-default">
-              <option value="" data-i18n="common.none">— none —</option>
-            </select>
-          </label>
-          <label class="checkbox-row">
-            <input type="checkbox" id="shoe-auto" />
-            <span data-i18n="shoes.auto_assign">Assign it automatically to runs that have no shoe</span>
-          </label>
-          <p class="panel-sub" id="shoe-default-status" role="status" aria-live="polite"></p>
-        </div>
-      </div>
+        <section class="panel profile-card" aria-labelledby="profile-weight-title">
+          <h3 id="profile-weight-title" data-i18n="weight.title">Weight tracking</h3>
+          <p class="panel-sub" data-i18n="weight.sub">Log your weight over time to follow its evolution.</p>
+          <div id="weight-chart" class="profile-chart"></div>
+          <form id="weight-form" class="goal-form inline-form">
+            <label><span data-i18n="common.date">Date</span>
+              <input type="date" id="weight-date" />
+            </label>
+            <label><span data-i18n="weight.kg">Weight (kg)</span>
+              <input type="number" id="weight-kg" step="0.1" min="0" placeholder="e.g. 72.5" data-i18n-attr="placeholder:weight.placeholder.example" />
+            </label>
+            <button type="submit" class="btn" data-i18n="common.add">Add</button>
+          </form>
+          <div id="weight-list" class="weight-list"></div>
+        </section>
 
-      <div class="panel" id="injury-panel">
-        <h3 data-i18n="injuries.title">Injury watch</h3>
-        <p class="panel-sub" data-i18n="injuries.sub">
-          Built from the pain you report in each run's post-run check-in — there
-          is nothing to record twice. A hard strength session in the two days
-          before the pain first appeared is shown as a possible link, with the
-          exercises that load the same muscles.
-        </p>
-        <div id="injury-body"></div>
-      </div>
+        <section class="panel profile-card shoes-panel" aria-labelledby="profile-shoes-title">
+          <h3 id="profile-shoes-title" data-i18n="shoes.title">Shoes</h3>
+          <p class="panel-sub" data-i18n="shoes.sub">Track the mileage of each pair. Assign a shoe to each run in the activity view; its mileage adds up automatically.</p>
+          <div class="shoes-body">
+            <div id="shoes-list" class="shoes-list"></div>
+            <form id="shoe-form" class="goal-form inline-form">
+              <label><span data-i18n="common.name">Name</span>
+                <input type="text" id="shoe-name" placeholder="e.g. Asics Gel Nimbus" data-i18n-attr="placeholder:shoes.placeholder.name" />
+              </label>
+              <label><span data-i18n="shoes.threshold">Retirement threshold (km)</span>
+                <input type="number" id="shoe-threshold" step="10" min="0" value="600" />
+              </label>
+              <label><span data-i18n="common.notes">Notes</span>
+                <input type="text" id="shoe-notes" placeholder="optional" data-i18n-attr="placeholder:common.placeholder.optional" />
+              </label>
+              <button type="submit" class="btn" data-i18n="shoes.add">Add shoe</button>
+            </form>
+          </div>
 
-      <div class="panel" id="export-panel">
-        <h3 data-i18n="export.title">Export for a coach or physiotherapist</h3>
-        <p class="panel-sub" data-i18n="export.sub">
-          One page: totals, load, intensity distribution, injury episodes with
-          the days before them, recent strength sessions and shoe mileage.
-          Generated locally; nothing is uploaded.
-        </p>
-        <div class="export-actions">
-          <a class="btn" id="export-markdown-link" href="/api/export/markdown" data-i18n="export.download_markdown">Download Markdown</a>
-          <a class="btn ghost" id="export-report-link" href="/report" target="_blank" rel="noopener" data-i18n="export.print_pdf">Print / Save as PDF</a>
-        </div>
-      </div>
+          <div class="shoe-default">
+            <h4 data-i18n="shoes.new_runs">New runs</h4>
+            <label><span data-i18n="shoes.default_label">Default shoe</span>
+              <select id="shoe-default">
+                <option value="" data-i18n="common.none">— none —</option>
+              </select>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="shoe-auto" />
+              <span data-i18n="shoes.auto_assign">Assign it automatically to runs that have no shoe</span>
+            </label>
+            <p class="panel-sub" id="shoe-default-status" role="status" aria-live="polite"></p>
+          </div>
+        </section>
 
-      <div class="panel hidden" id="account-panel">
-        <h3 data-i18n="account.title">Your data</h3>
-        <p class="panel-sub">
-          <span data-i18n-html="account.sub">Signed in as <strong id="account-email">…</strong>. This deployment
-          keeps one workspace per verified address, and nobody else can read it.</span>
-        </p>
-        <div class="export-actions">
-          <a class="btn" id="account-export" href="/api/account/export" download data-i18n="account.download_all">Download all my data</a>
-        </div>
-        <form id="account-delete-form" class="goal-form">
-          <label><span data-i18n="account.confirm_label">Type your email address to confirm deletion</span>
-            <input type="email" id="account-confirm" autocomplete="off" spellcheck="false" placeholder="you@example.com" data-i18n-attr="placeholder:account.confirm_placeholder" />
-          </label>
-          <button type="submit" class="btn ghost" id="account-delete" disabled data-i18n="account.delete_button">Delete my data</button>
-        </form>
-        <p class="panel-sub" id="account-status" role="status" aria-live="polite"></p>
+        <section class="panel profile-card" id="injury-panel" aria-labelledby="profile-injury-title">
+          <h3 id="profile-injury-title" data-i18n="injuries.title">Injury watch</h3>
+          <p class="panel-sub" data-i18n="injuries.sub">
+            Built from the pain you report in each run's post-run check-in — there
+            is nothing to record twice. A hard strength session in the two days
+            before the pain first appeared is shown as a possible link, with the
+            exercises that load the same muscles.
+          </p>
+          <div id="injury-body"></div>
+        </section>
+
+        <section class="panel profile-card" id="export-panel" aria-labelledby="profile-export-title">
+          <h3 id="profile-export-title" data-i18n="export.title">Export for a coach or physiotherapist</h3>
+          <p class="panel-sub" data-i18n="export.sub">
+            One page: totals, load, intensity distribution, injury episodes with
+            the days before them, recent strength sessions and shoe mileage.
+            Generated locally; nothing is uploaded.
+          </p>
+          <div class="export-actions">
+            <a class="btn" id="export-markdown-link" href="/api/export/markdown" data-i18n="export.download_markdown">Download Markdown</a>
+            <a class="btn ghost" id="export-report-link" href="/report" target="_blank" rel="noopener" data-i18n="export.print_pdf">Print / Save as PDF</a>
+          </div>
+        </section>
+
+        <section class="panel profile-card hidden" id="account-panel" aria-labelledby="profile-account-title">
+          <h3 id="profile-account-title" data-i18n="account.title">Your data</h3>
+          <p class="panel-sub">
+            <span data-i18n-html="account.sub">Signed in as <strong id="account-email">…</strong>. This deployment
+            keeps one workspace per verified address, and nobody else can read it.</span>
+          </p>
+          <div class="export-actions">
+            <a class="btn" id="account-export" href="/api/account/export" download data-i18n="account.download_all">Download all my data</a>
+          </div>
+          <form id="account-delete-form" class="goal-form account-delete-form">
+            <label><span data-i18n="account.confirm_label">Type your email address to confirm deletion</span>
+              <input type="email" id="account-confirm" autocomplete="off" spellcheck="false" placeholder="you@example.com" data-i18n-attr="placeholder:account.confirm_placeholder" />
+            </label>
+            <button type="submit" class="btn ghost danger" id="account-delete" disabled data-i18n="account.delete_button">Delete my data</button>
+          </form>
+          <p class="panel-sub" id="account-status" role="status" aria-live="polite"></p>
+        </section>
       </div>
     </div>
   </section>

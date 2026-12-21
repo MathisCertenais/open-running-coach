@@ -73,8 +73,10 @@ dedicated machine.
 - Migration (2026-12-21): the staging Lima 2.3.1 VM named `coach` on the owner's
   laptop (Ubuntu 24.04 arm64) ran the app until the switch; its `coach-data`
   volume was exported with `docker compose down`, copied (SHA-256 matched) and
-  restored into the mini's `coach_coach-data` volume (owner uid 10001). The VM
-  and its volume are kept stopped as a fallback.
+  restored into the mini's `coach_coach-data` volume (owner uid 10001). Once the
+  mini was verified live the VM and its volume were deleted (`limactl delete
+  coach`): there is no fallback copy, only the mini's data (encrypted backups
+  remain an open item in `docs/privacy/README.md`).
 - The service is up 24/7 with the mini and the box; `restart: unless-stopped`
   brings the compose services back after a reboot once LUKS is unlocked.
 

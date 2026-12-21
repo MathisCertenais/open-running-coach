@@ -29,6 +29,9 @@ from . import analysis, coach_llm, coaching, injuries, pacing
 from . import connectors as connectors_mod
 from . import exercises as exercises_mod
 from . import report as report_mod
+from . import roster as roster_mod
+from . import scan as scan_mod
+from . import sharing as sharing_mod
 from . import uploads as uploads_mod
 from .config import (
     DATA_WATCH_SECONDS,
@@ -55,7 +58,7 @@ from .config import (
     is_server_mode,
 )
 from .connectors import wger_api
-from .parsers import SUPPORTED_EXTENSIONS, Activity, parse_file
+from .parsers import Activity
 from .tenancy import (
     Workspace,
     current_identity,
@@ -67,6 +70,7 @@ from .tenancy import (
     reset_current_workspace,
     set_current_identity,
     set_current_workspace,
+    store_for,
     workspace_for,
     workspace_id,
 )
@@ -91,8 +95,8 @@ _SERVER_DISABLED_PATHS = frozenset(
 _SERVER_DISABLED_PREFIXES = ("/api/coaching/models", "/api/wger/")
 
 # Account routes describe a hosted identity: they do not exist for the
-# single-user local app.
-_LOCAL_DISABLED_PREFIXES = ("/api/account",)
+# single-user local app. Coach roster sharing does the same (ADR-0014).
+_LOCAL_DISABLED_PREFIXES = ("/api/account", "/api/sharing", "/api/roster")
 
 # Which workspace folder an upload category writes to.
 _UPLOAD_DIRECTORY_FIELDS = {
@@ -222,24 +226,10 @@ _activities: dict[str, dict[str, Activity]] = {}
 _signatures: dict[str, Optional[tuple]] = {}
 
 
-def _iter_running_files(workspace: Workspace) -> list[Path]:
-    """Running files from the workspace's running folder (and its data root)."""
-    files = []
-    for directory in (workspace.running_dir, workspace.root / "data"):
-        if not directory.exists():
-            continue
-        for ext in SUPPORTED_EXTENSIONS:
-            files.extend(directory.glob("*" + ext))
-    return sorted(
-        {p.resolve() for p in files if p.is_file()},
-        key=lambda p: (p.parent.name, p.name),
-    )
-
-
 def _data_signature(workspace: Workspace) -> tuple:
     """Signature of a workspace's data folders, to detect file changes."""
     items = []
-    for path in _iter_running_files(workspace):
+    for path in scan_mod.iter_running_files(workspace):
         items.append((str(path), path.stat().st_mtime_ns))
     for directory in (workspace.nutrition_dir, workspace.workout_dir):
         if not directory.exists():
@@ -250,64 +240,13 @@ def _data_signature(workspace: Workspace) -> tuple:
     return tuple(sorted(items))
 
 
-def _fingerprint(act: Activity) -> tuple:
-    """Fingerprint used to dedupe the same run imported from multiple sources.
-
-    Keyed on the first/last GPS timestamps (points with coordinates — stable
-    across formats) plus a coarse distance bucket. Moving time and the raw
-    start/end (which can include no-coordinate markers) are intentionally
-    avoided.
-    """
-    stats = activity_mod.compute_stats(act)
-    times = [
-        p.time
-        for p in act.points
-        if p.lat is not None and p.lon is not None and p.time is not None
-    ]
-
-    def stamp(t):
-        return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") if t else None
-
-    return (
-        stamp(times[0]) if times else None,
-        stamp(times[-1]) if times else None,
-        round(stats["distance_m"] / 200.0),  # ~200 m buckets
-    )
-
-
-def _quality(act: Activity) -> int:
-    """Richness score used to keep the best copy of a duplicated run."""
-    score = len(act.points)
-    score += len(act.segments) * 1000
-    if any(p.hr is not None for p in act.points):
-        score += 500
-    if any(p.cadence is not None for p in act.points):
-        score += 200
-    return score
-
-
 def _rescan() -> None:
     """(Re)parse the current workspace's files and import external exports."""
     workspace = current_workspace()
     store = get_store()
-    parsed: dict[str, Activity] = {}
-
-    acts: list[Activity] = []
-    for path in _iter_running_files(workspace):
-        act = parse_file(path)
-        if act is not None and act.points:
-            acts.append(act)
-
-    # Dedupe by fingerprint, keeping the richest copy of each run.
-    best: dict[tuple, Activity] = {}
-    for act in acts:
-        key = _fingerprint(act)
-        prev = best.get(key)
-        if prev is None or _quality(act) > _quality(prev):
-            best[key] = act
-
-    for act in best.values():
-        parsed[act.id] = act
+    # The parse itself is read-only and shared with the coach roster; the
+    # cache, connector imports, auto-shoe and signature stay owner-only here.
+    parsed = scan_mod.scan_activities(workspace)
     _activities[workspace.id] = parsed
 
     # Import external domains (only new/changed files are processed).
@@ -1804,32 +1743,53 @@ def api_account_export() -> FileResponse:
     )
 
 
-@app.post("/api/account/delete")
-async def api_account_delete(request: Request) -> dict:
-    """Delete this identity's workspace: the directory and the cached store.
-
-    There is no CSRF token layer, and the tunnel's session cookie may be
-    SameSite=None, so a form post from another site could otherwise reach this
-    route. It therefore accepts only a JSON content type (a cross-origin form
-    cannot send one without a CORS preflight it will not get) and refuses any
-    Sec-Fetch-Site other than same-origin/none. A missing header is allowed for
-    non-browser clients, which cannot be driven by a third-party page.
-    """
-    identity = _identity_or_404()
+def _require_json_content_type(request: Request) -> None:
+    """Refuse a state-changing request whose body is not declared as JSON."""
     content_type = request.headers.get("content-type", "").lower()
     if not content_type.startswith("application/json"):
         raise HTTPException(status_code=415, detail="A JSON body is required")
+
+
+def _require_same_origin(request: Request) -> None:
+    """Refuse a state-changing request a browser marks as cross-site.
+
+    There is no CSRF token layer, and the tunnel's session cookie may be
+    SameSite=None, so a form or fetch from another site could otherwise reach
+    a state-changing route. A missing header is allowed for non-browser
+    clients, which cannot be driven by a third-party page.
+    """
     fetch_site = request.headers.get("sec-fetch-site")
     if fetch_site is not None and fetch_site.strip().lower() not in (
         "same-origin",
         "none",
     ):
         raise HTTPException(status_code=403, detail="Cross-site request refused")
+
+
+async def _json_object(request: Request) -> dict:
+    """Decode a JSON object body, refusing invalid JSON or a non-object."""
     try:
         payload = await request.json()
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid JSON body")
-    confirm = payload.get("confirm") if isinstance(payload, dict) else None
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+    return payload
+
+
+@app.post("/api/account/delete")
+async def api_account_delete(request: Request) -> dict:
+    """Delete this identity's workspace: the directory and the cached store.
+
+    It accepts only a JSON content type (a cross-origin form cannot send one
+    without a CORS preflight it will not get) and refuses any Sec-Fetch-Site
+    other than same-origin/none (see ``_require_same_origin``).
+    """
+    identity = _identity_or_404()
+    _require_json_content_type(request)
+    _require_same_origin(request)
+    payload = await _json_object(request)
+    confirm = payload.get("confirm")
     if not isinstance(confirm, str) or (
         confirm.strip().lower() != identity.strip().lower()
     ):
@@ -1843,6 +1803,106 @@ async def api_account_delete(request: Request) -> dict:
         _activities.pop(workspace_id(identity), None)
         _signatures.pop(workspace_id(identity), None)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Coach roster sharing (hosted mode only, ADR-0014)
+# ---------------------------------------------------------------------------
+@app.get("/api/sharing/grants")
+def api_sharing_grants() -> dict:
+    """The athlete's own grants, active and revoked, with their last read."""
+    _identity_or_404()
+    return {"grants": sharing_mod.list_grants(get_store())}
+
+
+@app.post("/api/sharing/grants")
+async def api_sharing_create_grant(request: Request) -> dict:
+    """Create a grant for a named coach address after explicit consent.
+
+    Same-origin guard as /api/account/delete: a JSON content type and a
+    Sec-Fetch-Site check of same-origin/none.
+    """
+    _identity_or_404()
+    _require_json_content_type(request)
+    _require_same_origin(request)
+    payload = await _json_object(request)
+    try:
+        grant = sharing_mod.create_grant(
+            get_store(),
+            current_workspace().id,
+            payload.get("coach_email"),
+            payload.get("share_pain", False),
+            payload.get("consent"),
+        )
+    except sharing_mod.SharingError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {
+        "grant": grant,
+        "coach_known": sharing_mod.coach_known(grant["coach_email"]),
+    }
+
+
+@app.delete("/api/sharing/grants/{grant_id}")
+def api_sharing_revoke_grant(grant_id: str, request: Request) -> dict:
+    """Revoke one of the caller's own grants; idempotent once revoked.
+
+    A DELETE carries no body, so the POST's JSON content-type check does not
+    apply; the Sec-Fetch-Site check still does, the same anti-CSRF rule as
+    /api/account/delete. A cross-origin form cannot issue DELETE and a
+    cross-origin fetch would need a preflight it will not get.
+    """
+    _identity_or_404()
+    _require_same_origin(request)
+    if not sharing_mod.revoke_grant(get_store(), grant_id):
+        raise HTTPException(status_code=404, detail="Grant not found")
+    return {"ok": True}
+
+
+@app.get("/api/roster")
+def api_roster() -> dict:
+    """The active grants held by the caller, one roster row per athlete.
+
+    Recomputed from the workspaces on every request (no cross-request cache),
+    so a revocation is effective on the next request without a restart.
+    """
+    identity = _identity_or_404()
+    coach_id = workspace_id(identity)
+    today = datetime.now(timezone.utc).date()
+    athletes = []
+    for found in sharing_mod.iter_active_grants(coach_id):
+        store = store_for(found.workspace.id)
+        if store is None:
+            # The athlete's workspace vanished between the scan and the open.
+            continue
+        activities = list(scan_mod.scan_activities(found.workspace).values())
+        row = roster_mod.roster_row(activities, store, today, found.grant)
+        row["last_access_at"] = sharing_mod.record_access(store, found.grant["id"])
+        athletes.append(row)
+    athletes.sort(
+        key=lambda row: (not row["flags"], row["name"].casefold(), row["grant_id"])
+    )
+    return {"athletes": athletes}
+
+
+@app.get("/api/roster/{grant_id}")
+def api_roster_athlete(grant_id: str) -> dict:
+    """One athlete's allow-listed view for an active grant held by the caller.
+
+    Unknown grant, revoked grant and someone else's grant all answer 404, so
+    the route is not an oracle for who granted whom (ADR-0014).
+    """
+    identity = _identity_or_404()
+    found = sharing_mod.find_active_grant(workspace_id(identity), grant_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    store = store_for(found.workspace.id)
+    if store is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    activities = list(scan_mod.scan_activities(found.workspace).values())
+    today = datetime.now(timezone.utc).date()
+    view = roster_mod.athlete_view(activities, store, today, found.grant)
+    sharing_mod.record_access(store, found.grant["id"])
+    return view
 
 
 # ---------------------------------------------------------------------------

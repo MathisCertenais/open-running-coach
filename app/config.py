@@ -608,3 +608,22 @@ INSIGHT_ENERGY_LOW = 2.0
 INSIGHT_NUTRITION_LOGS_MIN = 3
 INSIGHT_SUPPLEMENT_DAYS_MIN = 1
 INSIGHT_SUPPORT_SESSIONS_MIN = 3
+
+# ---------------------------------------------------------------------------
+# Coach roster sharing (ADR-0014)
+# ---------------------------------------------------------------------------
+# Opaque grant ids: secrets.token_urlsafe(GRANT_ID_BYTES). The id is the only
+# handle a coach ever holds, so it must not be guessable.
+GRANT_ID_BYTES = 16
+# Version of the consent wording the athlete accepts when creating a grant.
+# Change it whenever the list of shared fields or the notice sentence changes:
+# the grant records the version the athlete actually agreed to.
+SHARING_CONSENT_VERSION = "2026-12-21"
+# Window of the roster row's run count and distance ("runs_7d", "distance_7d_m").
+ROSTER_WINDOW_DAYS = 7
+# Number of recent activity rows in the coach's athlete view.
+ROSTER_ACTIVITY_LIMIT = 10
+# Window of the opt-in pain flag: "reported pain in the last N days".
+PAIN_FLAG_DAYS = 14
+# Pain reports inside that window that raise the recurring-pain flag.
+PAIN_FLAG_RECURRING_REPORTS = 2

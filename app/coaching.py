@@ -663,11 +663,20 @@ def performance_profile(activities: list[Activity]) -> dict:
     }
 
 
-def intensity_distribution(activities: list[Activity]) -> dict:
-    """Time split across easy / moderate / hard (by grade-adjusted pace)."""
+def intensity_distribution(
+    activities: list[Activity], today: Optional[date] = None
+) -> dict:
+    """Time split across easy / moderate / hard (by grade-adjusted pace).
+
+    ``today`` pins the end of the windows (midnight UTC) for callers that must
+    stay off the wall clock, such as the coach roster; it defaults to now.
+    """
+    if today is not None:
+        now = datetime(today.year, today.month, today.day, tzinfo=timezone.utc)
+    else:
+        now = datetime.now(timezone.utc)
 
     def _window(days: int) -> dict:
-        now = datetime.now(timezone.utc)
         cutoff = now - timedelta(days=days)
         groups = {name: {"time_s": 0.0, "distance_m": 0.0} for name in INTENSITY_GROUPS}
         for a in activities:

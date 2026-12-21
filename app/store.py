@@ -228,6 +228,38 @@ class Store:
             # Lightweight migrations for databases created before these columns.
             self._ensure_column("nutrition_log", "macros", "TEXT NOT NULL DEFAULT '{}'")
             self._ensure_column("nutrition_log", "steps", "INTEGER")
+            # Coach roster sharing (ADR-0014): additive, so existing databases
+            # gain the tables on their next open with no backfill.
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS grants (
+                    id              TEXT PRIMARY KEY,
+                    coach_email     TEXT NOT NULL,
+                    coach_id        TEXT NOT NULL,
+                    share_pain      INTEGER NOT NULL DEFAULT 0,
+                    consent_version TEXT NOT NULL,
+                    created_at      TEXT NOT NULL,
+                    revoked_at      TEXT
+                )
+                """
+            )
+            self._conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_grants_coach ON grants (coach_id)
+                """
+            )
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS grant_access (
+                    grant_id  TEXT NOT NULL,
+                    day       TEXT NOT NULL,
+                    first_at  TEXT NOT NULL,
+                    last_at   TEXT NOT NULL,
+                    reads     INTEGER NOT NULL DEFAULT 1,
+                    PRIMARY KEY (grant_id, day)
+                )
+                """
+            )
 
     def _ensure_column(self, table: str, column: str, ddl: str) -> None:
         cols = [
@@ -960,6 +992,157 @@ class Store:
         with self._conn:
             self._conn.execute("DELETE FROM sessions WHERE source = ?", (source,))
         self.delete_orphan_exercises()
+
+    # ------------------------------------------------------------------
+    # Coach roster grants (ADR-0014)
+    # ------------------------------------------------------------------
+    def add_grant(
+        self,
+        grant_id: str,
+        coach_email: str,
+        coach_id: str,
+        share_pain: bool,
+        consent_version: str,
+        created_at: str,
+    ) -> None:
+        """Insert a grant row for one coach address."""
+        with self._conn:
+            self._conn.execute(
+                """
+                INSERT INTO grants (
+                    id, coach_email, coach_id, share_pain, consent_version,
+                    created_at, revoked_at
+                ) VALUES (?, ?, ?, ?, ?, ?, NULL)
+                """,
+                (
+                    grant_id,
+                    coach_email,
+                    coach_id,
+                    1 if share_pain else 0,
+                    consent_version,
+                    created_at,
+                ),
+            )
+
+    def get_grant(self, grant_id: str) -> Optional[dict]:
+        """One grant row by id, active or revoked."""
+        row = self._conn.execute(
+            """
+            SELECT id, coach_email, coach_id, share_pain, consent_version,
+                   created_at, revoked_at
+            FROM grants WHERE id = ?
+            """,
+            (grant_id,),
+        ).fetchone()
+        return self._grant_row(row) if row else None
+
+    def list_grants(self) -> list[dict]:
+        """All grant rows: active first, newest first."""
+        rows = self._conn.execute(
+            """
+            SELECT id, coach_email, coach_id, share_pain, consent_version,
+                   created_at, revoked_at
+            FROM grants
+            ORDER BY (revoked_at IS NOT NULL), created_at DESC, rowid DESC
+            """
+        ).fetchall()
+        return [self._grant_row(row) for row in rows]
+
+    def active_grant(self, grant_id: str) -> Optional[dict]:
+        """One active (not revoked) grant by id, or None."""
+        row = self._conn.execute(
+            """
+            SELECT id, coach_email, coach_id, share_pain, consent_version,
+                   created_at, revoked_at
+            FROM grants WHERE id = ? AND revoked_at IS NULL
+            """,
+            (grant_id,),
+        ).fetchone()
+        return self._grant_row(row) if row else None
+
+    def active_grant_for_coach(self, coach_id: str) -> Optional[dict]:
+        """The most recent active grant for a coach address, or None."""
+        row = self._conn.execute(
+            """
+            SELECT id, coach_email, coach_id, share_pain, consent_version,
+                   created_at, revoked_at
+            FROM grants
+            WHERE coach_id = ? AND revoked_at IS NULL
+            ORDER BY created_at DESC, rowid DESC LIMIT 1
+            """,
+            (coach_id,),
+        ).fetchone()
+        return self._grant_row(row) if row else None
+
+    def revoke_grant(self, grant_id: str, revoked_at: str) -> bool:
+        """Set revoked_at on an active grant; False when none was active."""
+        with self._conn:
+            cur = self._conn.execute(
+                """
+                UPDATE grants SET revoked_at = ?
+                WHERE id = ? AND revoked_at IS NULL
+                """,
+                (revoked_at, grant_id),
+            )
+        return cur.rowcount > 0
+
+    def touch_grant_access(self, grant_id: str, day: str, at: str) -> None:
+        """Upsert the grant's access row for one UTC day and count the read."""
+        with self._conn:
+            self._conn.execute(
+                """
+                INSERT INTO grant_access (grant_id, day, first_at, last_at, reads)
+                VALUES (?, ?, ?, ?, 1)
+                ON CONFLICT(grant_id, day) DO UPDATE SET
+                    last_at = excluded.last_at,
+                    reads = grant_access.reads + 1
+                """,
+                (grant_id, day, at, at),
+            )
+
+    def grant_access_summary(self, grant_id: str) -> dict:
+        """Last read timestamp and total read count of one grant."""
+        row = self._conn.execute(
+            """
+            SELECT MAX(last_at), COALESCE(SUM(reads), 0)
+            FROM grant_access WHERE grant_id = ?
+            """,
+            (grant_id,),
+        ).fetchone()
+        return {"last_access_at": row[0], "reads": int(row[1] or 0)}
+
+    def grant_access_days(self, grant_id: str) -> list[dict]:
+        """The daily access rows of one grant, oldest day first."""
+        rows = self._conn.execute(
+            """
+            SELECT day, first_at, last_at, reads
+            FROM grant_access WHERE grant_id = ? ORDER BY day
+            """,
+            (grant_id,),
+        ).fetchall()
+        return [
+            {
+                "day": row[0],
+                "first_at": row[1],
+                "last_at": row[2],
+                "reads": int(row[3]),
+            }
+            for row in rows
+        ]
+
+    @staticmethod
+    def _grant_row(row) -> dict:
+        # Positional access so the row factory (Row or tuple) cannot surprise
+        # the caller, the same convention as get_profile.
+        return {
+            "id": row[0],
+            "coach_email": row[1],
+            "coach_id": row[2],
+            "share_pain": bool(row[3]),
+            "consent_version": row[4],
+            "created_at": row[5],
+            "revoked_at": row[6],
+        }
 
     def close(self) -> None:
         self._conn.close()

@@ -17,7 +17,7 @@ import threading
 from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from . import config
 from .store import Store
@@ -121,6 +121,30 @@ def reset_current_identity(token: Token) -> None:
     _current_identity.reset(token)
 
 
+def workspace_exists(identity: str) -> bool:
+    """True when the identity already has a workspace directory.
+
+    Creates nothing: the sharing form uses it only as a spelling hint for the
+    coach's address (ADR-0014).
+    """
+    return (config.DATA_USERS_DIR / workspace_id(identity)).is_dir()
+
+
+def iter_workspaces() -> Iterator[Workspace]:
+    """Yield existing workspaces under DATA_USERS_DIR without creating anything.
+
+    Only the directory layout is built; no database is opened and nothing is
+    written. A missing DATA_USERS_DIR yields nothing. The roster scan opens
+    each ``coach.db`` itself, read-only, and skips the ones that do not exist.
+    """
+    users_root = config.DATA_USERS_DIR
+    if not users_root.is_dir():
+        return
+    for entry in sorted(users_root.iterdir()):
+        if entry.is_dir():
+            yield _build_workspace(entry.name, entry)
+
+
 def workspace_for(identity: str) -> Workspace:
     """Return the identity's workspace, creating its folder on first use.
 
@@ -187,6 +211,26 @@ def get_store() -> WorkspaceStore:
         if store is None:
             store = WorkspaceStore(Store(workspace.db_path))
             _stores[workspace.id] = store
+        return store
+
+
+def store_for(identifier: str) -> WorkspaceStore | None:
+    """The cached store of an existing workspace, or None when it is gone.
+
+    Shares the ``_stores`` cache and its lock with :func:`get_store`, so the
+    roster read sees the same connection the athlete's own requests use. Unlike
+    :func:`workspace_for` it never creates a directory or a database: a roster
+    request must not resurrect a deleted athlete's workspace (ADR-0014).
+    """
+    db_path = config.DATA_USERS_DIR / identifier / "coach.db"
+    with _stores_lock:
+        store = _stores.get(identifier)
+        if store is not None:
+            return store
+        if not db_path.is_file():
+            return None
+        store = WorkspaceStore(Store(db_path))
+        _stores[identifier] = store
         return store
 
 

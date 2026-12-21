@@ -69,7 +69,11 @@ class LoopRoute:
     def __init__(self, rng: random.Random, loop_length_m: float):
         self.loop_length = loop_length_m
         # A few harmonics keep the loop free of self-intersections (r > 0).
-        a1, a2, a3 = rng.uniform(0.05, 0.12), rng.uniform(0.03, 0.07), rng.uniform(0.01, 0.04)
+        a1, a2, a3 = (
+            rng.uniform(0.05, 0.12),
+            rng.uniform(0.03, 0.07),
+            rng.uniform(0.01, 0.04),
+        )
         p1, p2, p3 = rng.uniform(0, 6.28), rng.uniform(0, 6.28), rng.uniform(0, 6.28)
         aspect = rng.uniform(0.78, 1.0)
         radius = rng.uniform(500.0, 950.0)
@@ -131,7 +135,9 @@ class LoopRoute:
         return lat, lon
 
 
-def _build_hills(total_distance_m: float, rng: random.Random) -> list[tuple[float, float, float, float]]:
+def _build_hills(
+    total_distance_m: float, rng: random.Random
+) -> list[tuple[float, float, float, float]]:
     """Return (start_m, climb_m, descent_m, height_m) bumps along the route.
 
     Short 4-5% hills spread over the run: light elevation (roughly 25-70 m of
@@ -178,7 +184,9 @@ def _elevation_m(
 # ---------------------------------------------------------------------------
 # Session plans
 # ---------------------------------------------------------------------------
-def _segments(kind: str, rng: random.Random, week_index: int) -> list[tuple[float, float]]:
+def _segments(
+    kind: str, rng: random.Random, week_index: int
+) -> list[tuple[float, float]]:
     """Return (distance_m, pace_s_per_km) blocks for a session."""
     progress = week_index / 9.0  # gradual build over the ten weeks
 
@@ -209,7 +217,9 @@ def _segments(kind: str, rng: random.Random, week_index: int) -> list[tuple[floa
 
     # intervals: warm-up, N x 1000 m at interval pace with 400 m jog, cool-down
     reps = 6 if week_index >= 2 else 5
-    blocks: list[tuple[float, float]] = [(rng.uniform(1800.0, 2200.0), pace(*PACE_EASY))]
+    blocks: list[tuple[float, float]] = [
+        (rng.uniform(1800.0, 2200.0), pace(*PACE_EASY))
+    ]
     for _ in range(reps):
         blocks.append((1000.0, pace(*PACE_INTERVAL)))
         blocks.append((400.0, pace(372.0, 386.0)))
@@ -230,14 +240,30 @@ def _session_label(kind: str, rng: random.Random) -> str:
 
 def _session_time(kind: str, rng: random.Random) -> time:
     if kind == "long":
-        return time(8, rng.randint(45, 59)) if rng.random() < 0.5 else time(8, rng.randint(30, 44))
+        return (
+            time(8, rng.randint(45, 59))
+            if rng.random() < 0.5
+            else time(8, rng.randint(30, 44))
+        )
     if kind == "recovery":
         return time(8, rng.randint(30, 50))
     if kind == "intervals":
-        return time(7, rng.randint(5, 25)) if rng.random() < 0.6 else time(18, rng.randint(15, 35))
+        return (
+            time(7, rng.randint(5, 25))
+            if rng.random() < 0.6
+            else time(18, rng.randint(15, 35))
+        )
     if kind == "tempo":
-        return time(18, rng.randint(15, 35)) if rng.random() < 0.55 else time(7, rng.randint(10, 30))
-    return time(7, rng.randint(5, 30)) if rng.random() < 0.6 else time(18, rng.randint(15, 40))
+        return (
+            time(18, rng.randint(15, 35))
+            if rng.random() < 0.55
+            else time(7, rng.randint(10, 30))
+        )
+    return (
+        time(7, rng.randint(5, 30))
+        if rng.random() < 0.6
+        else time(18, rng.randint(15, 40))
+    )
 
 
 def _write_gpx(
@@ -322,7 +348,13 @@ def _week_plan(week_index: int) -> list[tuple[int, str]]:
     """Sessions of one week. Even weeks have 4 runs, odd weeks have 5."""
     if week_index % 2 == 0:
         return [(TUE, "easy"), (THU, "tempo"), (SAT, "recovery"), (SUN, "long")]
-    return [(TUE, "easy"), (WED, "intervals"), (FRI, "tempo"), (SAT, "recovery"), (SUN, "long")]
+    return [
+        (TUE, "easy"),
+        (WED, "intervals"),
+        (FRI, "tempo"),
+        (SAT, "recovery"),
+        (SUN, "long"),
+    ]
 
 
 def generate(output_dir: Path, seed: int = 20261219) -> dict:
@@ -341,7 +373,9 @@ def generate(output_dir: Path, seed: int = 20261219) -> dict:
             start = _start_utc(day, _session_time(kind, rng))
             blocks = _segments(kind, rng, week_index)
             total_distance = sum(d for d, _ in blocks)
-            loop_length = total_distance if total_distance <= 12000.0 else total_distance / 2.0
+            loop_length = (
+                total_distance if total_distance <= 12000.0 else total_distance / 2.0
+            )
             route = LoopRoute(rng, loop_length)
             name = _session_label(kind, rng)
             filename = f"{day.isoformat()}-{kind}-run.gpx"
@@ -380,8 +414,12 @@ def generate(output_dir: Path, seed: int = 20261219) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("output_dir", type=Path, help="Folder to write the GPX files into")
-    parser.add_argument("--seed", type=int, default=20261219, help="Random seed (default: 20261219)")
+    parser.add_argument(
+        "output_dir", type=Path, help="Folder to write the GPX files into"
+    )
+    parser.add_argument(
+        "--seed", type=int, default=20261219, help="Random seed (default: 20261219)"
+    )
     args = parser.parse_args()
     summary = generate(args.output_dir, args.seed)
     print(
@@ -389,7 +427,10 @@ def main() -> None:
         f"{summary['total_hours']} h) from {summary['start']} to {summary['end']} "
         f"into {args.output_dir}"
     )
-    print("Sessions: " + ", ".join(f"{k}={v}" for k, v in sorted(summary["kinds"].items())))
+    print(
+        "Sessions: "
+        + ", ".join(f"{k}={v}" for k, v in sorted(summary["kinds"].items()))
+    )
 
 
 if __name__ == "__main__":

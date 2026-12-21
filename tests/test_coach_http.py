@@ -124,7 +124,9 @@ def test_the_session_id_is_stable_across_requests(monkeypatch):
     coach_llm._send(model, [{"role": "user", "content": "one"}])
     coach_llm._send(model, [{"role": "user", "content": "two"}])
 
-    sessions = [{k.lower(): v for k, v in h.items()}["x-opencode-session"] for h in seen]
+    sessions = [
+        {k.lower(): v for k, v in h.items()}["x-opencode-session"] for h in seen
+    ]
     assert sessions[0] == sessions[1]
 
 

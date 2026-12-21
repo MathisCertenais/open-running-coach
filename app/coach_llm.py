@@ -215,7 +215,9 @@ def _local_registry() -> dict:
             for entry in local.get("models", [])
             if isinstance(entry, dict) and entry.get("id")
         ],
-        "hidden": [item for item in (local.get("hidden") or []) if isinstance(item, str)],
+        "hidden": [
+            item for item in (local.get("hidden") or []) if isinstance(item, str)
+        ],
         "default": local.get("default"),
     }
 
@@ -227,9 +229,7 @@ def _write_local_registry(models: list[dict], hidden: list[str], default=None) -
         payload["default"] = default
     if hidden:
         payload["hidden"] = hidden
-    LOCAL_MODELS_FILE.write_text(
-        json.dumps(payload, indent=2) + "\n", encoding="utf-8"
-    )
+    LOCAL_MODELS_FILE.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 def _load_models() -> tuple[list[dict], Optional[str]]:
@@ -469,7 +469,9 @@ def update_model(model_id: str, payload: dict) -> Optional[dict]:
     """
     local = _local_registry()
     entries, hidden = local["models"], local["hidden"]
-    index = next((i for i, entry in enumerate(entries) if entry["id"] == model_id), None)
+    index = next(
+        (i for i, entry in enumerate(entries) if entry["id"] == model_id), None
+    )
 
     fields = _entry_fields(payload)
     if index is None:

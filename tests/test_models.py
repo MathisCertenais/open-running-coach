@@ -235,7 +235,9 @@ def test_the_ui_can_see_where_each_model_comes_from(registry):
 
 
 def test_a_plain_shipped_model_is_reported_as_shipped(registry):
-    assert {m["id"]: m["source"] for m in coach_llm.list_models()} == {"shipped": "shipped"}
+    assert {m["id"]: m["source"] for m in coach_llm.list_models()} == {
+        "shipped": "shipped"
+    }
 
 
 def _key_file(tmp_path):
@@ -280,7 +282,9 @@ def test_a_model_can_be_edited_without_resending_the_key(registry):
     assert updated["model"] == "gpt-4o"
     assert updated["apiBase"] == "https://gateway.example.com/v1"
     assert updated["configured"] is True
-    assert "COACH_MODEL_MY_GATEWAY_KEY=sk-first" in _key_file(registry).read_text("utf-8")
+    assert "COACH_MODEL_MY_GATEWAY_KEY=sk-first" in _key_file(registry).read_text(
+        "utf-8"
+    )
 
 
 def test_editing_rotates_the_key_in_place(registry):

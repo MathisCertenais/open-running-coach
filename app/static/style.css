@@ -210,6 +210,9 @@ html, body {
 .summary-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
 
 .btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--border);
   background: var(--card);
   border-radius: 8px;
@@ -1547,35 +1550,76 @@ body.onboarding-open { overflow: hidden; }
 .m-appbar,
 .m-tabbar { display: none; }
 
+/* Desktop keeps the header + sidebar; the More view is only a phone hub, but
+   a #/more deep link still renders readably in the centred column. */
+@media (min-width: 1024px) {
+  .more-page { max-width: 1120px; padding: 0 24px 32px; }
+  .more-hero { padding: 20px 0 12px; }
+  .more-title {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 600;
+    letter-spacing: -0.25px;
+  }
+  .m-more { max-width: 720px; }
+}
+
 /* The header controls move between the desktop header and the More view. */
 .header-controls { display: contents; }
 .m-control-label { display: none; }
+/* In the desktop header the controls stay icon-only and compact: the row
+   labels, values, icons and chevrons exist for the More settings card only. */
+.topbar .m-row-icon,
+.topbar .m-row-label,
+.topbar .m-row-value,
+.topbar .m-row-chevron { display: none; }
 
-.m-more {
+/* ----- More view (Stitch "Plus" screen) ----- */
+.more-page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 4px 16px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  padding: 0 calc(16px + env(safe-area-inset-right, 0px)) 24px calc(16px + env(safe-area-inset-left, 0px));
 }
-.m-list {
-  list-style: none;
+.more-hero { padding: calc(24px + env(safe-area-inset-top, 0px)) 0 12px; }
+.more-title {
   margin: 0;
-  padding: 0;
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-text);
+}
+.m-more { display: flex; flex-direction: column; gap: 24px; }
+.more-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.more-section-title {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.more-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   overflow: hidden;
 }
-.m-list li + li { border-top: 1px solid var(--color-border); }
+.more-card > * + * { border-top: 1px solid var(--color-border); }
+/* Settings rows use the same hairline; an inset shadow keeps the 56 px row
+   geometry identical whether the separator sits on the row or its wrapper. */
+.m-settings-controls .control-group + .control-group {
+  box-shadow: inset 0 1px 0 var(--color-border);
+}
 .m-row {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 12px 16px;
+  min-height: 56px;
+  padding: 8px 16px;
   border: 0;
   background: transparent;
   color: var(--color-text);
@@ -1584,40 +1628,95 @@ body.onboarding-open { overflow: hidden; }
   line-height: 22px;
   text-align: left;
   cursor: pointer;
+  transition: background-color 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
 }
 .m-row:hover { background: var(--color-surface-2); }
-.m-row:focus-visible { outline-offset: -3px; }
-.m-row-icon { width: 22px; height: 22px; flex: none; color: var(--color-text-muted); }
-.m-row-label { flex: 1; font-weight: 500; }
-.m-row-chevron { width: 18px; height: 18px; flex: none; color: var(--color-text-subtle); }
-
-.m-settings {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  padding: 16px;
-}
-.m-settings h3 { margin: 0 0 12px; font-size: 17px; line-height: 24px; font-weight: 600; }
-.m-settings-controls > .header-controls {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.m-settings-controls .control-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.m-settings-controls .m-control-label {
-  display: block;
-  font-size: 12px;
-  line-height: 16px;
+.m-row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.m-row-icon { display: block; width: 22px; height: 22px; flex: none; color: var(--color-text-muted); }
+.m-row-chevron { display: block; width: 20px; height: 20px; flex: none; color: var(--color-text-subtle); }
+.m-row-label { flex: 1; min-width: 0; }
+.m-row-value {
+  flex: none;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
-.m-settings-controls .btn-icon,
-.m-settings-controls .lang-select { width: 100%; height: 48px; }
-.m-settings-controls .btn-icon { font-size: 18px; }
+/* The primary row ("Add runs") carries the single accent in the card. */
+.m-row--primary .m-row-icon { color: var(--color-accent); }
+.m-row--primary .m-row-label { font-size: 16px; line-height: 22px; font-weight: 600; }
+
+/* Settings rows: the same row idiom as the navigation rows, driven by the
+   real #lang-select, #theme-toggle and #reload-btn controls. */
+.m-settings-controls { display: flex; flex-direction: column; }
+.m-settings-controls:empty { display: none; }
+.m-settings-controls .control-group { position: relative; min-width: 0; }
+.m-settings-controls .control-group--lang {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background-color 100ms ease-out;
+}
+.m-settings-controls .control-group--lang:hover { background: var(--color-surface-2); }
+/* A 3 px focus ring on the whole row: the select itself is visually hidden. */
+.m-settings-controls .control-group--lang:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.m-settings-controls .control-group--lang .m-control-label {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-text);
+}
+/* The native select covers the row so a tap or click anywhere opens it while
+   keyboard and screen-reader users still get a real labelled <select>. */
+.m-settings-controls .control-group--lang .lang-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.m-settings-controls .btn-icon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-settings-controls .btn-icon:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border-color: transparent;
+}
+.m-settings-controls .btn-icon:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.m-settings-controls .btn-icon-glyph { display: none; }
 
 @media (max-width: 1023.98px) {
   :root {
@@ -1630,9 +1729,11 @@ body.onboarding-open { overflow: hidden; }
      inside the view instead of the app bar, so the top inset is the only thing
      reserved above it. */
   body.is-home,
+  body.is-more,
   body.is-coaching,
   body.is-import { --top-h: env(safe-area-inset-top, 0px); }
   body.is-home .m-appbar,
+  body.is-more .m-appbar,
   body.is-coaching .m-appbar,
   body.is-import .m-appbar { display: none; }
   /* Coaching tables keep their columns readable and scroll inside .table-wrap. */
@@ -1674,9 +1775,6 @@ body.onboarding-open { overflow: hidden; }
     cursor: pointer;
   }
   .m-appbar-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
-  /* The app bar already names the view, so the in-view title is redundant here. */
-  #view-more .view-head { display: none; }
-  .m-more { padding-top: 16px; }
   .data-toast { left: 12px; right: 12px; bottom: calc(var(--bottom-h) + 12px); }
 
   .m-tabbar {
@@ -1815,7 +1913,7 @@ table.data th.num { font-variant-numeric: tabular-nums; }
 :root[data-theme="dark"] .leaflet-bar a:hover { background: var(--surface-2); }
 
 /* ----- Theme toggle ----- */
-#theme-toggle { font-size: 15px; line-height: 1; }
+.topbar #theme-toggle { font-size: 15px; line-height: 1; }
 
 /* ----- Import view (Stitch "Importer" / "Importer — Résultats") ----- */
 .import-page {

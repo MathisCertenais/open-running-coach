@@ -92,20 +92,37 @@
       <div class="summary-item"><span class="summary-value" id="sum-elevation">–</span><span class="summary-label" data-i18n="summary.elevation">elevation</span></div>
     </div>
     <div class="header-controls" id="header-controls">
-      <div class="control-group">
-        <span class="m-control-label" data-i18n="lang.label">Language</span>
+      <!-- One markup for both layouts: compact controls in the desktop header
+           (row-only parts hidden from 1024 px up) and full Stitch rows when
+           app.js moves #header-controls into the More view's settings card. -->
+      <div class="control-group control-group--lang">
+        <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+        <label class="m-control-label" for="lang-select" data-i18n="lang.label">Language</label>
         <select class="lang-select" id="lang-select" aria-label="Language" title="Language" data-i18n-attr="aria-label:lang.label;title:lang.label">
           <option value="en">EN</option>
           <option value="fr">FR</option>
         </select>
+        <span class="m-row-value" id="lang-value" aria-hidden="true" data-i18n="more.lang_value">English</span>
+        <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
       </div>
-      <div class="control-group">
+      <div class="control-group control-group--theme">
         <span class="m-control-label" data-i18n="more.theme">Theme</span>
-        <button class="btn-icon" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme" title="Switch theme" data-i18n-attr="aria-label:a11y.theme_toggle;title:a11y.theme_title">🌙</button>
+        <button class="btn-icon" id="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark theme" title="Switch theme" data-i18n-attr="aria-label:a11y.theme_toggle;title:a11y.theme_title">
+          <span class="btn-icon-glyph" id="theme-glyph" aria-hidden="true">🌙</span>
+          <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span class="m-row-label" data-i18n="more.theme">Theme</span>
+          <span class="m-row-value" id="theme-value" data-i18n="theme.dark">Dark</span>
+          <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
       </div>
-      <div class="control-group">
+      <div class="control-group control-group--reload">
         <span class="m-control-label" data-i18n="more.data">Data</span>
-        <button class="btn-icon" id="reload-btn" title="Re-read the data/ folder" aria-label="Reload data" data-i18n-attr="title:a11y.reload_title;aria-label:a11y.reload_label">↻</button>
+        <button class="btn-icon" id="reload-btn" type="button" title="Re-read the data/ folder" aria-label="Reload data" data-i18n-attr="title:a11y.reload_title;aria-label:a11y.reload_label">
+          <span class="btn-icon-glyph" aria-hidden="true">↻</span>
+          <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          <span class="m-row-label" data-i18n="a11y.reload_label">Reload data</span>
+          <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
       </div>
     </div>
   </header>
@@ -610,66 +627,65 @@
 
   <!-- ================= More (mobile hub: secondary views + settings) ================= -->
   <section id="view-more" class="view hidden" aria-labelledby="more-title">
-    <div class="view-head"><h2 id="more-title" data-i18n="nav.more">More</h2></div>
-    <div class="m-more">
-      <ul class="m-list" role="list">
-        <li>
-          <button type="button" class="m-row" data-goto="import">
-            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-            <span class="m-row-label" data-i18n="nav.import">Import</span>
-            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="m-row" data-goto="fuel">
-            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
-            <span class="m-row-label" data-i18n="nav.fuel">Fuel</span>
-            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="m-row" data-goto="stats">
-            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-            <span class="m-row-label" data-i18n="nav.stats">Stats</span>
-            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="m-row" data-goto="records">
-            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-            <span class="m-row-label" data-i18n="nav.records">Records</span>
-            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="m-row" data-goto="heatmap">
-            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>
-            <span class="m-row-label" data-i18n="nav.heatmap">Heatmap</span>
-            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="m-row" data-goto="goals">
-            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-            <span class="m-row-label" data-i18n="nav.goals">Goals</span>
-            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="m-row" data-goto="profile">
-            <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span class="m-row-label" data-i18n="nav.profile">Profile</span>
-            <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </li>
-      </ul>
+    <div class="more-page">
+      <header class="more-hero">
+        <h1 id="more-title" class="more-title" data-i18n="tab.more">More</h1>
+      </header>
+      <div class="m-more">
+        <section class="more-section" aria-labelledby="more-training-title">
+          <h2 class="more-section-title" id="more-training-title" data-i18n="more.training">Training</h2>
+          <div class="more-card">
+            <button type="button" class="m-row m-row--primary" data-goto="import">
+              <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+              <span class="m-row-label" data-i18n="more.add_runs">Add runs</span>
+              <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button type="button" class="m-row" data-goto="fuel">
+              <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+              <span class="m-row-label" data-i18n="nav.fuel">Fuel</span>
+              <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button type="button" class="m-row" data-goto="stats">
+              <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              <span class="m-row-label" data-i18n="nav.stats">Stats</span>
+              <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button type="button" class="m-row" data-goto="records">
+              <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+              <span class="m-row-label" data-i18n="nav.records">Records</span>
+              <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button type="button" class="m-row" data-goto="heatmap">
+              <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>
+              <span class="m-row-label" data-i18n="nav.heatmap">Heatmap</span>
+              <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button type="button" class="m-row" data-goto="goals">
+              <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+              <span class="m-row-label" data-i18n="nav.goals">Goals</span>
+              <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </section>
 
-      <section class="m-settings" aria-labelledby="m-settings-title">
-        <h3 id="m-settings-title" data-i18n="more.settings">Settings</h3>
-        <!-- app.js moves #header-controls here below 1024 px so the language,
-             theme and reload controls keep their listeners on both layouts. -->
-        <div id="m-settings-controls" class="m-settings-controls"></div>
-      </section>
+        <section class="more-section" aria-labelledby="more-account-title">
+          <h2 class="more-section-title" id="more-account-title" data-i18n="more.account">Account</h2>
+          <div class="more-card">
+            <button type="button" class="m-row" data-goto="profile">
+              <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span class="m-row-label" data-i18n="nav.profile">Profile</span>
+              <svg class="m-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="more-section" aria-labelledby="more-settings-title">
+          <h2 class="more-section-title" id="more-settings-title" data-i18n="more.settings">Settings</h2>
+          <!-- app.js moves #header-controls here below 1024 px so the language,
+               theme and reload controls keep their listeners on both layouts. -->
+          <div id="m-settings-controls" class="m-settings-controls more-card"></div>
+        </section>
+      </div>
     </div>
   </section>
 

@@ -76,6 +76,10 @@ const I18N_DICT = {
     "more.settings": "Settings",
     "more.theme": "Theme",
     "more.data": "Data",
+    "more.training": "Training",
+    "more.account": "Account",
+    "more.add_runs": "Add runs",
+    "more.lang_value": "English",
 
     "summary.runs": "runs",
     "summary.distance": "distance",
@@ -752,6 +756,8 @@ const I18N_DICT = {
 
     "theme.to_dark": "Switch to dark theme",
     "theme.to_light": "Switch to light theme",
+    "theme.dark": "Dark",
+    "theme.light": "Light",
 
     "toast.new_data": "New data imported",
 
@@ -833,6 +839,10 @@ const I18N_DICT = {
     "more.settings": "Réglages",
     "more.theme": "Thème",
     "more.data": "Données",
+    "more.training": "Entraînement",
+    "more.account": "Compte",
+    "more.add_runs": "Ajouter des courses",
+    "more.lang_value": "Français",
 
     "summary.runs": "courses",
     "summary.distance": "distance",
@@ -1509,6 +1519,8 @@ const I18N_DICT = {
 
     "theme.to_dark": "Passer au thème sombre",
     "theme.to_light": "Passer au thème clair",
+    "theme.dark": "Sombre",
+    "theme.light": "Clair",
 
     "toast.new_data": "Nouvelles données importées",
 

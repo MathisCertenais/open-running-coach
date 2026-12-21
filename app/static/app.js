@@ -327,9 +327,10 @@ function switchView(name, opts = {}) {
 // Keep the mobile app bar and bottom tabs in sync with the visible view.
 // Every secondary view highlights "More", which is where it is reached from.
 function updateMobileShell(name) {
-  // Today replaces the mobile app bar with its in-view hero (CSS keys on this);
-  // Coaching, Import and the activity detail do the same with their own headers.
+  // Today, More and Import replace the mobile app bar with their in-view hero
+  // (CSS keys on this); Coaching and the activity detail have their own headers.
   document.body.classList.toggle("is-home", name === "home");
+  document.body.classList.toggle("is-more", name === "more");
   document.body.classList.toggle("is-coaching", name === "coaching");
   document.body.classList.toggle("is-import", name === "import");
   syncActivityBodyClass();
@@ -4644,7 +4645,12 @@ function applyThemeLabel() {
   if (!btn) return;
   btn.setAttribute("aria-pressed", dark ? "true" : "false");
   btn.setAttribute("aria-label", dark ? t("theme.to_light") : t("theme.to_dark"));
-  btn.textContent = dark ? "☀️" : "🌙";
+  // The button holds the glyph for the desktop header and the More row markup;
+  // update the parts instead of replacing its content so both layouts survive.
+  const glyph = $("#theme-glyph");
+  if (glyph) glyph.textContent = dark ? "☀️" : "🌙";
+  const value = $("#theme-value");
+  if (value) value.textContent = dark ? t("theme.dark") : t("theme.light");
 }
 
 function initTheme() {

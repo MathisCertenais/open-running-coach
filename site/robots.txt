@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://running.mathiscertenais.com/sitemap.xml

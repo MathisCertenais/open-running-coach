@@ -1427,6 +1427,89 @@ body.onboarding-open { overflow: hidden; }
   color: var(--color-text-muted);
 }
 
+/* ----- Plain-language load status + pre-race block ----- */
+/* The icon repeats the direction the text already states, so colour is
+   decoration only; text always carries the meaning. */
+.load-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text);
+  min-width: 0;
+}
+.ls-icon {
+  display: inline-flex;
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-text-subtle);
+}
+.ls-icon svg { display: block; width: 18px; height: 18px; }
+.ls-text { min-width: 0; overflow-wrap: anywhere; }
+.ls-title { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ls-action { color: var(--color-text-muted); }
+.ls-ramping_down .ls-icon { color: var(--color-series-blue); }
+.ls-steady .ls-icon { color: var(--color-success); }
+.ls-ramping_up .ls-icon { color: var(--color-warning); }
+.ls-sharp_increase .ls-icon { color: var(--color-accent); }
+.ls-after_gap .ls-icon { color: var(--color-series-peach); }
+.ls-no_data .ls-icon { color: var(--color-text-subtle); }
+
+.t-load-status { min-width: 0; }
+.t-load-status .load-status {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.c-card > .load-status { margin-top: 12px; }
+
+.today-race-banner { min-width: 0; margin-bottom: 16px; }
+.planner-race-banner { min-width: 0; }
+
+.race-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  min-width: 0;
+}
+.race-block-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.race-block-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.15px;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.race-block-form {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1024px) {
+  .today-race-banner { margin-bottom: 24px; }
+}
+
 .t-link {
   display: inline-flex;
   align-items: center;

@@ -36,6 +36,8 @@ const state = {
   plannerWeek: null,
   plannerSessions: [],
   plannerPlan: null,
+  plannerLoadStatus: null,
+  plannerRaceStatus: null,
   pendingPlanId: null,
   plannerEditing: null,
   shownPlanId: null,
@@ -1601,6 +1603,124 @@ const ACWR_BAND_META = {
   no_data: { label: t("acwr.band.no_data"), color: "#cbd5e1", textColor: "var(--text-subtle)" },
 };
 
+// Load-status icons: decorative glyphs that repeat the direction the text
+// already states, so meaning never rests on colour or shape alone.
+const LOAD_STATUS_ICONS = {
+  ramping_down: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg>`,
+  steady: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>`,
+  ramping_up: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>`,
+  sharp_increase: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 13 7-7 7 7"/><path d="m5 19 7-7 7 7"/></svg>`,
+  after_gap: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5v14"/><path d="M15 5v14"/></svg>`,
+  no_data: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 4.3 2c-.9.7-1.8 1.2-1.8 2.5"/><path d="M12 17.5h.01"/></svg>`,
+};
+
+function loadStatusTitle(code, factor) {
+  const hasFactor = factor != null && Number.isFinite(Number(factor));
+  const f = hasFactor ? fmtNumber(factor, 1) : "";
+  switch (code) {
+    case "ramping_down":
+      return hasFactor ? t("load_status.ramping_down.title", { factor: f }) : t("acwr.band.ramping_down");
+    case "steady":
+      return hasFactor ? t("load_status.steady.title", { factor: f }) : t("acwr.band.steady");
+    case "ramping_up":
+      return hasFactor ? t("load_status.ramping_up.title", { factor: f }) : t("acwr.band.ramping_up");
+    case "sharp_increase":
+      return hasFactor ? t("load_status.sharp_increase.title", { factor: f }) : t("acwr.band.sharp_increase");
+    case "after_gap":
+      return t("load_status.after_gap.title");
+    default:
+      return t("load_status.no_data.title");
+  }
+}
+
+// `raceContext` swaps the general advice for what to do before an upcoming race.
+function loadStatusAction(code, raceContext) {
+  switch (code) {
+    case "ramping_down":
+      return t("load_status.ramping_down.action");
+    case "steady":
+      return t("load_status.steady.action");
+    case "ramping_up":
+      return raceContext
+        ? t("load_status.ramping_up.race_action")
+        : t("load_status.ramping_up.action");
+    case "sharp_increase":
+      return raceContext
+        ? t("load_status.sharp_increase.race_action")
+        : t("load_status.sharp_increase.action");
+    case "after_gap":
+      return t("load_status.after_gap.action");
+    default:
+      return t("load_status.no_data.action");
+  }
+}
+
+// Plain-language load status: icon + strong phrase + muted action. Empty
+// string when the API did not send a status, so the caller can hide the line.
+function loadStatusLineHtml(status, raceContext) {
+  if (!status || !status.code) return "";
+  const code = Object.prototype.hasOwnProperty.call(LOAD_STATUS_ICONS, status.code)
+    ? status.code
+    : "no_data";
+  const title = loadStatusTitle(code, status.factor);
+  const action = loadStatusAction(code, raceContext);
+  return `<p class="load-status ls-${code}">
+    <span class="ls-icon" aria-hidden="true">${LOAD_STATUS_ICONS[code]}</span>
+    <span class="ls-text"><strong class="ls-title">${esc(title)}</strong> <span class="ls-action">${esc(action)}</span></span>
+  </p>`;
+}
+
+function raceCountdownLabel(days) {
+  if (days == null || !Number.isFinite(Number(days))) return "";
+  const n = Math.max(0, Math.round(Number(days)));
+  if (n === 0) return t("race_status.today");
+  return tn("race_status.countdown_one", "race_status.countdown_other", n);
+}
+
+function raceFormLine(race) {
+  const band = race && race.tsb_band;
+  if (!band) return "";
+  const hasTsb = race.tsb != null && Number.isFinite(Number(race.tsb));
+  const tsb = hasTsb ? fmtSignedOne(Number(race.tsb)) : "";
+  if (band === "fresh") {
+    return hasTsb ? t("race_status.form_fresh", { tsb }) : t("race_status.form_fresh_novalue");
+  }
+  if (band === "neutral") {
+    return hasTsb ? t("race_status.form_neutral", { tsb }) : t("race_status.form_neutral_novalue");
+  }
+  if (band === "tired") {
+    return hasTsb ? t("race_status.form_tired", { tsb }) : t("race_status.form_tired_novalue");
+  }
+  return "";
+}
+
+// Pre-race block tied to a real race plan: eyebrow, distance · countdown,
+// the load status with race advice, and the form (TSB) band.
+function raceBlockHtml(race, status, idPrefix, headingTag) {
+  if (!race) return "";
+  const headingId = `${idPrefix}-title`;
+  const tag = headingTag === "h3" ? "h3" : "h2";
+  const distance = raceDistanceLabel(race.distance_m);
+  const countdown = raceCountdownLabel(race.days);
+  const title = [distance, countdown].filter(Boolean).join(" · ");
+  const form = raceFormLine(race);
+  const statusLine = loadStatusLineHtml(status, true);
+  return `<section class="race-block" aria-labelledby="${esc(headingId)}">
+    <p class="race-block-eyebrow">${esc(t("race_status.eyebrow"))}</p>
+    <${tag} id="${esc(headingId)}" class="race-block-title">${esc(title)}</${tag}>
+    ${statusLine}
+    ${form ? `<p class="race-block-form">${esc(form)}</p>` : ""}
+  </section>`;
+}
+
+function renderRaceBlockInto(selector, race, status, idPrefix, headingTag) {
+  const host = $(selector);
+  if (!host) return;
+  const html = race ? raceBlockHtml(race, status, idPrefix, headingTag) : "";
+  host.innerHTML = html;
+  host.classList.toggle("hidden", !html);
+}
+
 const FORM_BAND_LABELS = {
   fresh: t("fitness.form.fresh"),
   neutral: t("fitness.form.neutral"),
@@ -2092,6 +2212,7 @@ function renderAcwr(data) {
     <section class="c-card" aria-labelledby="acwr-title">
       <h2 id="acwr-title" class="c-card-title">${esc(t("coaching.tab.acwr"))}</h2>
       <p class="c-card-sub">${esc(t("acwr.sub"))}</p>
+      ${loadStatusLineHtml(data.status, false)}
       ${cur ? `
       <div class="acwr-gauge">
         <div class="acwr-value" style="color:${band.textColor}">${cur.acwr != null ? fmtNumber(cur.acwr, 2) : "—"}</div>
@@ -3434,6 +3555,24 @@ function renderTodayStatus(fit, acwr, inten) {
   setTodayRing(
     "tsb", 33, tsbText, tsb != null ? (Math.max(-30, Math.min(30, tsb)) + 30) / 60 : 0,
     tsb != null ? t("today.ring.tsb_aria", { value: tsbText }) : t("today.ring.tsb_nodata"),
+  );
+
+  // Plain-language load status under the rings (owner decision): hidden when
+  // the API does not send one.
+  const loadStatusHost = $("#today-load-status");
+  if (loadStatusHost) {
+    const statusHtml = loadStatusLineHtml(acwr && acwr.status, false);
+    loadStatusHost.innerHTML = statusHtml;
+    loadStatusHost.classList.toggle("hidden", !statusHtml);
+  }
+
+  // Pre-race block: shown only when a race plan is within the API window.
+  renderRaceBlockInto(
+    "#today-race-banner",
+    acwr && acwr.race_status ? acwr.race_status : null,
+    acwr && acwr.status ? acwr.status : null,
+    "today-race",
+    "h2",
   );
 
   // Load-change chip: the band label is text, the dot only repeats its colour.
@@ -5116,13 +5255,16 @@ function shiftPlannerWeek(days) {
 
 async function loadPlannerSessions() {
   try {
-    const [sessions, planned, plans] = await Promise.all([
+    const [sessions, planned, plans, acwr] = await Promise.all([
       fetch("/api/sessions").then((r) => r.json()),
       fetch("/api/coaching/planned-runs").then((r) => r.json()).catch(() => ({})),
       fetch("/api/coaching/plans").then((r) => r.json()).catch(() => ({ plans: [] })),
+      fetch("/api/coaching/acwr").then((r) => r.json()).catch(() => null),
     ]);
     state.plannerSessions = sessions.sessions || [];
     state.plannedRuns = planned.runs || [];
+    state.plannerLoadStatus = acwr && acwr.status ? acwr.status : null;
+    state.plannerRaceStatus = acwr && acwr.race_status ? acwr.race_status : null;
     const latest = (plans.plans || [])[0];
     state.plannerPlan = latest
       ? await fetch(`/api/coaching/plans/${latest.id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
@@ -5132,6 +5274,8 @@ async function loadPlannerSessions() {
     state.plannerSessions = [];
     state.plannedRuns = [];
     state.plannerPlan = null;
+    state.plannerLoadStatus = null;
+    state.plannerRaceStatus = null;
   }
 }
 
@@ -5227,10 +5371,23 @@ function sessionCardHtml(s) {
   </div>`;
 }
 
+// Pre-race block lives above the week navigation, only when a plan exists.
+function renderPlannerRaceBlock() {
+  const race = state.plannerPlan ? state.plannerRaceStatus : null;
+  renderRaceBlockInto(
+    "#planner-race-banner",
+    race,
+    state.plannerLoadStatus,
+    "planner-race",
+    "h3",
+  );
+}
+
 function renderPlanner() {
   const grid = $("#planner-grid");
   const label = $("#planner-week-label");
   renderPlannerPlanBanner();
+  renderPlannerRaceBlock();
   const start = weekStartDate(state.plannerWeek);
   const end = new Date(start);
   end.setDate(start.getDate() + 6);

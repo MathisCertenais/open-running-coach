@@ -238,6 +238,8 @@ def _is_local_disabled(path: str) -> bool:
 # lock. Server mode keeps one entry per identity; local mode keeps one.
 _lock = threading.Lock()
 _activities: dict[str, dict[str, Activity]] = {}
+_activity_sources: dict[str, dict[str, Path]] = {}
+_file_activity_counts: dict[str, dict[Path, int]] = {}
 _signatures: dict[str, Optional[tuple]] = {}
 _activity_caches: dict[str, cache_mod.ActivityCache] = {}
 
@@ -272,8 +274,11 @@ def _rescan() -> None:
     store = get_store()
     # The parse itself is read-only and shared with the coach roster; the
     # cache, connector imports, auto-shoe and signature stay owner-only here.
-    parsed = scan_mod.scan_activities(workspace)
+    scanned = scan_mod.scan_workspace(workspace)
+    parsed = scanned.activities
     _activities[workspace.id] = parsed
+    _activity_sources[workspace.id] = scanned.sources
+    _file_activity_counts[workspace.id] = scanned.file_activity_counts
     cached = _activity_caches.get(workspace.id)
     if cached is not None:
         cached.clear()
@@ -325,9 +330,23 @@ def _ensure_fresh() -> dict[str, Activity]:
         return _activities.get(workspace.id, {})
 
 
+def _excluded_ids() -> set[str]:
+    """Activity ids excluded from every running aggregate (issue #36)."""
+    return get_store().excluded_activity_ids()
+
+
 def _running_activities() -> list[Activity]:
-    """Sorted activities that feed running statistics (is_running filter)."""
-    return [a for a in _sorted_activities() if activity_mod.is_running(a)]
+    """Sorted activities that feed running statistics.
+
+    Excluded runs stay in the list and detail but are ignored by every
+    aggregate computed from this helper (issue #36).
+    """
+    excluded = _excluded_ids()
+    return [
+        a
+        for a in _sorted_activities()
+        if activity_mod.is_running(a) and a.id not in excluded
+    ]
 
 
 def _sorted_activities() -> list[Activity]:
@@ -355,6 +374,7 @@ def _effective_note(act: Activity) -> str:
 def _summaries() -> list[dict]:
     store = get_store()
     notes = store.all_notes()
+    excluded = store.excluded_activity_ids()
     result = []
     for act in _sorted_activities():
         stats = cache_mod.stats(act)
@@ -363,6 +383,7 @@ def _summaries() -> list[dict]:
         summary["route_preview"] = cache_mod.route_preview(
             act, ROUTE_PREVIEW_MAX_POINTS
         )
+        summary["excluded"] = act.id in excluded
         result.append(summary)
     return result
 
@@ -468,7 +489,8 @@ def api_activity_detail(activity_id: str) -> dict:
     detail["shoe"] = _activity_shoe_info(act.id)
     detail["rpe"] = store.get_rpe(act.id)
     detail["feedback"] = store.get_feedback(act.id)
-    running = [a for a in acts.values() if activity_mod.is_running(a)]
+    detail["excluded"] = act.id in store.excluded_activity_ids()
+    running = _running_activities()
     rpe_map = _rpe_map()
     detail["load"] = coaching.activity_load(
         act,
@@ -493,6 +515,69 @@ def api_update_note(activity_id: str, payload: NotePayload) -> dict:
     note = payload.note.strip()
     store.set_note(activity_id, note)
     return {"id": activity_id, "note": note, "has_note": bool(note)}
+
+
+@app.delete("/api/activities/{activity_id}")
+async def api_delete_activity(activity_id: str, request: Request) -> dict:
+    """Delete one run: its source file, then its notes, RPE, feedback and shoe.
+
+    Same-origin guarded like account deletion. The path never comes from the
+    activity id: it is the source recorded by the workspace scan and is checked
+    to sit inside the workspace before it is removed. A file that yields more
+    than one activity is refused so the other runs are never lost.
+    """
+    _require_same_origin(request)
+    if request.headers.get("content-type", "").strip():
+        _require_json_content_type(request)
+    workspace = current_workspace()
+    acts = _ensure_fresh()
+    if activity_id not in acts:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    source = _activity_sources.get(workspace.id, {}).get(activity_id)
+    if source is None:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    resolved = source.resolve()
+    running_root = workspace.running_dir.resolve()
+    data_root = (workspace.root / "data").resolve()
+    if resolved.parent not in (running_root, data_root) or not resolved.is_file():
+        raise HTTPException(status_code=404, detail="Activity not found")
+    count = _file_activity_counts.get(workspace.id, {}).get(source, 1)
+    if count > 1:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "This source file contains more than one activity: "
+                "exclude this run from statistics instead"
+            ),
+        )
+    resolved.unlink()
+    store = get_store()
+    store.delete_activity_data(activity_id)
+    with _lock:
+        acts.pop(activity_id, None)
+        _activity_sources.get(workspace.id, {}).pop(activity_id, None)
+        _file_activity_counts.get(workspace.id, {}).pop(source, None)
+        cached = _activity_caches.get(workspace.id)
+        if cached is not None:
+            cached.clear()
+        _signatures.pop(workspace.id, None)
+    return {"ok": True}
+
+
+@app.put("/api/activities/{activity_id}/excluded")
+async def api_set_activity_excluded(activity_id: str, request: Request) -> dict:
+    """Exclude or re-include a run in the running aggregates (reversible)."""
+    _require_json_content_type(request)
+    _require_same_origin(request)
+    payload = await _json_object(request)
+    excluded = payload.get("excluded")
+    if not isinstance(excluded, bool):
+        raise HTTPException(status_code=400, detail="excluded must be a boolean")
+    acts = _ensure_fresh()
+    if activity_id not in acts:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    get_store().set_activity_excluded(activity_id, excluded)
+    return {"ok": True, "excluded": excluded}
 
 
 # ---------------------------------------------------------------------------
@@ -1854,9 +1939,12 @@ async def api_account_delete(request: Request) -> dict:
     delete_workspace(identity)
     # A deleted workspace must not keep serving its parsed activity cache.
     with _lock:
-        _activities.pop(workspace_id(identity), None)
-        _signatures.pop(workspace_id(identity), None)
-        _activity_caches.pop(workspace_id(identity), None)
+        key = workspace_id(identity)
+        _activities.pop(key, None)
+        _activity_sources.pop(key, None)
+        _file_activity_counts.pop(key, None)
+        _signatures.pop(key, None)
+        _activity_caches.pop(key, None)
     return {"ok": True}
 
 
@@ -1929,10 +2017,11 @@ def api_roster() -> dict:
         if store is None:
             # The athlete's workspace vanished between the scan and the open.
             continue
+        excluded = store.excluded_activity_ids()
         activities = [
             activity
             for activity in scan_mod.scan_activities(found.workspace).values()
-            if activity_mod.is_running(activity)
+            if activity_mod.is_running(activity) and activity.id not in excluded
         ]
         row = roster_mod.roster_row(activities, store, today, found.grant)
         row["last_access_at"] = sharing_mod.record_access(store, found.grant["id"])
@@ -1957,10 +2046,11 @@ def api_roster_athlete(grant_id: str) -> dict:
     store = store_for(found.workspace.id)
     if store is None:
         raise HTTPException(status_code=404, detail="Not found")
+    excluded = store.excluded_activity_ids()
     activities = [
         activity
         for activity in scan_mod.scan_activities(found.workspace).values()
-        if activity_mod.is_running(activity)
+        if activity_mod.is_running(activity) and activity.id not in excluded
     ]
     today = local_today()
     view = roster_mod.athlete_view(activities, store, today, found.grant)

@@ -8,6 +8,7 @@ activity cache stay in ``app.main._rescan``, which calls this module.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import timezone
 from pathlib import Path
 
@@ -56,6 +57,28 @@ def fingerprint_activity(act: Activity) -> tuple:
     )
 
 
+def parse_activities(path: Path) -> list[Activity]:
+    """All activities a single source file yields.
+
+    The current parsers return one activity per file; the list shape lets a
+    caller detect a file that holds several without changing each parser, and
+    keeps deletion from removing siblings the athlete did not select.
+    """
+    act = parse_file(path)
+    if act is None or not act.points:
+        return []
+    return [act]
+
+
+@dataclass
+class WorkspaceScan:
+    """Parsed activities plus where each one came from."""
+
+    activities: dict[str, Activity]
+    sources: dict[str, Path]
+    file_activity_counts: dict[Path, int]
+
+
 def _quality(act: Activity) -> int:
     """Richness score used to keep the best copy of a duplicated run."""
     score = len(act.points)
@@ -67,6 +90,34 @@ def _quality(act: Activity) -> int:
     return score
 
 
+def scan_workspace(workspace: Workspace) -> WorkspaceScan:
+    """Parse and dedupe a workspace's running files, keeping source paths."""
+    pairs: list[tuple[Activity, Path]] = []
+    file_activity_counts: dict[Path, int] = {}
+    for path in iter_running_files(workspace):
+        parsed = parse_activities(path)
+        file_activity_counts[path] = len(parsed)
+        for act in parsed:
+            pairs.append((act, path))
+
+    # Dedupe by fingerprint, keeping the richest copy of each run.
+    best: dict[tuple, tuple[Activity, Path]] = {}
+    for act, path in pairs:
+        # A non-running file must never collapse into a running one with the
+        # same fingerprint (or replace it as the richer copy).
+        key = (fingerprint_activity(act), is_running(act))
+        prev = best.get(key)
+        if prev is None or _quality(act) > _quality(prev[0]):
+            best[key] = (act, path)
+    activities = {act.id: act for act, _path in best.values()}
+    sources = {act.id: path for act, path in best.values()}
+    return WorkspaceScan(
+        activities=activities,
+        sources=sources,
+        file_activity_counts=file_activity_counts,
+    )
+
+
 def scan_activities(workspace: Workspace) -> dict[str, Activity]:
     """Parse and dedupe a workspace's running files, read-only.
 
@@ -75,19 +126,4 @@ def scan_activities(workspace: Workspace) -> dict[str, Activity]:
     coach roster both call this, and only the owner's path adds its side
     effects afterwards.
     """
-    acts: list[Activity] = []
-    for path in iter_running_files(workspace):
-        act = parse_file(path)
-        if act is not None and act.points:
-            acts.append(act)
-
-    # Dedupe by fingerprint, keeping the richest copy of each run.
-    best: dict[tuple, Activity] = {}
-    for act in acts:
-        # A non-running file must never collapse into a running one with the
-        # same fingerprint (or replace it as the richer copy).
-        key = (fingerprint_activity(act), is_running(act))
-        prev = best.get(key)
-        if prev is None or _quality(act) > _quality(prev):
-            best[key] = act
-    return {act.id: act for act in best.values()}
+    return scan_workspace(workspace).activities

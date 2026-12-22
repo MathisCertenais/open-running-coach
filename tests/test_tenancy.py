@@ -257,3 +257,42 @@ def test_deleting_an_account_clears_its_activity_cache(server_mode):
     after = _distance(identity)
 
     assert after != before
+
+
+# ---------------------------------------------------------------------------
+# Deleting or excluding a run across workspaces (issue #36)
+# ---------------------------------------------------------------------------
+def _activity_id(identity: str) -> str:
+    response = request("GET", "/api/activities", headers={IDENTITY_HEADER: identity})
+    assert response.status_code == 200, response.text
+    return response.json()["activities"][0]["id"]
+
+
+def test_user_b_cannot_delete_or_exclude_user_a_run(server_mode):
+    alice = "run-owner-a@example.com"
+    bob = "run-owner-b@example.com"
+    body = gpx_text(build_run()).encode("utf-8")
+    _upload_gpx(alice, "alice-run.gpx", body)
+    run_id = _activity_id(alice)
+    source = workspace_for(alice).running_dir / "alice-run.gpx"
+
+    deleted = request(
+        "DELETE", f"/api/activities/{run_id}", headers={IDENTITY_HEADER: bob}
+    )
+    assert deleted.status_code == 404
+
+    excluded = request(
+        "PUT",
+        f"/api/activities/{run_id}/excluded",
+        headers={IDENTITY_HEADER: bob, "Content-Type": "application/json"},
+        body=b'{"excluded": true}',
+    )
+    assert excluded.status_code == 404
+    assert source.is_file()
+    assert _distance(alice) > 0
+    assert (
+        request("GET", "/api/activities", headers={IDENTITY_HEADER: bob}).json()[
+            "activities"
+        ]
+        == []
+    )

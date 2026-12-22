@@ -1162,3 +1162,26 @@ def test_athlete_view_without_activities_is_empty(tmp_path):
     assert view["activities"] == []
     assert set(view["athlete"]) == ROSTER_KEYS | PAIN_KEYS
     assert view["athlete"]["last_run"] is None
+
+
+def test_excluded_runs_are_ignored_by_the_coach_roster(server_mode):
+    athlete = "excluded-athlete@example.com"
+    coach = "excluded-coach@example.com"
+    upload(athlete, "excluded-run.gpx")
+    set_profile(athlete, "Alice")
+    grant_id = grant_id_of(create_grant(athlete, coach))
+    assert roster(coach)[0]["runs_7d"] == 1
+
+    excluded = request(
+        "PUT",
+        f"/api/activities/{activity_id(athlete)}/excluded",
+        headers=json_headers(athlete),
+        body=b'{"excluded": true}',
+    )
+    assert excluded.status_code == 200, excluded.text
+
+    row = roster(coach)[0]
+    assert row["runs_7d"] == 0
+    assert row["distance_7d_m"] == 0
+    assert row["last_run"] is None
+    assert roster_detail(coach, grant_id).json()["activities"] == []

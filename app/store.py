@@ -86,6 +86,14 @@ class Store:
             )
             self._conn.execute(
                 """
+                CREATE TABLE IF NOT EXISTS activity_exclusions (
+                    activity_id TEXT PRIMARY KEY,
+                    excluded_at TEXT NOT NULL
+                )
+                """
+            )
+            self._conn.execute(
+                """
                 CREATE TABLE IF NOT EXISTS activity_rpe (
                     activity_id TEXT PRIMARY KEY,
                     rpe         INTEGER NOT NULL,
@@ -296,6 +304,49 @@ class Store:
     def all_notes(self) -> dict[str, str]:
         rows = self._conn.execute("SELECT activity_id, note FROM notes").fetchall()
         return {r["activity_id"]: r["note"] for r in rows}
+
+    # ------------------------------------------------------------------
+    # Activity exclusions and per-activity cleanup
+    # ------------------------------------------------------------------
+    def excluded_activity_ids(self) -> set[str]:
+        """Activity ids the athlete excluded from every running aggregate."""
+        rows = self._conn.execute(
+            "SELECT activity_id FROM activity_exclusions"
+        ).fetchall()
+        return {row["activity_id"] for row in rows}
+
+    def set_activity_excluded(self, activity_id: str, excluded: bool) -> None:
+        """Exclude or re-include one activity; reversible, keyed by id."""
+        with self._conn:
+            if excluded:
+                self._conn.execute(
+                    """
+                    INSERT INTO activity_exclusions (activity_id, excluded_at)
+                    VALUES (?, ?)
+                    ON CONFLICT(activity_id) DO UPDATE SET
+                        excluded_at = excluded.excluded_at
+                    """,
+                    (activity_id, datetime.now(timezone.utc).isoformat()),
+                )
+            else:
+                self._conn.execute(
+                    "DELETE FROM activity_exclusions WHERE activity_id = ?",
+                    (activity_id,),
+                )
+
+    def delete_activity_data(self, activity_id: str) -> None:
+        """Remove every row attached to an activity after its file is deleted."""
+        with self._conn:
+            for table in (
+                "notes",
+                "activity_rpe",
+                "activity_feedback",
+                "activity_shoe",
+                "activity_exclusions",
+            ):
+                self._conn.execute(
+                    f"DELETE FROM {table} WHERE activity_id = ?", (activity_id,)
+                )
 
     # ------------------------------------------------------------------
     # Goals

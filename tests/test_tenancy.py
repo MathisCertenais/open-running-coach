@@ -11,6 +11,7 @@ import stat
 
 import pytest
 
+from app.config import IDENTITY_HEADER
 from app.tenancy import (
     current_identity,
     current_workspace,
@@ -23,6 +24,9 @@ from app.tenancy import (
     workspace_for,
     workspace_id,
 )
+from tests.asgi_client import request
+from tests.fixtures.make_gpx import gpx_text
+from tests.fixtures.track import build_run
 
 # Stores are cached per workspace id for the life of the process, so every test
 # below uses its own address.
@@ -194,3 +198,62 @@ def test_deleting_a_workspace_drops_its_cached_store(server_mode):
         assert get_store() is not store
     finally:
         reset_current_workspace(token)
+
+
+# ---------------------------------------------------------------------------
+# Per-workspace activity cache (issue #20)
+# ---------------------------------------------------------------------------
+
+
+def _upload_gpx(identity: str, filename: str, body: bytes) -> None:
+    response = request(
+        "POST",
+        "/api/upload/running",
+        headers={IDENTITY_HEADER: identity},
+        query={"filename": filename},
+        body=body,
+    )
+    assert response.status_code == 200, response.text
+
+
+def _distance(identity: str) -> float:
+    response = request("GET", "/api/activities", headers={IDENTITY_HEADER: identity})
+    assert response.status_code == 200, response.text
+    return response.json()["activities"][0]["stats"]["distance_m"]
+
+
+def test_two_users_never_share_cached_activity_values(server_mode):
+    # Same start time gives both files the same parsed activity id, so a cache
+    # keyed by id but shared across workspaces would leak one user's numbers.
+    short = gpx_text(build_run(laps=((300.0, 1000.0 / 300),))).encode("utf-8")
+    long = gpx_text(build_run()).encode("utf-8")
+    _upload_gpx("cache-isolation-a@example.com", "same-id.gpx", short)
+    _upload_gpx("cache-isolation-b@example.com", "same-id.gpx", long)
+
+    alice = _distance("cache-isolation-a@example.com")
+    bob = _distance("cache-isolation-b@example.com")
+
+    assert alice != bob
+    assert _distance("cache-isolation-a@example.com") == alice
+
+
+def test_deleting_an_account_clears_its_activity_cache(server_mode):
+    identity = "cache-deleted@example.com"
+    _upload_gpx(identity, "run.gpx", gpx_text(build_run()).encode("utf-8"))
+    before = _distance(identity)
+
+    deleted = request(
+        "POST",
+        "/api/account/delete",
+        headers={IDENTITY_HEADER: identity, "Content-Type": "application/json"},
+        body=('{"confirm": "' + identity + '"}').encode("utf-8"),
+    )
+    assert deleted.status_code == 200
+
+    # The same activity id returns in the recreated workspace with a shorter
+    # run: a surviving cache entry would still report the old distance.
+    different = gpx_text(build_run(laps=((300.0, 1000.0 / 300),))).encode("utf-8")
+    _upload_gpx(identity, "run.gpx", different)
+    after = _distance(identity)
+
+    assert after != before

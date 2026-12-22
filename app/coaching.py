@@ -14,10 +14,10 @@ from math import exp
 from statistics import median
 from typing import Optional
 
+from . import cache as cache_mod
 from . import injuries
-from .activity import compute_stats, is_moving_step, is_running, step_distance
+from .activity import is_moving_step, is_running, step_distance
 from .analysis import (
-    compute_best_efforts,
     compute_pace_zones,
     critical_speed,
     fade_index,
@@ -228,6 +228,21 @@ def hr_load(points: list[TrackPoint], hr_max: Optional[float] = None) -> float:
     return sum(minutes[i] * HR_ZONE_WEIGHTS[i] for i in range(len(minutes)))
 
 
+def _cached_pace_load(activity: Activity) -> float:
+    """Pace load of one activity, cached when a workspace cache is bound."""
+    return cache_mod.memo("pace_load", activity.id, lambda: pace_load(activity.points))
+
+
+def _cached_hr_zones(activity: Activity, hr_max: Optional[float]) -> dict:
+    """Heart-rate zones of one activity, keyed by max HR."""
+    resolved = _resolve_hr_max(hr_max)
+    return cache_mod.memo(
+        f"hr_zones:{resolved}",
+        activity.id,
+        lambda: compute_hr_zones(activity.points, hr_max=hr_max),
+    )
+
+
 def rpe_conversion_factor(activities: list[Activity], rpe_map: dict[str, int]) -> float:
     """Per-athlete RPE-load to pace-load ratio (median once enough runs).
 
@@ -241,10 +256,10 @@ def rpe_conversion_factor(activities: list[Activity], rpe_map: dict[str, int]) -
         rpe = rpe_map.get(activity.id)
         if rpe is None:
             continue
-        duration_min = compute_stats(activity)["moving_time_s"] / 60.0
+        duration_min = cache_mod.stats(activity)["moving_time_s"] / 60.0
         if duration_min <= 0:
             continue
-        pace = pace_load(activity.points)
+        pace = _cached_pace_load(activity)
         if pace <= 0:
             continue
         ratios.append(rpe * duration_min / pace)
@@ -270,7 +285,7 @@ def activity_load(
     does not jump the whole curve. ``hr_max`` is the athlete's max HR for the
     HR zones; it falls back to the configured default when omitted.
     """
-    stats = compute_stats(activity)
+    stats = cache_mod.stats(activity)
     duration_min = stats["moving_time_s"] / 60.0
     if not is_running(activity):
         return {
@@ -283,8 +298,8 @@ def activity_load(
             "rpe_load": None,
             "rpe_factor": None,
         }
-    pace = pace_load(activity.points)
-    hr_zones = compute_hr_zones(activity.points, hr_max=hr_max)
+    pace = _cached_pace_load(activity)
+    hr_zones = _cached_hr_zones(activity, hr_max)
     hr_minutes = [z["time_s"] / 60.0 for z in hr_zones["zones"]]
     hr = sum(hr_minutes[i] * HR_ZONE_WEIGHTS[i] for i in range(len(hr_minutes)))
     has_hr = hr_zones["total_time_s"] > 0
@@ -435,6 +450,7 @@ def fitness_series(
     rpe_map: dict[str, int],
     today: Optional[date] = None,
     hr_max: Optional[float] = None,
+    series: Optional[list[dict]] = None,
 ) -> dict:
     """Coggan Performance Management Chart.
 
@@ -442,7 +458,8 @@ def fitness_series(
     ATL_today = ATL_yesterday + (TL - ATL_yesterday) / 7
     Form (TSB) = CTL - ATL
     """
-    series = full_load_series(activities, rpe_map, today=today, hr_max=hr_max)
+    if series is None:
+        series = full_load_series(activities, rpe_map, today=today, hr_max=hr_max)
     if not series:
         return {"days": [], "current": None}
 
@@ -520,6 +537,7 @@ def acwr_series(
     rpe_map: dict[str, int],
     today: Optional[date] = None,
     hr_max: Optional[float] = None,
+    series: Optional[list[dict]] = None,
 ) -> dict:
     """Ratio of recent to longer-term load. Descriptive, not predictive.
 
@@ -527,7 +545,8 @@ def acwr_series(
     chronic = mean load over days -28..-7 (the acute week is excluded)
     ratio   = acute / chronic
     """
-    series = full_load_series(activities, rpe_map, today=today, hr_max=hr_max)
+    if series is None:
+        series = full_load_series(activities, rpe_map, today=today, hr_max=hr_max)
     if not series:
         return {"days": [], "current": None}
 
@@ -587,6 +606,15 @@ def _zone_group_totals(points: list, use_gap: bool = True) -> dict:
             groups[name]["time_s"] += z["time_s"]
             groups[name]["distance_m"] += z["distance_m"]
     return groups
+
+
+def _cached_zone_groups(activity: Activity, use_gap: bool = True) -> dict:
+    """Easy/moderate/hard totals of one activity, cached per GAP option."""
+    return cache_mod.memo(
+        f"zone_groups:{use_gap}",
+        activity.id,
+        lambda: _zone_group_totals(activity.points, use_gap=use_gap),
+    )
 
 
 def load_divergence(
@@ -678,7 +706,7 @@ def performance_profile(activities: list[Activity]) -> dict:
     for activity in activities:
         if not is_running(activity):
             continue
-        for effort in compute_best_efforts(activity):
+        for effort in cache_mod.best_efforts(activity):
             distance = effort["distance_m"]
             if distance not in best or effort["time_s"] < best[distance]["time_s"]:
                 best[distance] = {
@@ -751,7 +779,7 @@ def intensity_distribution(
             st = a.start_time
             if st is None or not is_running(a) or local_date(st) < cutoff:
                 continue
-            g = _zone_group_totals(a.points)
+            g = _cached_zone_groups(a)
             for name in groups:
                 groups[name]["time_s"] += g[name]["time_s"]
                 groups[name]["distance_m"] += g[name]["distance_m"]
@@ -824,7 +852,7 @@ def vo2max_and_predictions(activities: list[Activity]) -> dict:
     for a in activities:
         if not is_running(a):
             continue
-        for eff in compute_best_efforts(a):
+        for eff in cache_mod.best_efforts(a):
             d = eff["distance_m"]
             if d not in best or eff["time_s"] < best[d]["time_s"]:
                 best[d] = {
@@ -905,7 +933,7 @@ def _estimate_recent_weekly_min(activities: list[Activity]) -> Optional[float]:
         st = a.start_time
         if st is None or not is_running(a) or local_date(st) < cutoff:
             continue
-        total_s += compute_stats(a)["moving_time_s"]
+        total_s += cache_mod.stats(a)["moving_time_s"]
     weeks = 4.0
     return total_s / 60.0 / weeks if total_s > 0 else None
 
@@ -1359,9 +1387,12 @@ def build_snapshot(
     last_date = local_date(max(dated)) if dated else None
     days_since = (local_today() - last_date).days if last_date else None
 
-    fit = fitness_series(activities, rpe_map, hr_max=hr_max)
+    fit = fitness_series(activities, rpe_map, hr_max=hr_max, series=series)
     cur_fit = fit.get("current") or {}
-    acwr = acwr_series(activities, rpe_map, hr_max=hr_max).get("current") or {}
+    acwr = (
+        acwr_series(activities, rpe_map, hr_max=hr_max, series=series).get("current")
+        or {}
+    )
     inten = intensity_distribution(activities)["rolling"]
     vo2 = vo2max_and_predictions(activities)
 
@@ -1370,7 +1401,7 @@ def build_snapshot(
     for a in activities:
         if not is_running(a):
             continue
-        for eff in compute_best_efforts(a):
+        for eff in cache_mod.best_efforts(a):
             d = eff["distance_m"]
             if d not in best or eff["time_s"] < best[d]["time_s"]:
                 best[d] = {
@@ -1384,7 +1415,7 @@ def build_snapshot(
     # Recent activities, most recent first (with post-run feedback).
     recent = []
     for a in sorted(activities, key=_utc_sort_key, reverse=True)[:recent_n]:
-        st = compute_stats(a)
+        st = cache_mod.stats(a)
         note = notes.get(a.id) or (a.description or "")
         fb = feedback_map.get(a.id) or {}
         recent.append(

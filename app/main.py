@@ -26,6 +26,7 @@ from starlette.background import BackgroundTask
 
 from . import activity as activity_mod
 from . import analysis, coach_llm, coaching, injuries, pacing
+from . import cache as cache_mod
 from . import connectors as connectors_mod
 from . import exercises as exercises_mod
 from . import report as report_mod
@@ -48,6 +49,7 @@ from .config import (
     NUTRITION_ENERGY_MIN,
     NUTRITION_HYDRATION_MAX_L,
     PLAN_DEFAULT_SESSIONS,
+    ROUTE_PREVIEW_MAX_POINTS,
     SESSION_BODY_AREAS,
     SESSION_KINDS,
     SESSION_STATUS,
@@ -182,10 +184,13 @@ async def resolve_workspace(request: Request, call_next):
     if not is_server_mode():
         if _is_local_disabled(request.url.path):
             return _not_found()
-        token = set_current_workspace(local_workspace())
+        workspace = local_workspace()
+        token = set_current_workspace(workspace)
+        cache_token = cache_mod.set_current_cache(_cache_for(workspace.id))
         try:
             return await call_next(request)
         finally:
+            cache_mod.reset_current_cache(cache_token)
             reset_current_workspace(token)
 
     identity = request.headers.get(IDENTITY_HEADER, "").strip()
@@ -196,10 +201,13 @@ async def resolve_workspace(request: Request, call_next):
     try:
         if _is_server_disabled(request.url.path):
             return _not_found()
-        token = set_current_workspace(workspace_for(identity))
+        workspace = workspace_for(identity)
+        token = set_current_workspace(workspace)
+        cache_token = cache_mod.set_current_cache(_cache_for(workspace.id))
         try:
             return await call_next(request)
         finally:
+            cache_mod.reset_current_cache(cache_token)
             reset_current_workspace(token)
     finally:
         reset_current_identity(identity_token)
@@ -225,6 +233,17 @@ def _is_local_disabled(path: str) -> bool:
 _lock = threading.Lock()
 _activities: dict[str, dict[str, Activity]] = {}
 _signatures: dict[str, Optional[tuple]] = {}
+_activity_caches: dict[str, cache_mod.ActivityCache] = {}
+
+
+def _cache_for(workspace_key: str) -> cache_mod.ActivityCache:
+    """The per-workspace cache of file-only activity computations."""
+    with _lock:
+        cache = _activity_caches.get(workspace_key)
+        if cache is None:
+            cache = cache_mod.ActivityCache()
+            _activity_caches[workspace_key] = cache
+        return cache
 
 
 def _data_signature(workspace: Workspace) -> tuple:
@@ -249,6 +268,9 @@ def _rescan() -> None:
     # cache, connector imports, auto-shoe and signature stay owner-only here.
     parsed = scan_mod.scan_activities(workspace)
     _activities[workspace.id] = parsed
+    cached = _activity_caches.get(workspace.id)
+    if cached is not None:
+        cached.clear()
 
     # Import external domains (only new/changed files are processed).
     connectors_mod.import_nutrition_dir(store, workspace.nutrition_dir)
@@ -329,10 +351,12 @@ def _summaries() -> list[dict]:
     notes = store.all_notes()
     result = []
     for act in _sorted_activities():
-        stats = activity_mod.compute_stats(act)
+        stats = cache_mod.stats(act)
         note = notes.get(act.id, "") or act.description or ""
         summary = activity_mod.to_summary(act, note, stats)
-        summary["route_preview"] = activity_mod.route_preview(act.points)
+        summary["route_preview"] = cache_mod.route_preview(
+            act, ROUTE_PREVIEW_MAX_POINTS
+        )
         result.append(summary)
     return result
 
@@ -343,7 +367,7 @@ def _global_summary() -> dict:
     total_gain = 0.0
     count = 0
     for act in _running_activities():
-        stats = activity_mod.compute_stats(act)
+        stats = cache_mod.stats(act)
         total_dist += stats["distance_m"]
         total_time += stats["moving_time_s"]
         total_gain += stats["elevation_gain_m"]
@@ -363,7 +387,7 @@ def _activity_analysis(act: Activity) -> dict:
         "laps": analysis.compute_laps(act),
         "zones": analysis.compute_pace_zones(act.points),
         "gap": analysis.compute_gap(act.points),
-        "best_efforts": analysis.compute_best_efforts(act),
+        "best_efforts": cache_mod.best_efforts(act),
     }
 
 
@@ -395,7 +419,7 @@ def _shoes_with_mileage() -> list[dict]:
     for act in _running_activities():
         shoe_id = mapping.get(act.id)
         if shoe_id is not None:
-            stats = activity_mod.compute_stats(act)
+            stats = cache_mod.stats(act)
             dist[shoe_id] = dist.get(shoe_id, 0.0) + stats["distance_m"]
             count[shoe_id] = count.get(shoe_id, 0) + 1
 
@@ -431,7 +455,7 @@ def api_activity_detail(activity_id: str) -> dict:
     act = acts.get(activity_id)
     if act is None:
         raise HTTPException(status_code=404, detail="Activity not found")
-    stats = activity_mod.compute_stats(act)
+    stats = cache_mod.stats(act)
     note = _effective_note(act)
     detail = activity_mod.to_detail(act, note, stats)
     detail["analysis"] = _activity_analysis(act)
@@ -478,7 +502,7 @@ def api_best_efforts() -> dict:
     """All-time best efforts over reference distances."""
     best: dict[str, dict] = {}
     for act in _running_activities():
-        for eff in analysis.compute_best_efforts(act):
+        for eff in cache_mod.best_efforts(act):
             key = eff["label"]
             if key not in best or eff["time_s"] < best[key]["time_s"]:
                 best[key] = {
@@ -501,7 +525,7 @@ def api_matched_runs() -> dict:
     for group in groups:
         members = []
         for act in group:
-            stats = activity_mod.compute_stats(act)
+            stats = cache_mod.stats(act)
             members.append(
                 {
                     "id": act.id,
@@ -560,7 +584,7 @@ def _goal_progress(goal: dict, activities: list[Activity]) -> dict:
             continue
         day = local_date(st)
         if start <= day < end:
-            current += _metric_value(activity_mod.compute_stats(act), goal["metric"])
+            current += _metric_value(cache_mod.stats(act), goal["metric"])
     target = goal["target"]
     return {
         "current": round(current, 1),
@@ -1540,7 +1564,7 @@ def _report_data() -> dict:
 
     totals = {"activities": len(activities)}
     for activity in activities:
-        stats = activity_mod.compute_stats(activity)
+        stats = cache_mod.stats(activity)
         for key in ("distance_m", "moving_time_s", "elevation_gain_m"):
             totals[key] = totals.get(key, 0.0) + stats[key]
 
@@ -1820,6 +1844,7 @@ async def api_account_delete(request: Request) -> dict:
     with _lock:
         _activities.pop(workspace_id(identity), None)
         _signatures.pop(workspace_id(identity), None)
+        _activity_caches.pop(workspace_id(identity), None)
     return {"ok": True}
 
 

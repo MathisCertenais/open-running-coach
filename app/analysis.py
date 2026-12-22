@@ -8,6 +8,7 @@ from bisect import bisect_left
 from datetime import datetime, timezone
 from typing import Optional
 
+from . import cache as cache_mod
 from .activity import (
     compute_stats,
     is_moving_step,
@@ -424,7 +425,7 @@ def matched_runs(activities: list[Activity]) -> list[list[Activity]]:
     dists: dict[str, float] = {}
     for a in activities:
         sigs[a.id] = _route_signature(a.points)
-        dists[a.id] = compute_stats(a)["distance_m"]
+        dists[a.id] = cache_mod.stats(a)["distance_m"]
 
     parent = {a.id: a.id for a in activities}
 
@@ -495,7 +496,7 @@ def monthly_stats(activities: list[Activity]) -> list[dict]:
                 "elevation_gain_m": 0.0,
             },
         )
-        st = compute_stats(a)
+        st = cache_mod.stats(a)
         m["activities"] += 1
         m["distance_m"] += st["distance_m"]
         m["moving_time_s"] += st["moving_time_s"]

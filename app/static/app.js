@@ -3577,6 +3577,9 @@ async function deleteAccount(e) {
     syncAccountDelete();
     status.textContent = t("account.deleted_status");
     await reloadData();
+    // The deleted workspace had no grants left: refresh the sharing card so
+    // the former coach address disappears without a manual reload.
+    await loadSharing();
   } catch (err) {
     status.textContent = t("account.err_network");
   }
@@ -4514,7 +4517,7 @@ function renderFeedbackTab(detail) {
         <div class="fb-field"><span class="fb-label">${esc(t("fb.readiness"))}</span>${scaleHtml("fb-readiness", 5, fb.readiness, t("fb.scale.flat"), t("fb.scale.fresh"), 1, t("fb.readiness"))}</div>
         <div class="fb-field"><span class="fb-label">${esc(t("fb.sleep"))}</span>${scaleHtml("fb-sleep", 5, fb.sleep_quality, t("fb.scale.poor"), t("fb.scale.great"), 1, t("fb.sleep"))}</div>
         <div class="fb-field"><span class="fb-label">${esc(t("fb.stress"))}</span>${scaleHtml("fb-stress", 5, fb.stress, t("fb.scale.low"), t("fb.scale.high"), 1, t("fb.stress"))}</div>
-        <div class="fb-field"><span class="fb-label">${esc(t("fb.legs"))}</span>${scaleHtml("fb-legs", 5, fb.legs, t("fb.scale.fresh"), t("fb.scale.heavy"), 1, t("fb.legs"))}</div>
+        <div class="fb-field"><span class="fb-label">${esc(t("fb.legs"))}</span>${scaleHtml("fb-legs", 5, fb.legs, t("fb.scale.legs_fresh"), t("fb.scale.heavy"), 1, t("fb.legs"))}</div>
       </div>
       <label class="fb-toggle"><input type="checkbox" id="fb-pain" ${pain ? "checked" : ""}> ${esc(t("fb.pain"))}</label>
       <div id="fb-pain-details" class="${pain ? "" : "hidden"}">
@@ -5364,7 +5367,11 @@ function initImport() {
 async function loadWgerStatus() {
   const button = document.getElementById("wger-pull");
   const status = document.getElementById("status-wger");
+  const panel = document.getElementById("wger-panel");
   if (!button || !status) return;
+  // Hosted mode hides the wger panel (no per-user secret): do not request a
+  // route that does not exist there.
+  if (SERVER_MODE || !panel || panel.classList.contains("hidden")) return;
   try {
     const res = await fetch("/api/wger/status");
     const data = await res.json();
@@ -5428,7 +5435,9 @@ async function pullFromWger() {
 
 function initWgerImport() {
   const button = document.getElementById("wger-pull");
+  const panel = document.getElementById("wger-panel");
   if (!button) return;
+  if (SERVER_MODE || !panel || panel.classList.contains("hidden")) return;
   button.addEventListener("click", pullFromWger);
   loadWgerStatus();
 }
@@ -5438,10 +5447,17 @@ function initWgerImport() {
 let dataVersion = null;
 let toastTimer = null;
 
+function hideDataToast() {
+  const el = $("#data-toast");
+  if (el) el.classList.add("hidden");
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+}
+
 function showDataToast(text) {
   const el = $("#data-toast");
-  if (!el) return;
-  el.textContent = text;
+  const label = $("#data-toast-text");
+  if (!el || !label) return;
+  label.textContent = text;
   el.classList.remove("hidden");
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add("hidden"), 6000);
@@ -5779,6 +5795,8 @@ initDataWatcher();
 initTabs("analysis-tabs", "analysis-tab-body");
 initTabs("coaching-tabs", "coaching-body");
 initTabScrollers();
+const dataToastClose = $("#data-toast-close");
+if (dataToastClose) dataToastClose.addEventListener("click", hideDataToast);
 $("#save-note-btn").addEventListener("click", saveNote);
 $("#reload-btn").addEventListener("click", reloadData);
 $("#goal-form").addEventListener("submit", addGoal);

@@ -987,7 +987,10 @@
     <span data-i18n="pwa.offline">Offline — data cannot be refreshed.</span>
   </div>
 
-  <div id="data-toast" class="data-toast hidden" role="status" aria-live="polite"></div>
+  <div id="data-toast" class="data-toast hidden" role="status" aria-live="polite">
+    <span id="data-toast-text" class="data-toast-text"></span>
+    <button type="button" class="data-toast-close" id="data-toast-close" aria-label="Dismiss" data-i18n-attr="aria-label:toast.dismiss">×</button>
+  </div>
 
   <script src="/static/vendor/leaflet/leaflet.js"></script>
   <script src="/static/vendor/leaflet-heat/leaflet-heat.js"></script>

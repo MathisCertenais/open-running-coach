@@ -1796,7 +1796,7 @@ body.onboarding-open { overflow: hidden; }
     cursor: pointer;
   }
   .m-appbar-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
-  .data-toast { left: 12px; right: 12px; bottom: calc(var(--bottom-h) + 12px); }
+  body .data-toast { left: 12px; right: 12px; bottom: calc(var(--bottom-h) + 12px); max-width: none; }
 
   .m-tabbar {
     position: fixed;
@@ -2311,17 +2311,50 @@ table.data th.num { font-variant-numeric: tabular-nums; }
 .data-toast {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: calc(var(--bottom-h) + 20px);
   z-index: 1500;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 24px));
   background: var(--card);
   color: var(--text);
   border: 1px solid var(--border-strong);
   border-left: 4px solid var(--success);
   border-radius: 8px;
-  padding: 10px 14px;
+  padding: 8px 8px 8px 14px;
   font-size: 13px;
+  line-height: 18px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
+.data-toast-text {
+  min-width: 0;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-height: 54px; /* three 18 px lines */
+}
+.data-toast-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.data-toast-close:hover { color: var(--text); }
 
 /* ----- Offline banner (PWA shell) ----- */
 /* Sits just above the fixed tab bar (or the viewport edge on desktop), so it

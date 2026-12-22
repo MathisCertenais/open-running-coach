@@ -695,7 +695,7 @@ const I18N_DICT = {
     "fb.trend.better": "Better",
     "fb.trend.same": "Same",
     "fb.trend.worse": "Worse",
-    "fb.rpe_label": "RPE — session effort (1–10)",
+    "fb.rpe_label": "RPE — session effort (0–10)",
     "fb.rpe_low": "0 · rest",
     "fb.rpe_high": "10 · maximal",
     "fb.rpe_help": "Anchoring: compare this session with your hardest recent race — not with an easy day. Foster CR-10 scale.",
@@ -893,6 +893,8 @@ const I18N_DICT = {
     "plans.none_cta": "Create a plan",
     "plans.line": "{name} · week {week} of {weeks}",
     "plans.view_plan": "View plan",
+    "fb.scale.legs_fresh": "fresh",
+    "toast.dismiss": "Dismiss"
   },
 
   fr: {
@@ -1579,7 +1581,7 @@ const I18N_DICT = {
     "fb.trend.better": "Mieux",
     "fb.trend.same": "Pareil",
     "fb.trend.worse": "Pire",
-    "fb.rpe_label": "RPE — effort de la séance (1–10)",
+    "fb.rpe_label": "RPE — effort de la séance (0–10)",
     "fb.rpe_low": "0 · repos",
     "fb.rpe_high": "10 · maximal",
     "fb.rpe_help": "Ancrage : compare cette séance à ta course récente la plus dure — pas à une journée facile. Échelle Foster CR-10.",
@@ -1777,6 +1779,8 @@ const I18N_DICT = {
     "plans.none_cta": "Créer un plan",
     "plans.line": "{name} · semaine {week} sur {weeks}",
     "plans.view_plan": "Voir le plan",
+    "fb.scale.legs_fresh": "fraîches",
+    "toast.dismiss": "Fermer"
 
   }
 };

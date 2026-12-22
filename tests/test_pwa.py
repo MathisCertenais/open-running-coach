@@ -203,3 +203,73 @@ def test_app_registers_the_service_worker_and_reads_share_results():
     assert "shared_ok" in source and "shared_failed" in source
     assert "applySharedResult" in source
     assert "initOfflineBanner" in source
+
+
+# ---------------------------------------------------------------------------
+# Versioned shell assets (issue #21)
+# ---------------------------------------------------------------------------
+def _shell_version_in(html: str) -> str:
+    match = re.search(r"/static/app\.js\?v=([A-Za-z0-9]+)", html)
+    assert match, "app.js has no ?v= version in the served HTML"
+    return match.group(1)
+
+
+def test_changing_one_character_in_app_js_changes_the_address(
+    local_mode, tmp_path, monkeypatch
+):
+    from app import main as main_module
+
+    static = tmp_path / "static"
+    static.mkdir()
+    for name in ("index.html", "app.js", "i18n.js", "style.css"):
+        (static / name).write_bytes((STATIC / name).read_bytes())
+    monkeypatch.setattr(main_module, "STATIC_DIR", static)
+
+    first = _shell_version_in(request("GET", "/").text)
+    with (static / "app.js").open("a", encoding="utf-8") as handle:
+        handle.write("\n")
+    second = _shell_version_in(request("GET", "/").text)
+
+    assert second != first
+
+
+def test_every_shell_asset_is_served_with_its_versioned_address(local_mode):
+    html = request("GET", "/").text
+    version = _shell_version_in(html)
+    match = re.search(r"const SHELL_ASSETS = \[(.*?)\];", SW_JS.read_text(), re.S)
+    assert match
+    paths = re.findall(r'"([^"]+)"', match.group(1))
+
+    for path in paths:
+        if path == "/":
+            continue
+        if path.startswith("/static/"):
+            response = request("GET", path, query={"v": version})
+            assert response.status_code == 200, path
+    for name in ("app.js", "i18n.js", "style.css"):
+        assert f"/static/{name}?v={version}" in html
+
+
+def test_the_service_worker_gets_the_shell_version_and_ignores_the_query(local_mode):
+    version = _shell_version_in(request("GET", "/").text)
+
+    source = request("GET", "/sw.js").text
+
+    assert version in source
+    assert "__SHELL_VERSION__" not in source
+    assert (
+        'const SHELL_CACHE = "coach-shell-" + SHELL_CACHE_REVISION + "-" + SHELL_VERSION'
+        in source
+    )
+    assert "ignoreSearch: true" in source
+    assert "SHELL_ASSETS.map(versionedAsset)" in source
+
+
+def test_cache_control_headers_cover_the_shell_only(local_mode):
+    for path in ("/", "/static/app.js", "/static/style.css", "/sw.js"):
+        response = request("GET", path)
+        assert response.headers.get("cache-control") == "no-cache", path
+
+    for path in ("/api/activities", "/healthz", "/report"):
+        response = request("GET", path)
+        assert response.headers.get("cache-control") != "no-cache", path

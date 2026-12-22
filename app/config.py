@@ -34,6 +34,11 @@ ENV_FILE = APP_HOME / ".env"
 
 # Folder of static assets served by the web server
 STATIC_DIR = RESOURCE_DIR / "static"
+# Shell files whose content changes must produce a new ?v=<hash> address in
+# the served HTML and a new service-worker cache name (issue #21). The hash is
+# computed once and refreshed whenever one of the files changes on disk.
+STATIC_SHELL_FILES = ("app.js", "i18n.js", "style.css")
+STATIC_VERSION_LENGTH = 10
 
 
 def _load_dotenv() -> None:

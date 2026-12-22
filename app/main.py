@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import tempfile
 import threading
 import time
@@ -19,6 +20,7 @@ from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
     PlainTextResponse,
+    Response,
 )
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -54,6 +56,8 @@ from .config import (
     SESSION_KINDS,
     SESSION_STATUS,
     STATIC_DIR,
+    STATIC_SHELL_FILES,
+    STATIC_VERSION_LENGTH,
     SUPPLEMENT_FREQUENCIES,
     UPLOAD_MAX_BYTES,
     WGER_TOKEN_ENV,
@@ -2035,11 +2039,69 @@ def web_manifest() -> JSONResponse:
     return JSONResponse(_WEB_MANIFEST, media_type="application/manifest+json")
 
 
+_STATIC_ASSET_URL = re.compile(r"(/static/[^\"'?#\s]+\.(?:css|js))(?:\?[^\"'#\s]*)?")
+_shell_version_state: dict[str, object] = {"key": None, "version": ""}
+
+
+def _shell_version() -> str:
+    """Short hash of the shell CSS/JS files (issue #21).
+
+    Recomputed only when one of the files changes on disk (path, mtime or
+    size), so a release that edits app.js, i18n.js or style.css gets a new
+    address without restarting the process.
+    """
+    files = [STATIC_DIR / name for name in STATIC_SHELL_FILES]
+    key = tuple(
+        (
+            str(path),
+            path.stat().st_mtime_ns if path.is_file() else None,
+            path.stat().st_size if path.is_file() else None,
+        )
+        for path in files
+    )
+    if _shell_version_state["key"] == key:
+        return str(_shell_version_state["version"])
+    digest = hashlib.sha256()
+    for path in files:
+        digest.update(path.name.encode("utf-8"))
+        if path.is_file():
+            digest.update(path.read_bytes())
+    version = digest.hexdigest()[:STATIC_VERSION_LENGTH]
+    _shell_version_state["key"] = key
+    _shell_version_state["version"] = version
+    return version
+
+
+def _with_version(html: str, version: str) -> str:
+    """Give every CSS/JS asset under /static/ a ?v=<version> address."""
+    return _STATIC_ASSET_URL.sub(lambda m: f"{m.group(1)}?v={version}", html)
+
+
+class _NoCacheStaticFiles(StaticFiles):
+    """StaticFiles that tells browsers to revalidate scripts and styles.
+
+    The ETag stays, so an unchanged file still costs only a short 304; a new
+    address (?v=<hash>) always fetches the new bytes (issue #21).
+    """
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        if path.lower().endswith((".js", ".css")):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 @app.get("/sw.js", include_in_schema=False)
-def service_worker() -> FileResponse:
-    """Serve the service worker from the root so its default scope is ``/``."""
-    return FileResponse(
-        STATIC_DIR / "sw.js",
+def service_worker() -> Response:
+    """Serve the service worker from the root so its default scope is ``/``.
+
+    The shell version is injected so the worker's cache name changes with the
+    shell files and its precache matches the versioned addresses in the HTML.
+    """
+    source = (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    source = source.replace("__SHELL_VERSION__", _shell_version())
+    return Response(
+        source,
         media_type="text/javascript",
         headers={"Cache-Control": "no-cache"},
     )
@@ -2072,11 +2134,12 @@ def index(lang: str = "en") -> HTMLResponse:
     browser and stored choice at runtime.
     """
     html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    html = _with_version(html, _shell_version())
     if is_server_mode():
         html = html.replace('data-mode="local"', 'data-mode="server"', 1)
     if report_mod.resolve_lang(lang) == "fr":
         html = html.replace('<html lang="en"', '<html lang="fr"', 1)
-    return HTMLResponse(html)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/static", _NoCacheStaticFiles(directory=str(STATIC_DIR)), name="static")

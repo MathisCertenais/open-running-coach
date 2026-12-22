@@ -1,10 +1,14 @@
 "use strict";
 
 /* Coach Running service worker — offline app shell and Android share target.
-   Classic script, no build step (ADR-0013). Bump SHELL_CACHE when the
-   precache list or the caching rules change. */
+   Classic script, no build step (ADR-0013). Bump SHELL_CACHE_REVISION when
+   the precache list or the caching rules change; the server injects
+   SHELL_VERSION from the shell files so a release gets a new cache name and
+   the precached URLs match the ?v= addresses served in index.html. */
 
-const SHELL_CACHE = "coach-shell-v1";
+const SHELL_CACHE_REVISION = "v2";
+const SHELL_VERSION = "__SHELL_VERSION__";
+const SHELL_CACHE = "coach-shell-" + SHELL_CACHE_REVISION + "-" + SHELL_VERSION;
 
 // Explicit and small: only what index.html and its scripts actually request.
 // Leaflet's marker images are listed because leaflet.css references them.
@@ -27,11 +31,18 @@ const SHELL_ASSETS = [
   "/static/icons/apple-touch-icon.png",
 ];
 
+function versionedAsset(path) {
+  if (path.startsWith("/static/") && (path.endsWith(".css") || path.endsWith(".js"))) {
+    return path + "?v=" + SHELL_VERSION;
+  }
+  return path;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then((cache) => cache.addAll(SHELL_ASSETS.map(versionedAsset)))
       .then(() => self.skipWaiting()),
   );
 });
@@ -105,7 +116,7 @@ async function networkFirstShell(request) {
     }
     return response;
   } catch (err) {
-    const cached = await cache.match("/");
+    const cached = await cache.match("/", { ignoreSearch: true });
     if (cached) return cached;
     throw err;
   }
@@ -114,7 +125,7 @@ async function networkFirstShell(request) {
 async function staleWhileRevalidate(event) {
   const request = event.request;
   const cache = await caches.open(SHELL_CACHE);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request, { ignoreSearch: true });
   const network = fetch(request)
     .then((response) => {
       if (response && response.ok && response.type === "basic") {

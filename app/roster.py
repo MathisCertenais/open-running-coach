@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from typing import Any, Mapping, Sequence
 
 from . import coaching
-from .activity import compute_stats
+from .activity import compute_stats, is_running
 from .config import (
     PAIN_FLAG_DAYS,
     PAIN_FLAG_RECURRING_REPORTS,
@@ -37,7 +37,7 @@ def _dated(activities: Sequence[Activity]) -> list[tuple[date, Activity]]:
     items = [
         (activity.start_time, activity)
         for activity in activities
-        if activity.start_time is not None
+        if activity.start_time is not None and is_running(activity)
     ]
     items.sort(key=lambda item: item[1].start_time)
     return [(local_date(start), activity) for start, activity in items]
@@ -62,6 +62,7 @@ def _athlete_fields(
     grant: Mapping[str, Any],
 ) -> dict:
     """The allow-listed per-athlete fields, shared by the list and the view."""
+    activities = [activity for activity in activities if is_running(activity)]
     profile = store.get_profile()
     rpe_map = store.all_rpe()
     hr_max = coaching.max_hr_for_profile(profile, today=today)

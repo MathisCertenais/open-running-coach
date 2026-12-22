@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta
 from typing import Optional
 
 from . import analysis, coaching, injuries
-from .activity import compute_stats
+from .activity import compute_stats, is_running
 from .config import INTENSITY_GROUPS
 from .dates import local_date, local_today
 from .parsers import Activity
@@ -111,6 +111,8 @@ def search_activities(context: dict, arguments: dict) -> dict:
 
     rows = []
     for activity in activities:
+        if not is_running(activity):
+            continue
         day = local_date(activity.start_time) if activity.start_time else None
         if day is None:
             continue
@@ -149,7 +151,7 @@ def get_activity(context: dict, arguments: dict) -> dict:
     activity = next(
         (a for a in context.get("activities") or [] if a.id == activity_id), None
     )
-    if activity is None:
+    if activity is None or not is_running(activity):
         return {"error": f"No activity with id {activity_id!r}"}
 
     stats = compute_stats(activity)
@@ -200,6 +202,8 @@ def best_efforts(context: dict, arguments: dict) -> dict:
     wanted_km = _number(arguments.get("distance_km"))
     achievements: list[dict] = []
     for activity in context.get("activities") or []:
+        if not is_running(activity):
+            continue
         day = local_date(activity.start_time) if activity.start_time else None
         if day is None:
             continue
@@ -494,6 +498,7 @@ def _period_summary(context: dict, start: date, end: date) -> dict:
         activity
         for activity in context.get("activities") or []
         if activity.start_time is not None
+        and is_running(activity)
         and start <= local_date(activity.start_time) <= end
     ]
     rpe_map = context.get("rpe") or {}
@@ -690,7 +695,7 @@ def get_injuries(context: dict, arguments: dict) -> dict:
     dates = {
         activity.id: local_date(activity.start_time).isoformat()
         for activity in activities
-        if activity.start_time
+        if activity.start_time and is_running(activity)
     }
     episodes = injuries.build_episodes(
         context.get("feedback") or {}, dates, today=today

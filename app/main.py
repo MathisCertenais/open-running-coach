@@ -279,6 +279,8 @@ def _apply_auto_shoe(activities: dict[str, Activity]) -> int:
     assigned = store.activity_shoe_map()
     count = 0
     for activity in activities.values():
+        if not activity_mod.is_running(activity):
+            continue
         if activity.id in assigned:
             continue
         store.set_activity_shoe(activity.id, shoe_id)
@@ -293,6 +295,11 @@ def _ensure_fresh() -> dict[str, Activity]:
         if _signatures.get(workspace.id) != _data_signature(workspace):
             _rescan()
         return _activities.get(workspace.id, {})
+
+
+def _running_activities() -> list[Activity]:
+    """Sorted activities that feed running statistics (is_running filter)."""
+    return [a for a in _sorted_activities() if activity_mod.is_running(a)]
 
 
 def _sorted_activities() -> list[Activity]:
@@ -335,7 +342,7 @@ def _global_summary() -> dict:
     total_time = 0.0
     total_gain = 0.0
     count = 0
-    for act in _sorted_activities():
+    for act in _running_activities():
         stats = activity_mod.compute_stats(act)
         total_dist += stats["distance_m"]
         total_time += stats["moving_time_s"]
@@ -385,7 +392,7 @@ def _shoes_with_mileage() -> list[dict]:
     mapping = store.activity_shoe_map()
     dist: dict[int, float] = {}
     count: dict[int, int] = {}
-    for act in _sorted_activities():
+    for act in _running_activities():
         shoe_id = mapping.get(act.id)
         if shoe_id is not None:
             stats = activity_mod.compute_stats(act)
@@ -455,14 +462,14 @@ def api_update_note(activity_id: str, payload: NotePayload) -> dict:
 # ---------------------------------------------------------------------------
 @app.get("/api/heatmap")
 def api_heatmap() -> dict:
-    return {"points": analysis.heatmap_points(_sorted_activities())}
+    return {"points": analysis.heatmap_points(_running_activities())}
 
 
 @app.get("/api/best-efforts")
 def api_best_efforts() -> dict:
     """All-time best efforts over reference distances."""
     best: dict[str, dict] = {}
-    for act in _sorted_activities():
+    for act in _running_activities():
         for eff in analysis.compute_best_efforts(act):
             key = eff["label"]
             if key not in best or eff["time_s"] < best[key]["time_s"]:
@@ -481,7 +488,7 @@ def api_best_efforts() -> dict:
 
 @app.get("/api/matched-runs")
 def api_matched_runs() -> dict:
-    groups = analysis.matched_runs(_sorted_activities())
+    groups = analysis.matched_runs(_running_activities())
     result = []
     for group in groups:
         members = []
@@ -505,7 +512,7 @@ def api_matched_runs() -> dict:
 
 @app.get("/api/monthly")
 def api_monthly() -> dict:
-    return {"months": analysis.monthly_stats(_sorted_activities())}
+    return {"months": analysis.monthly_stats(_running_activities())}
 
 
 # ---------------------------------------------------------------------------
@@ -559,7 +566,7 @@ def _goal_progress(goal: dict, activities: list[Activity]) -> dict:
 @app.get("/api/goals")
 def api_goals() -> dict:
     store = get_store()
-    activities = _sorted_activities()
+    activities = _running_activities()
     goals = []
     for g in store.list_goals():
         goals.append({**g, "progress": _goal_progress(g, activities)})
@@ -971,7 +978,7 @@ class InjuryVerdictPayload(BaseModel):
 def api_injuries() -> dict:
     """Injury episodes derived from post-run pain reports, plus session links."""
     store = get_store()
-    activities = _sorted_activities()
+    activities = _running_activities()
     dates = {
         activity.id: local_date(activity.start_time).isoformat()
         for activity in activities
@@ -1159,7 +1166,7 @@ def _hr_max() -> float:
 
 @app.get("/api/coaching/load")
 def api_coaching_load() -> dict:
-    activities = _sorted_activities()
+    activities = _running_activities()
     rpe_map = _rpe_map()
     series = coaching.full_load_series(activities, rpe_map, hr_max=_hr_max())
     return {
@@ -1172,24 +1179,24 @@ def api_coaching_load() -> dict:
 
 @app.get("/api/coaching/fitness")
 def api_coaching_fitness() -> dict:
-    return coaching.fitness_series(_sorted_activities(), _rpe_map(), hr_max=_hr_max())
+    return coaching.fitness_series(_running_activities(), _rpe_map(), hr_max=_hr_max())
 
 
 @app.get("/api/coaching/acwr")
 def api_coaching_acwr() -> dict:
-    return coaching.acwr_series(_sorted_activities(), _rpe_map(), hr_max=_hr_max())
+    return coaching.acwr_series(_running_activities(), _rpe_map(), hr_max=_hr_max())
 
 
 @app.get("/api/coaching/intensity")
 def api_coaching_intensity() -> dict:
-    data = coaching.intensity_distribution(_sorted_activities())
+    data = coaching.intensity_distribution(_running_activities())
     data["basis"] = "grade-adjusted pace"
     return data
 
 
 @app.get("/api/coaching/vo2max")
 def api_coaching_vo2max() -> dict:
-    activities = _sorted_activities()
+    activities = _running_activities()
     return {
         **coaching.vo2max_and_predictions(activities),
         **coaching.performance_profile(activities),
@@ -1263,7 +1270,7 @@ class PlanPayload(BaseModel):
 @app.post("/api/coaching/plans")
 def api_coaching_generate_plan(payload: PlanPayload) -> dict:
     store = get_store()
-    activities = _sorted_activities()
+    activities = _running_activities()
     rpe_map = _rpe_map()
     data = coaching.generate_plan(
         activities,
@@ -1299,7 +1306,7 @@ def api_coaching_delete_plan(plan_id: int) -> dict:
 def _coach_snapshot() -> dict:
     """Assemble the compact athlete snapshot used by the coach endpoints."""
     store = get_store()
-    acts = _sorted_activities()
+    acts = _running_activities()
     goals = [{**g, "progress": _goal_progress(g, acts)} for g in store.list_goals()]
     return coaching.build_snapshot(
         acts,
@@ -1320,7 +1327,7 @@ def _coach_tool_context() -> dict:
     """Data the coach's read-only tools may query, built once per request."""
     store = get_store()
     return {
-        "activities": _sorted_activities(),
+        "activities": _running_activities(),
         "rpe": _rpe_map(),
         "hr_max": coaching.max_hr_for_profile(store.get_profile()),
         "feedback": store.all_feedback(),
@@ -1497,7 +1504,7 @@ async def api_coaching_pacing(
 def _report_data() -> dict:
     """Assemble everything the report renders (see app/report.py)."""
     store = get_store()
-    activities = _sorted_activities()
+    activities = _running_activities()
     rpe_map = _rpe_map()
     dates = {
         activity.id: local_date(activity.start_time).isoformat()
@@ -1870,7 +1877,11 @@ def api_roster() -> dict:
         if store is None:
             # The athlete's workspace vanished between the scan and the open.
             continue
-        activities = list(scan_mod.scan_activities(found.workspace).values())
+        activities = [
+            activity
+            for activity in scan_mod.scan_activities(found.workspace).values()
+            if activity_mod.is_running(activity)
+        ]
         row = roster_mod.roster_row(activities, store, today, found.grant)
         row["last_access_at"] = sharing_mod.record_access(store, found.grant["id"])
         athletes.append(row)
@@ -1894,7 +1905,11 @@ def api_roster_athlete(grant_id: str) -> dict:
     store = store_for(found.workspace.id)
     if store is None:
         raise HTTPException(status_code=404, detail="Not found")
-    activities = list(scan_mod.scan_activities(found.workspace).values())
+    activities = [
+        activity
+        for activity in scan_mod.scan_activities(found.workspace).values()
+        if activity_mod.is_running(activity)
+    ]
     today = local_today()
     view = roster_mod.athlete_view(activities, store, today, found.grant)
     sharing_mod.record_access(store, found.grant["id"])

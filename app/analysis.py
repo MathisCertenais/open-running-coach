@@ -11,6 +11,7 @@ from typing import Optional
 from .activity import (
     compute_stats,
     is_moving_step,
+    is_running,
     signed_elevation_steps,
     step_distance,
     step_speed,
@@ -412,7 +413,8 @@ def _route_signature(points: list[TrackPoint]) -> set[tuple[int, int]]:
 
 
 def matched_runs(activities: list[Activity]) -> list[list[Activity]]:
-    """Group activities that follow a similar route (heuristic)."""
+    """Group running activities that follow a similar route (heuristic)."""
+    activities = [a for a in activities if is_running(a)]
     if len(activities) < 2:
         return []
 
@@ -478,7 +480,7 @@ def _start_key(activity: Activity) -> datetime:
 def monthly_stats(activities: list[Activity]) -> list[dict]:
     months: dict[str, dict] = {}
     for a in activities:
-        if a.start_time is None:
+        if a.start_time is None or not is_running(a):
             continue
         key = local_date(a.start_time).strftime("%Y-%m")
         m = months.setdefault(
@@ -524,6 +526,8 @@ def monthly_stats(activities: list[Activity]) -> list[dict]:
 def heatmap_points(activities: list[Activity], stride: int = 2) -> list[list[float]]:
     pts: list[list[float]] = []
     for a in activities:
+        if not is_running(a):
+            continue
         for p in a.points[::stride]:
             if p.lat is not None and p.lon is not None:
                 pts.append([p.lat, p.lon])

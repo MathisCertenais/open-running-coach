@@ -12,6 +12,7 @@ from datetime import timezone
 from pathlib import Path
 
 from . import activity as activity_mod
+from .activity import is_running
 from .parsers import SUPPORTED_EXTENSIONS, Activity, parse_file
 from .tenancy import Workspace
 
@@ -83,7 +84,9 @@ def scan_activities(workspace: Workspace) -> dict[str, Activity]:
     # Dedupe by fingerprint, keeping the richest copy of each run.
     best: dict[tuple, Activity] = {}
     for act in acts:
-        key = _fingerprint(act)
+        # A non-running file must never collapse into a running one with the
+        # same fingerprint (or replace it as the richer copy).
+        key = (_fingerprint(act), is_running(act))
         prev = best.get(key)
         if prev is None or _quality(act) > _quality(prev):
             best[key] = act

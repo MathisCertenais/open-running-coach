@@ -354,7 +354,18 @@ html, body {
 .badge.trail_running { background: var(--success-bg); color: var(--success); }
 .badge.street_running { background: var(--warning-bg); color: var(--warning); }
 .badge.track_running { background: var(--pink-bg); color: var(--pink-text); }
-.badge.unknown { background: var(--surface-2); color: var(--text-subtle); }
+.badge.unknown,
+.badge.cycling,
+.badge.walking,
+.badge.hiking,
+.badge.swimming,
+.badge.other { background: var(--surface-2); color: var(--text-subtle); }
+.activity-item-not-counted,
+.not-counted-note {
+  display: block;
+  font-size: 11px;
+  color: var(--color-text-muted, var(--text-subtle));
+}
 
 /* ----- Activity content ----- */
 .content { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }

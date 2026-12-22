@@ -150,6 +150,29 @@ def _normalize_type(raw: Optional[str]) -> str:
         "street": "street_running",
         "track_running": "track_running",
         "track": "track_running",
+        # Known non-running sports keep their own key so they can be stored and
+        # shown without feeding the running statistics.
+        "cycling": "cycling",
+        "biking": "cycling",
+        "bike": "cycling",
+        "riding": "cycling",
+        "ride": "cycling",
+        "virtualride": "cycling",
+        "virtual_ride": "cycling",
+        "virtual_cycling": "cycling",
+        "ebikeride": "cycling",
+        "ebike_ride": "cycling",
+        "e_bike_ride": "cycling",
+        "mountainbikeride": "cycling",
+        "mountain_bike_ride": "cycling",
+        "indoor_cycling": "cycling",
+        "walking": "walking",
+        "walk": "walking",
+        "hiking": "hiking",
+        "hike": "hiking",
+        "swimming": "swimming",
+        "swim": "swimming",
+        "other": "other",
     }
     return mapping.get(key, "unknown")
 

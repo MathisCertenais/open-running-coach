@@ -12,7 +12,7 @@ import pytest
 from app.activity import compute_stats
 from app.analysis import compute_gap, compute_pace_zones
 from app.parsers import parse_file
-from tests.fixtures.make_gpx import write_gpx
+from tests.fixtures.make_gpx import gpx_text, write_gpx
 from tests.fixtures.make_kmz import write_kmz
 from tests.fixtures.make_tcx import write_tcx
 from tests.fixtures.track import LAPS, STEP_S, build_run
@@ -139,3 +139,53 @@ def test_a_gpx_without_track_points_is_rejected(tmp_path):
     )
 
     assert parse_file(empty) is None
+
+
+# ---------------------------------------------------------------------------
+# Non-running sports (issue #12)
+# ---------------------------------------------------------------------------
+def test_gpx_text_sport_types_are_mapped(tmp_path):
+    activity = parse_file(
+        write_gpx(tmp_path / "ride.gpx", build_run(), strava_type="cycling")
+    )
+
+    assert activity.activity_type == "cycling"
+
+
+def test_tcx_sports_are_mapped(tmp_path):
+    biking = parse_file(write_tcx(tmp_path / "ride.tcx", build_run(), sport="Biking"))
+    other = parse_file(write_tcx(tmp_path / "other.tcx", build_run(), sport="Other"))
+
+    assert biking.activity_type == "cycling"
+    assert other.activity_type == "other"
+
+
+def test_kmz_type_is_normalised(tmp_path):
+    from tests.fixtures.make_kmz import kml_text
+
+    path = tmp_path / "ride.kmz"
+    import zipfile
+
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr(
+            "doc.kml",
+            kml_text(build_run()).replace(
+                "<value>running</value>", "<value>cycling</value>"
+            ),
+        )
+
+    assert parse_file(path).activity_type == "cycling"
+
+
+def test_a_file_without_a_type_is_unknown_and_still_a_run(tmp_path):
+    from app.activity import is_running
+
+    path = tmp_path / "untyped.gpx"
+    path.write_text(
+        gpx_text(build_run()).replace("<type>9</type>", ""), encoding="utf-8"
+    )
+
+    activity = parse_file(path)
+
+    assert activity.activity_type == "unknown"
+    assert is_running(activity) is True

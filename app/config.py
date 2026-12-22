@@ -95,6 +95,13 @@ IDENTITY_HEADER = os.environ.get(
     "IDENTITY_HEADER", "Cf-Access-Authenticated-User-Email"
 )
 
+# Canonical activity types that feed the running statistics. A file with a
+# missing or unrecognised type is `unknown` and still counts as a run, so no
+# existing activity loses its numbers when sport classification is added.
+RUNNING_ACTIVITY_TYPES = frozenset(
+    {"running", "trail_running", "street_running", "track_running", "unknown"}
+)
+
 # Speed threshold (m/s) below which a point is considered stationary
 MOVING_SPEED_THRESHOLD = 0.3
 

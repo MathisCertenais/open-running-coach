@@ -10,6 +10,7 @@ from .config import (
     MAX_MOVING_GAP,
     MOVING_SPEED_THRESHOLD,
     ROUTE_PREVIEW_MAX_POINTS,
+    RUNNING_ACTIVITY_TYPES,
 )
 from .parsers import Activity, TrackPoint
 
@@ -19,6 +20,16 @@ _EARTH_RADIUS_M = 6371000.0
 # Implied speed (m/s) above which a GPS position jump is considered an error
 # (e.g. 34 m between two nearly-simultaneous points).
 MAX_IMPLIED_SPEED = 10.0
+
+
+def is_running(activity: Activity) -> bool:
+    """True when an activity feeds the athlete's running statistics.
+
+    The four running types and ``unknown`` count; known non-running sports
+    (cycling, walking, hiking, swimming, other) are stored and shown but left
+    out of every running total and model.
+    """
+    return activity.activity_type in RUNNING_ACTIVITY_TYPES
 
 
 def haversine(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -281,6 +292,7 @@ def to_summary(activity: Activity, note: str, stats: dict) -> dict:
         "has_note": bool(note),
         "activity_type": activity.activity_type,
         "activity_type_raw": activity.activity_type_raw,
+        "is_running": is_running(activity),
         "start_time": activity.start_time.isoformat() if activity.start_time else None,
         "end_time": activity.end_time.isoformat() if activity.end_time else None,
         "points_count": len(activity.points),

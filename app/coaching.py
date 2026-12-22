@@ -14,7 +14,7 @@ from math import exp
 from typing import Optional
 
 from . import injuries
-from .activity import compute_stats, is_moving_step, step_distance
+from .activity import compute_stats, is_moving_step, is_running, step_distance
 from .analysis import (
     compute_best_efforts,
     compute_pace_zones,
@@ -234,6 +234,15 @@ def activity_load(
     """
     stats = compute_stats(activity)
     duration_min = stats["moving_time_s"] / 60.0
+    if not is_running(activity):
+        return {
+            "source": "none",
+            "load": 0.0,
+            "rpe": None,
+            "duration_min": round(duration_min, 1),
+            "pace_load": 0.0,
+            "hr_load": 0.0,
+        }
     pace = pace_load(activity.points)
     hr_zones = compute_hr_zones(activity.points, hr_max=hr_max)
     hr_minutes = [z["time_s"] / 60.0 for z in hr_zones["zones"]]
@@ -287,6 +296,8 @@ def daily_load_map(
     """
     daily: dict[date, dict] = {}
     for a in activities:
+        if not is_running(a):
+            continue
         d = _activity_date(a)
         if d is None:
             continue
@@ -536,6 +547,8 @@ def load_divergence(
     """
     flagged = []
     for activity in activities:
+        if not is_running(activity):
+            continue
         rpe = rpe_map.get(activity.id)
         if rpe is None or activity.start_time is None:
             continue
@@ -609,6 +622,8 @@ def performance_profile(activities: list[Activity]) -> dict:
     """
     best: dict[float, dict] = {}
     for activity in activities:
+        if not is_running(activity):
+            continue
         for effort in compute_best_efforts(activity):
             distance = effort["distance_m"]
             if distance not in best or effort["time_s"] < best[distance]["time_s"]:
@@ -622,7 +637,7 @@ def performance_profile(activities: list[Activity]) -> dict:
 
     runs = []
     for activity in activities:
-        if activity.start_time is None:
+        if activity.start_time is None or not is_running(activity):
             continue
         fade = fade_index(activity.points, FADE_MIN_DISTANCE_M)
         if not fade:
@@ -680,7 +695,7 @@ def intensity_distribution(
         groups = {name: {"time_s": 0.0, "distance_m": 0.0} for name in INTENSITY_GROUPS}
         for a in activities:
             st = a.start_time
-            if st is None or local_date(st) < cutoff:
+            if st is None or not is_running(a) or local_date(st) < cutoff:
                 continue
             g = _zone_group_totals(a.points)
             for name in groups:
@@ -753,6 +768,8 @@ def vo2max_and_predictions(activities: list[Activity]) -> dict:
     # All-time best time per reference distance (from per-activity best efforts).
     best: dict[float, dict] = {}
     for a in activities:
+        if not is_running(a):
+            continue
         for eff in compute_best_efforts(a):
             d = eff["distance_m"]
             if d not in best or eff["time_s"] < best[d]["time_s"]:
@@ -832,7 +849,7 @@ def _estimate_recent_weekly_min(activities: list[Activity]) -> Optional[float]:
     total_s = 0.0
     for a in activities:
         st = a.start_time
-        if st is None or local_date(st) < cutoff:
+        if st is None or not is_running(a) or local_date(st) < cutoff:
             continue
         total_s += compute_stats(a)["moving_time_s"]
     weeks = 4.0
@@ -1155,6 +1172,7 @@ def build_snapshot(
     profile = profile or {}
     notes = notes or {}
     weights = weights or []
+    activities = [a for a in activities if is_running(a)]
     feedback_map = feedback_map or {}
     sessions = sessions or []
     nutrition = nutrition or []
@@ -1195,6 +1213,8 @@ def build_snapshot(
     # All-time best efforts (compact).
     best: dict[float, dict] = {}
     for a in activities:
+        if not is_running(a):
+            continue
         for eff in compute_best_efforts(a):
             d = eff["distance_m"]
             if d not in best or eff["time_s"] < best[d]["time_s"]:

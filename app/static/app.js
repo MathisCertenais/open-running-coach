@@ -49,6 +49,11 @@ const ACTIVITY_LABELS = {
   street_running: t("activity.road"),
   track_running: t("activity.track"),
   unknown: t("activity.unknown"),
+  cycling: t("activity.cycling"),
+  walking: t("activity.walking"),
+  hiking: t("activity.hiking"),
+  swimming: t("activity.swimming"),
+  other: t("activity.other"),
 };
 
 const PERIOD_LABELS = {
@@ -602,14 +607,18 @@ function renderList(activities) {
     const st = a.stats || {};
     const name = a.name || a.filename || typeLabel(a.activity_type);
     const sub = [fmtRelativeDate(a.start_time), fmtClock(st.moving_time_s)].filter(Boolean).join(" · ");
+    const notCounted = a.is_running === false
+      ? `<span class="activity-item-not-counted">${esc(t("activities.not_counted"))}</span>`
+      : "";
 
     // Same row grammar as Today's recent runs: route thumbnail, name and
     // date/duration, right-aligned distance and pace.
     btn.innerHTML = `
       <span class="t-run-thumb" aria-hidden="true">${routePreviewSvg(a.route_preview)}</span>
       <span class="activity-item-main">
-        <span class="activity-item-name">${esc(name)}</span>
+        <span class="activity-item-name">${esc(name)} <span class="badge ${esc(a.activity_type)}">${esc(typeLabel(a.activity_type))}</span></span>
         <span class="activity-item-sub">${esc(sub)}</span>
+        ${notCounted}
         ${a.has_note && a.note ? `<span class="activity-item-note">📝 ${esc(a.note.length > 60 ? a.note.slice(0, 60) + "…" : a.note)}</span>` : ""}
       </span>
       <span class="activity-item-right">
@@ -773,6 +782,8 @@ function renderDetail(detail) {
 
   $("#d-type").className = "badge " + esc(detail.activity_type);
   $("#d-type").textContent = typeLabel(detail.activity_type);
+  const notCounted = $("#d-not-counted");
+  if (notCounted) notCounted.classList.toggle("hidden", detail.is_running !== false);
   const displayName = detail.name || detail.filename
     || (detail.has_note && detail.note
       ? detail.note : t("activities.run_of", { date: fmtDate(detail.start_time) }));

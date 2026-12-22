@@ -1276,20 +1276,31 @@ class PlanPayload(BaseModel):
 
 
 @app.post("/api/coaching/plans")
-def api_coaching_generate_plan(payload: PlanPayload) -> dict:
+def api_coaching_generate_plan(payload: PlanPayload, lang: str = "en") -> dict:
     store = get_store()
     activities = _running_activities()
     rpe_map = _rpe_map()
-    data = coaching.generate_plan(
-        activities,
-        name=payload.name,
-        goal_distance_m=payload.goal_distance_m,
-        goal_date=payload.goal_date,
-        weekly_target_m=payload.weekly_target_m,
-        weekly_target_s=payload.weekly_target_s,
-        sessions_per_week=payload.sessions_per_week,
-        start_date=payload.start_date,
-    )
+    try:
+        data = coaching.generate_plan(
+            activities,
+            name=payload.name,
+            goal_distance_m=payload.goal_distance_m,
+            goal_date=payload.goal_date,
+            weekly_target_m=payload.weekly_target_m,
+            weekly_target_s=payload.weekly_target_s,
+            sessions_per_week=payload.sessions_per_week,
+            start_date=payload.start_date,
+        )
+    except coaching.PlanTooCloseError as exc:
+        earliest = exc.earliest.isoformat()
+        if report_mod.resolve_lang(lang) == "fr":
+            detail = (
+                "La course est trop proche pour un plan : choisis une date "
+                f"à partir du {earliest}"
+            )
+        else:
+            detail = f"The race is too close for a plan: pick a date from {earliest}"
+        raise HTTPException(status_code=400, detail=detail) from exc
     current = coaching.fitness_series(activities, rpe_map, hr_max=_hr_max())["current"]
     data["projection"] = coaching.project_plan(data, current["ctl"] if current else 0.0)
     plan_id = store.add_plan(

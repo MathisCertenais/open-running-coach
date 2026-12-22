@@ -1444,6 +1444,13 @@ const WORKOUT_TYPE_META = {
   long_run: { label: t("workout.long_run"), icon: "🛣️" },
   tempo: { label: t("workout.tempo"), icon: "🟡" },
   intervals: { label: t("workout.intervals"), icon: "🔴" },
+  race: { label: t("workout.race"), icon: "🏁" },
+};
+
+const WEEK_TYPE_LABELS = {
+  build: t("plans.week_type.build"),
+  deload: t("plans.week_type.deload"),
+  taper: t("plans.week_type.taper"),
 };
 
 // ISO 8601 week number (weeks start on Monday; week 1 contains 4 January).
@@ -2247,6 +2254,7 @@ function renderPlans() {
           </label>
           <button type="submit" class="btn">${esc(t("plans.generate"))}</button>
         </form>
+        <p class="form-error" id="plan-error" role="alert" hidden></p>
       </section>
       <section class="c-card" aria-labelledby="plans-saved-title">
         <h2 id="plans-saved-title" class="c-card-title">${esc(t("plans.saved"))}</h2>
@@ -2256,6 +2264,8 @@ function renderPlans() {
     <div id="plan-result"></div>`;
   loadPlansList();
   updatePlanMode();
+  const planDate = $("#plan-date");
+  if (planDate) planDate.min = isoDateLocal(new Date());
   $("#plan-form").addEventListener("submit", submitPlan);
   $("#plan-mode").addEventListener("change", updatePlanMode);
 }
@@ -2289,15 +2299,32 @@ async function submitPlan(e) {
     if (!min || min <= 0) { alert(t("plans.err_volume")); return; }
     payload.weekly_target_s = min * 60;
   }
-  const res = await fetch("/api/coaching/plans", {
+  const errorEl = $("#plan-error");
+  if (errorEl) { errorEl.hidden = true; errorEl.textContent = ""; }
+  const res = await fetch(`/api/coaching/plans?lang=${encodeURIComponent(I18N.lang)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) { console.error("plan failed"); return; }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    if (errorEl) {
+      errorEl.textContent = data.detail || t("plans.err_failed");
+      errorEl.hidden = false;
+    }
+    return;
+  }
   const plan = await res.json();
   renderPlanDetail(plan);
   loadPlansList();
+}
+
+function renderPlanNote(note) {
+  if (!note) return "";
+  if (note.code === "starts_on") {
+    return `<p class="c-card-note">${esc(t("plans.note.starts_on", { date: note.date }))}</p>`;
+  }
+  return "";
 }
 
 function renderPlanDetail(plan) {
@@ -2306,12 +2333,16 @@ function renderPlanDetail(plan) {
   const weekCards = weeks.map((w) => {
     const sessions = w.sessions.map((s) => {
       const meta = WORKOUT_TYPE_META[s.type] || { label: s.type, icon: "•" };
+      const parts = [];
+      if (s.duration_min != null) parts.push(`${s.duration_min} min`);
+      if (s.distance_km != null) parts.push(`${s.distance_km} km`);
+      if (s.zones) parts.push(s.zones);
       return `<div class="plan-session">
         <span class="plan-session-type">${meta.icon} ${meta.label}</span>
-        <span class="plan-session-meta">${s.duration_min} min · ${s.distance_km} km · ${esc(s.zones)}</span>
+        <span class="plan-session-meta">${esc(parts.join(" · "))}</span>
       </div>`;
     }).join("");
-    const weekType = w.type === "deload" ? t("plans.week_type.deload") : t("plans.week_type.build");
+    const weekType = WEEK_TYPE_LABELS[w.type] || WEEK_TYPE_LABELS.build;
     return `<div class="plan-week ${w.type}">
       <div class="plan-week-head"><b>${esc(t("plans.week", { week: w.week }))}</b> <span class="badge ${w.type}">${esc(weekType)}</span> <span class="muted">${esc(t("plans.min_per_week", { minutes: w.volume_min }))}</span></div>
       ${sessions}
@@ -2336,6 +2367,7 @@ function renderPlanDetail(plan) {
           })}</p>`
           : ""
       }
+      ${(plan.notes || []).map(renderPlanNote).join("")}
       <p class="c-card-sub">${t("plans.support_note")}</p>
       <div class="plan-weeks">${weekCards}</div>
     </section>`;

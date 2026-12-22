@@ -436,6 +436,9 @@ SUPPORT_LOAD_WEIGHTS = {
 # than simply flattening.
 PLAN_TAPER_WEEKS = 2
 PLAN_TAPER_FACTORS = (0.75, 0.55)
+# Tempo and interval sessions are dropped in this many days before the race
+# (the race week taper keeps easy/recovery time only).
+PLAN_RACE_NO_QUALITY_DAYS = 3
 
 # Which weekday each running session gets (0 = Monday). Day 0 is the rest day
 # and day 6 the long run; the two hard sessions never share a day. An easy run
@@ -607,6 +610,7 @@ WORKOUT_LOAD_WEIGHTS = {
     "long_run": 2.0,
     "tempo": 4.0,
     "intervals": 5.0,
+    "race": 5.0,
 }
 
 # ---------------------------------------------------------------------------

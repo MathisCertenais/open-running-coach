@@ -506,6 +506,7 @@ table.data td.num, table.data th.num { text-align: right; }
 
 /* Goals */
 .goal-form { display: flex; flex-direction: column; gap: 12px; }
+.form-error { margin: 10px 0 0; font-size: 13px; color: var(--color-danger, var(--danger)); }
 .goal-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .goal-form select, .goal-form input {
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;

@@ -804,8 +804,8 @@ def test_deload_week_matches_the_configured_factor():
 def test_plan_length_comes_from_the_goal_date():
     plan = make_plan(goal_distance_m=21097.5, goal_date="2026-05-25")
 
-    # 2026-03-02 -> 2026-05-25 is exactly 12 weeks.
-    assert plan["weeks"] == 12
+    # The race Monday 2026-05-25 opens week 13 counted from Monday 2026-03-02.
+    assert plan["weeks"] == 13
 
 
 def test_plan_schedules_support_sessions_with_dates():
@@ -890,7 +890,7 @@ def race_plan():
     return coaching.generate_plan(
         [],
         goal_distance_m=21097.5,
-        goal_date="2026-06-01",
+        goal_date="2026-05-31",
         start_date="2026-03-02",
         sessions_per_week=5,
     )
@@ -913,9 +913,12 @@ def test_the_taper_uses_the_configured_factors():
     assert weeks[-2]["volume_min"] / base == pytest.approx(
         PLAN_TAPER_FACTORS[0], rel=0.02
     )
-    assert weeks[-1]["volume_min"] / base == pytest.approx(
-        PLAN_TAPER_FACTORS[1], rel=0.02
-    )
+    # The race week is the configured factor minus the dropped long run and
+    # the quality session in the final days: about 0.30 of the peak, not 0.55.
+    race_week = weeks[-1]
+    remaining = sum(s.get("duration_min") or 0 for s in race_week["sessions"])
+    assert race_week["volume_min"] == remaining
+    assert remaining / base == pytest.approx(0.30, abs=0.03)
 
 
 def test_a_volume_plan_has_no_taper():
@@ -1077,3 +1080,128 @@ def test_build_week_keeps_the_80_20_split(volume, sessions):
     hard_pct = 100.0 * hard / total
 
     assert hard_pct == pytest.approx(20.0, abs=2.0)
+
+
+# ---------------------------------------------------------------------------
+# Race-day calendar and race week (issue #13)
+# ---------------------------------------------------------------------------
+START = "2026-12-22"  # Tuesday
+
+
+def race_plan_for(goal_date: str, goal_distance_m: float = 21097.5, sessions: int = 4):
+    return coaching.generate_plan(
+        [],
+        goal_distance_m=goal_distance_m,
+        goal_date=goal_date,
+        start_date=START,
+        sessions_per_week=sessions,
+    )
+
+
+@pytest.mark.parametrize(
+    "goal_date, goal_distance_m, expected_start",
+    [
+        ("2027-02-28", 21097.5, "2026-12-22"),  # half, Sunday
+        ("2027-01-30", 21097.5, "2026-12-22"),  # half, Saturday
+        ("2027-01-03", 10000.0, "2026-12-22"),  # 10 km, Sunday, 1 week
+        ("2027-10-03", 42195.0, "2027-04-19"),  # marathon, capped to 24 weeks
+    ],
+)
+def test_last_item_is_the_race_on_race_day_and_nothing_comes_after(
+    goal_date, goal_distance_m, expected_start
+):
+    plan = race_plan_for(goal_date, goal_distance_m)
+    race_day = date.fromisoformat(goal_date)
+
+    last_week = plan["weeks_plan"][-1]
+    assert last_week["type"] == "taper"
+    assert last_week["sessions"][-1]["type"] == "race"
+    assert last_week["sessions"][-1]["date"] == goal_date
+    assert last_week["volume_min"] >= 0
+    assert not any(s["type"] == "long_run" for s in last_week["sessions"])
+    assert plan["start_date"] == expected_start
+    if goal_date == "2027-10-03":
+        assert plan["weeks"] == 24
+        assert plan["weeks_plan"][-1]["sessions"][-1]["date"] == "2027-10-03"
+        assert any(note["code"] == "starts_on" for note in plan["notes"])
+    # Nothing planned after race day, sessions or support.
+    for week in plan["weeks_plan"]:
+        for session in week["sessions"]:
+            assert date.fromisoformat(session["date"]) <= race_day
+    for support in plan["support_sessions"]:
+        assert date.fromisoformat(support["date"]) < race_day
+
+
+@pytest.mark.parametrize(
+    "goal_date, goal_distance_m",
+    [("2026-12-25", 10000.0), ("2026-11-01", 10000.0)],
+)
+def test_a_past_or_too_close_race_is_refused(goal_date, goal_distance_m):
+    with pytest.raises(coaching.PlanTooCloseError) as exc:
+        race_plan_for(goal_date, goal_distance_m)
+
+    assert exc.value.earliest == date(2026, 12, 28)
+
+
+def test_the_last_taper_week_has_no_long_run_and_drops_quality_near_the_race():
+    plan = race_plan_for("2027-02-28", 21097.5, sessions=5)
+    race_week = plan["weeks_plan"][-1]
+    types = [session["type"] for session in race_week["sessions"]]
+
+    assert "long_run" not in types
+    assert types[-1] == "race"
+    # No tempo or intervals in the 3 days before 2027-02-28.
+    for session in race_week["sessions"][:-1]:
+        if session["type"] in {"tempo", "intervals"}:
+            assert date.fromisoformat(session["date"]) < date(2027, 2, 28) - timedelta(
+                days=3
+            )
+
+
+def test_an_unusual_goal_distance_is_labelled_in_km():
+    plan = race_plan_for("2027-02-28", 15000.0)
+
+    assert "15 km" in plan["goal_description"]
+
+
+def test_race_plan_api_refuses_too_close_in_english_and_french(local_mode):
+    for lang, expected in (
+        ("en", "The race is too close for a plan: pick a date from"),
+        ("fr", "La course est trop proche pour un plan : choisis une date à partir du"),
+    ):
+        response = request(
+            "POST",
+            "/api/coaching/plans",
+            query={"lang": lang},
+            headers={"Content-Type": "application/json"},
+            body=json.dumps(
+                {
+                    "goal_distance_m": 10000,
+                    "goal_date": "2026-11-01",
+                    "sessions_per_week": 4,
+                }
+            ).encode("utf-8"),
+        )
+
+        assert response.status_code == 400, response.text
+        assert expected in response.json()["detail"]
+
+
+def test_race_plan_api_labels_a_15_km_goal(local_mode):
+    response = request(
+        "POST",
+        "/api/coaching/plans",
+        headers={"Content-Type": "application/json"},
+        body=json.dumps(
+            {
+                "goal_distance_m": 15000,
+                "goal_date": "2027-02-28",
+                "start_date": "2026-12-22",
+                "sessions_per_week": 4,
+            }
+        ).encode("utf-8"),
+    )
+
+    assert response.status_code == 200, response.text
+    assert "15 km" in response.json()["goal_description"]
+    assert response.json()["weeks_plan"][-1]["sessions"][-1]["type"] == "race"

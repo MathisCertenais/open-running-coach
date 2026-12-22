@@ -80,6 +80,7 @@ from .config import (
     PLAN_MIN_SESSION_MIN,
     PLAN_MIN_SESSIONS,
     PLAN_PROGRESSION,
+    PLAN_RACE_NO_QUALITY_DAYS,
     PLAN_RAMP_START,
     PLAN_RUN_DAYS,
     PLAN_SUPPORT_DEFAULTS,
@@ -1004,7 +1005,25 @@ def _workout_description(workout_type: str) -> str:
         "long_run": "Long run (Z2) — build endurance, steady effort.",
         "tempo": "Tempo run (Z3–Z4) — comfortably hard, threshold effort.",
         "intervals": "Intervals (Z4–Z5) — repeat efforts at VO2max pace with recovery.",
+        "race": "Race day — goal effort.",
     }[workout_type]
+
+
+class PlanTooCloseError(ValueError):
+    """The race is in the past or before the plan's first possible week."""
+
+    def __init__(self, earliest: date) -> None:
+        self.earliest = earliest
+        super().__init__(
+            f"The race is too close for a plan: pick a date from {earliest.isoformat()}"
+        )
+
+
+def _race_distance_label(goal_distance_m: float) -> str:
+    label = next(
+        (lbl for d, lbl in RACE_DISTANCES if abs(d - goal_distance_m) < 1), None
+    )
+    return label or f"{goal_distance_m / 1000:g} km"
 
 
 def generate_plan(
@@ -1021,8 +1040,10 @@ def generate_plan(
 
     - Race goal (distance + date) or weekly volume target (distance or time).
     - 80/20 distribution, ~+10% weekly progression, deload every 4th week.
+    - A race plan ends on race day with the race itself as its last entry;
+      its last weeks are a taper and nothing is planned after the race.
     - Support sessions (strength, mobility, rest) are scheduled as planned
-      sessions, reduced during the taper week.
+      sessions, reduced during taper weeks and dropped after race day.
     """
     sessions_per_week = max(
         PLAN_MIN_SESSIONS, min(PLAN_MAX_SESSIONS, int(sessions_per_week))
@@ -1033,6 +1054,26 @@ def generate_plan(
             base_date = datetime.strptime(start_date, "%Y-%m-%d").date()
         except ValueError:
             pass
+
+    anchor = base_date + timedelta(days=(7 - base_date.weekday()) % 7)
+    race_date: Optional[date] = None
+    start_note: Optional[date] = None
+    weeks = PLAN_DEFAULT_WEEKS
+    if goal_date:
+        try:
+            target = datetime.strptime(goal_date, "%Y-%m-%d").date()
+        except ValueError:
+            target = None
+        if target is not None:
+            race_monday = target - timedelta(days=target.weekday())
+            if target < base_date or race_monday < anchor:
+                raise PlanTooCloseError(anchor)
+            weeks = (race_monday - anchor).days // 7 + 1
+            if weeks > PLAN_MAX_WEEKS:
+                anchor = race_monday - timedelta(weeks=PLAN_MAX_WEEKS - 1)
+                weeks = PLAN_MAX_WEEKS
+                start_note = anchor
+            race_date = target
 
     # 1. Determine peak weekly volume (minutes).
     if weekly_target_s is not None and weekly_target_s > 0:
@@ -1045,27 +1086,15 @@ def generate_plan(
         if goal_distance_m:
             peak_weekly_min = max(peak_weekly_min, _race_weekly_min(goal_distance_m))
 
-    # 2. Determine number of weeks.
-    weeks = PLAN_DEFAULT_WEEKS
     goal_desc = "Weekly volume target"
-    if goal_date:
-        try:
-            target = datetime.strptime(goal_date, "%Y-%m-%d").date()
-            diff = (target - base_date).days
-            if diff > 0:
-                weeks = max(1, min(PLAN_MAX_WEEKS, int(round(diff / 7.0))))
-        except ValueError:
-            pass
     if goal_distance_m:
-        label = next(
-            (lbl for d, lbl in RACE_DISTANCES if abs(d - goal_distance_m) < 1), None
-        )
+        label = _race_distance_label(goal_distance_m)
         if goal_date:
-            goal_desc = f"Race: {label or (round(goal_distance_m / 1000, 1)) + ' km'} on {goal_date}"
+            goal_desc = f"Race: {label} on {goal_date}"
         else:
-            goal_desc = f"Race: {label or (round(goal_distance_m / 1000, 1)) + ' km'}"
+            goal_desc = f"Race: {label}"
 
-    # 3. Weekly volume ramp: +10% per week from a 60% start, capped at peak,
+    # 2. Weekly volume ramp: +10% per week from a 60% start, capped at peak,
     #    with every 4th week stepped back to PLAN_DELOAD_FACTOR of the previous
     #    build week (a deload is a reduction, not a slower increase).
     plan_weeks = []
@@ -1077,13 +1106,21 @@ def generate_plan(
         volume = current * PLAN_DELOAD_FACTOR if is_deload else current
         plan_weeks.append(_build_week(i, volume, sessions_per_week))
 
-    # Taper: a race plan steps down over its last weeks instead of ending at
-    # peak volume. A volume-only plan has no race to peak for.
-    if goal_distance_m and len(plan_weeks) > PLAN_TAPER_WEEKS:
-        base_volume = plan_weeks[-PLAN_TAPER_WEEKS - 1]["volume_min"]
-        for offset in range(PLAN_TAPER_WEEKS):
-            index = len(plan_weeks) - PLAN_TAPER_WEEKS + offset
-            factor = PLAN_TAPER_FACTORS[min(offset, len(PLAN_TAPER_FACTORS) - 1)]
+    # 3. Taper: a race plan steps down over its last weeks instead of ending at
+    #    peak volume. A volume-only plan has no race to peak for.
+    taper_weeks = 0
+    if goal_distance_m:
+        taper_weeks = min(PLAN_TAPER_WEEKS, max(1, weeks - 1))
+        start_index = len(plan_weeks) - taper_weeks
+        base_volume = (
+            plan_weeks[start_index - 1]["volume_min"]
+            if start_index > 0
+            else plan_weeks[start_index]["volume_min"]
+        )
+        factors = list(PLAN_TAPER_FACTORS[-taper_weeks:])
+        for offset in range(taper_weeks):
+            index = start_index + offset
+            factor = factors[min(offset, len(factors) - 1)]
             plan_weeks[index] = _build_week(
                 index,
                 base_volume * factor,
@@ -1091,25 +1128,62 @@ def generate_plan(
                 week_type="taper",
             )
 
-    # Absolute dates, so planned runs can appear in the Planner. Weeks are
-    # anchored to the Monday on or after the requested start date: day_offset is
-    # a weekday number, not an offset from whatever day the plan happens to start.
-    anchor = base_date + timedelta(days=(7 - base_date.weekday()) % 7)
+    # 4. Absolute dates, so planned runs can appear in the Planner. Weeks are
+    #    anchored to the Monday on or after the requested start date (or the
+    #    moved anchor when the race is more than PLAN_MAX_WEEKS away).
     for week in plan_weeks:
         for session in week["sessions"]:
             session["date"] = (
                 anchor + timedelta(days=7 * (week["week"] - 1) + session["day_offset"])
             ).isoformat()
 
-    # Support sessions with absolute dates. Strength is dropped in the taper
-    # (last) week; mobility and rest stay.
+    # 5. Race week: drop runs on/after race day, the long run, and quality in
+    #    the final days; then make the race itself the last entry.
+    if goal_distance_m and race_date is not None:
+        race_week = plan_weeks[-1]
+        race_week["type"] = "taper"
+        quality_cutoff = race_date - timedelta(days=PLAN_RACE_NO_QUALITY_DAYS)
+        kept = []
+        for session in race_week["sessions"]:
+            day = date.fromisoformat(session["date"])
+            if day >= race_date:
+                continue
+            if session["type"] == "long_run":
+                continue
+            if session["type"] in ("tempo", "intervals") and day >= quality_cutoff:
+                continue
+            kept.append(session)
+        kept.append(
+            {
+                "type": "race",
+                "date": race_date.isoformat(),
+                "duration_min": None,
+                "distance_km": round(goal_distance_m / 1000.0, 1),
+                "zones": None,
+                "description": _workout_description("race"),
+                "day_offset": race_date.weekday(),
+            }
+        )
+        kept.sort(key=lambda session: (session["date"], session["day_offset"]))
+        race_week["sessions"] = kept
+        race_week["volume_min"] = round(
+            sum(session.get("duration_min") or 0 for session in kept)
+        )
+
+    # 6. Support sessions with absolute dates. Strength is dropped in taper
+    #    weeks; every support session on or after race day is dropped.
     support_sessions: list[dict] = []
     for i in range(weeks):
-        is_taper = weeks > 1 and i == weeks - 1
+        if taper_weeks:
+            is_taper = i >= weeks - taper_weeks
+        else:
+            is_taper = weeks > 1 and i == weeks - 1
         for default in PLAN_SUPPORT_DEFAULTS:
             if is_taper and default["kind"] == "strength":
                 continue
             session_date = anchor + timedelta(days=7 * i + default["day_offset"])
+            if race_date is not None and session_date >= race_date:
+                continue
             support_sessions.append(
                 {
                     "date": session_date.isoformat(),
@@ -1125,16 +1199,21 @@ def generate_plan(
                 }
             )
 
+    notes: list[dict] = []
+    if start_note is not None:
+        notes.append({"code": "starts_on", "date": start_note.isoformat()})
+
     return {
         "name": name.strip() or "Training plan",
         "goal_description": goal_desc,
         "weeks": weeks,
         "sessions_per_week": sessions_per_week,
         "peak_weekly_min": round(peak_weekly_min),
-        "start_date": base_date.isoformat(),
+        "start_date": (start_note or base_date).isoformat(),
         "week_anchor": anchor.isoformat(),
         "weeks_plan": plan_weeks,
         "support_sessions": support_sessions,
+        "notes": notes,
     }
 
 

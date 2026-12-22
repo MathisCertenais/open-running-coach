@@ -348,7 +348,7 @@ const I18N_DICT = {
     "freq.weekly": "Weekly",
     "freq.as_needed": "As needed",
 
-    "coaching.sub": "Training load, fitness, injury risk, intensity distribution, VO2max and periodized plans — from pace, heart rate & duration.",
+    "coaching.sub": "Training load, fitness, load change, intensity distribution, VO2max and periodized plans — from pace, heart rate & duration.",
     "coaching.tabs_aria": "Coaching sections",
     "coaching.eyebrow_week": "Week {week}",
     "coaching.week_short": "W{week}",
@@ -1209,7 +1209,7 @@ const I18N_DICT = {
     "freq.weekly": "Hebdomadaire",
     "freq.as_needed": "Au besoin",
 
-    "coaching.sub": "Charge d'entraînement, condition, risque de blessure, répartition de l'intensité, VO2max et plans périodisés — à partir de l'allure, de la fréquence cardiaque et de la durée.",
+    "coaching.sub": "Charge d'entraînement, condition, évolution de la charge, répartition de l'intensité, VO2max et plans périodisés — à partir de l'allure, de la fréquence cardiaque et de la durée.",
     "coaching.tabs_aria": "Sections du coaching",
     "coaching.eyebrow_week": "Semaine {week}",
     "coaching.week_short": "S{week}",
@@ -1602,7 +1602,7 @@ const I18N_DICT = {
 
     "sharing.title": "Partager avec un coach",
     "sharing.sub": "Donne à un coach un accès en lecture seule à certaines mesures. Tu peux le révoquer à tout moment et tu vois quand il a consulté tes données pour la dernière fois.",
-    "sharing.what_shared": "Un coach voit : la charge (CTL, ATL), la forme (TSB), la variation de charge (ACWR), la part d'endurance facile (80/20), la date de ta dernière sortie, le nombre de sorties et la distance sur 7 jours, et tes dernières sorties (date, distance, durée, allure, RPE).",
+    "sharing.what_shared": "Un coach voit : la charge (CTL, ATL), la forme (TSB), l'évolution de la charge (ACWR), la part d'endurance facile (80/20), la date de ta dernière sortie, le nombre de sorties et la distance sur 7 jours, et tes dernières sorties (date, distance, durée, allure, RPE).",
     "sharing.what_private": "Ne sont jamais partagés : le tracé GPS, tes notes, ton poids, ta nutrition, le détail de tes check-ins (sommeil, stress, jambes), le détail de la douleur ou tes verdicts de blessure.",
     "sharing.coach_email_label": "E-mail du coach (l'adresse avec laquelle il se connecte)",
     "sharing.consent": "J'accepte que {coach} voie ces indicateurs, et je peux retirer ce partage à tout moment.",
@@ -1646,7 +1646,7 @@ const I18N_DICT = {
     "roster.gone": "Ce partage n'est plus actif.",
     "roster.back_to_list": "Retour aux athlètes",
     "roster.summary": "Résumé",
-    "roster.col_acwr": "Variation de charge",
+    "roster.col_acwr": "Évolution de la charge",
     "roster.col_easy": "Endurance facile",
     "roster.col_pain": "Douleur",
     "roster.col_last_run": "Dernière sortie",

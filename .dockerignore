@@ -18,6 +18,11 @@ models.local.json
 tests
 bench
 examples
-docs
 *.md
 !requirements.txt
+
+# Only the privacy notice enters the image: it is served at /privacy.
+docs
+!docs/privacy
+docs/privacy/*
+!docs/privacy/NOTICE.fr.md

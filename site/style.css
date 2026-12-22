@@ -109,6 +109,38 @@ a:hover {
   max-width: 780px;
 }
 
+/* ------------------------------- topbar ------------------------------- */
+
+/* Discreet utility bar: privacy notice and the app door, visible on phones
+   where the header nav is hidden. Both links keep a 44px tap height. */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+.topbar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 550;
+}
+
+.topbar a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 /* ------------------------------- header ------------------------------- */
 
 .site-header {
@@ -417,23 +449,24 @@ p {
   position: relative;
   width: 100%;
   margin: 0;
-  padding: 8px;
+  /* Top bezel equals the notch band so the app header is never covered. */
+  padding: 30px 8px 8px;
   border-radius: 44px;
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
   overflow: hidden;
 }
 
-/* Subtle dynamic-island bar, centred so it never covers the app header. */
+/* Subtle dynamic-island bar, inside the top bezel and away from the screen. */
 .phone::before {
   content: "";
   position: absolute;
-  top: 15px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
   width: 24%;
   max-width: 64px;
-  height: 15px;
+  height: 14px;
   border-radius: var(--pill);
   background: var(--bg);
   z-index: 2;
@@ -443,7 +476,9 @@ p {
 .phone img {
   width: 100%;
   height: auto;
-  border-radius: 36px;
+  /* Square top corners: a rounded corner would clip the screen title's first
+     letters on the smallest phones. */
+  border-radius: 0 0 36px 36px;
   border: 1px solid var(--border);
   background: var(--bg);
 }
@@ -575,7 +610,7 @@ p {
 
 .shots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(1.1rem, 2vw, 1.5rem);
   max-width: 1080px;
   margin: 2.5rem auto 0;
@@ -588,8 +623,17 @@ p {
   align-items: center;
 }
 
+/* Three phones per row on a computer: wide enough to read the screen text
+   (about 336px at 1440px). */
 .shot .phone {
-  max-width: 220px;
+  width: 100%;
+  max-width: 340px;
+}
+
+@media (max-width: 960px) {
+  .shots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .shot figcaption {
@@ -647,7 +691,7 @@ p {
   color: var(--muted);
 }
 
-/* The AI coach sits second, right after injury risk (ACWR): give it weight. */
+/* The AI coach sits second, right after load change (ACWR): give it weight. */
 .metric-ai {
   background: var(--accent-soft);
   border-color: var(--accent);
@@ -705,6 +749,74 @@ p {
   left: 0;
   color: var(--accent);
   font-weight: 800;
+}
+
+/* ------------------------------ privacy -------------------------------- */
+
+.privacy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.75rem 0 1.25rem;
+}
+
+.privacy-col {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.4rem 1.4rem 1.2rem;
+}
+
+.privacy-col h3 {
+  margin-bottom: 0.9rem;
+  font-size: 1.08rem;
+}
+
+.privacy-col .checks {
+  margin: 0;
+  gap: 0.55rem;
+  font-size: 0.96rem;
+}
+
+/* ------------------------- secondary pages ----------------------------- */
+
+.page-head {
+  padding-block: clamp(2.25rem, 6vw, 4rem) clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.page-body {
+  padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(3rem, 6vw, 4.5rem);
+}
+
+.page-body h2 {
+  margin-top: 2.25rem;
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+}
+
+.page-body h2:first-child {
+  margin-top: 0;
+}
+
+.page-body ul,
+.page-body ol {
+  margin: 0 0 1.1rem;
+  padding-left: 1.3rem;
+}
+
+.page-body li {
+  margin-bottom: 0.45rem;
+}
+
+.page-body .checks {
+  padding-left: 0;
+}
+
+.page-body .back {
+  margin-top: 2.5rem;
+}
+
+.page-body .back a {
+  font-weight: 600;
 }
 
 /* -------------------------------- offer -------------------------------- */
@@ -1001,6 +1113,28 @@ p {
     gap: 0.45rem;
   }
 
+  .privacy-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin: 1rem 0 1rem;
+  }
+
+  .privacy-col {
+    padding: 1.05rem 0.95rem 0.9rem;
+  }
+
+  .privacy-col .checks {
+    margin: 0;
+  }
+
+  .topbar {
+    font-size: 0.78rem;
+  }
+
+  .topbar-inner {
+    gap: 0 0.75rem;
+  }
+
   .refs {
     margin-top: 1rem;
     padding-left: 1.1rem;
@@ -1052,11 +1186,46 @@ p {
     padding-inline: 0.15rem;
   }
 
+  /* Inline links that end a paragraph get a 44px tap height on touch. */
+  .note a,
+  .faq details p a,
+  .back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   /* Header brand reaches a 44px tap height without moving the header. */
   .brand {
     min-height: 44px;
     padding-block: 0.4rem;
     margin-block: -0.4rem;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Keep the header button inside the page padding at 360px. */
+  .header-inner {
+    gap: 0.6rem;
+  }
+
+  .header-inner > .btn {
+    padding-inline: 0.8rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .brand {
+    gap: 0.4rem;
+  }
+
+  .brand-mark {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .header-inner > .btn {
+    padding-inline: 0.6rem;
   }
 }
 

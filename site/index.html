@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Coach Running — arrête de courir à l'aveugle</title>
-  <meta name="description" content="Coach Running lit les fichiers de ta montre — KMZ, GPX, TCX — calcule les indicateurs que la littérature utilise vraiment et construit ton plan de course. Sans compte, sans cloud, sur ta machine.">
+  <meta name="description" content="Coach Running lit les fichiers de ta montre — KMZ, GPX, TCX — calcule les indicateurs que la littérature utilise vraiment et construit ton plan de course. Open source, sur ta machine ou sur invitation.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0e11">
   <link rel="canonical" href="https://running.mathiscertenais.com/">
@@ -12,14 +12,14 @@
   <meta property="og:locale" content="fr_FR">
   <meta property="og:url" content="https://running.mathiscertenais.com/">
   <meta property="og:title" content="Coach Running — arrête de courir à l'aveugle">
-  <meta property="og:description" content="Tes fichiers de montre deviennent un bilan que ton kiné peut lire, et un plan pour ta prochaine course.">
+  <meta property="og:description" content="Coach Running lit les fichiers de ta montre — KMZ, GPX, TCX — calcule les indicateurs que la littérature utilise vraiment et construit ton plan de course. Open source, sur ta machine ou sur invitation.">
   <meta property="og:image" content="https://running.mathiscertenais.com/assets/og.webp">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Coach Running sur téléphone : écran Aujourd'hui avec la charge, la forme et la prochaine séance.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Coach Running — arrête de courir à l'aveugle">
-  <meta name="twitter:description" content="Tes fichiers de montre deviennent un bilan que ton kiné peut lire, et un plan pour ta prochaine course.">
+  <meta name="twitter:description" content="Coach Running lit les fichiers de ta montre — KMZ, GPX, TCX — calcule les indicateurs que la littérature utilise vraiment et construit ton plan de course. Open source, sur ta machine ou sur invitation.">
   <meta name="twitter:image" content="https://running.mathiscertenais.com/assets/og.webp">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -27,6 +27,13 @@
 </head>
 <body id="top">
   <a class="skip" href="#contenu">Aller au contenu</a>
+
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a>
+    </div>
+  </div>
 
   <header class="site-header">
     <div class="wrap header-inner">
@@ -42,7 +49,7 @@
         <a href="#metriques">Les métriques</a>
         <a href="#faq">FAQ</a>
       </nav>
-      <a class="btn btn-small btn-primary" href="https://mathiscertenais.com/fr/contact/">Rejoindre le pilote</a>
+      <a class="btn btn-small btn-primary" href="pilote.html">Rejoindre le pilote</a>
     </div>
   </header>
 
@@ -51,16 +58,16 @@
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <p class="eyebrow">Pour les coureurs qui enregistrent tout</p>
-          <h1 id="hero-title">Tu enregistres chacune de tes courses. Et tu ne sais toujours pas si tu es en train de te blesser.</h1>
+          <h1 id="hero-title">Tu enregistres chacune de tes courses. Et tu ne sais toujours pas si tu en fais trop.</h1>
           <p class="lead">Coach Running lit les fichiers de ta montre — OpenTracks, Strava, Garmin — calcule les indicateurs que la littérature utilise vraiment, et te dit quoi faire pour ta prochaine course.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="https://mathiscertenais.com/fr/contact/">Rejoindre le programme pilote</a>
+            <a class="btn btn-primary" href="pilote.html">Rejoindre le programme pilote</a>
             <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">Voir le code (AGPL-3.0)</a>
           </div>
           <ul class="facts" aria-label="En bref">
             <li>KMZ · GPX · TCX</li>
             <li>9 références publiées</li>
-            <li>0 compte requis</li>
+            <li>0 compte requis en local</li>
           </ul>
         </div>
         <figure class="hero-shots">
@@ -81,7 +88,7 @@
         <p class="big">Strava te montre une carte. Garmin te montre un widget. OpenTracks t'enregistre une trace. Aucun ne répond aux questions qui comptent vraiment :</p>
         <ul class="questions">
           <li>Est-ce que je monte trop vite ?</li>
-          <li>Est-ce que je suis en train de préparer une blessure ?</li>
+          <li>Est-ce que j'augmente trop vite ?</li>
           <li>Est-ce que je m'entraîne assez polarisé ?</li>
           <li>Quel est mon niveau réel, et quel temps viser ?</li>
           <li>Que faire les huit prochaines semaines ?</li>
@@ -97,10 +104,10 @@
         <h2 id="histoire-title">Tout a commencé par un genou qui ne suivait pas.</h2>
         <div class="story">
           <p>Mathis est coureur amateur. Il commence comme tout le monde : il lace ses chaussures et il sort. Jusqu'au mur des 10 km : la douleur. Un kinésithérapeute, des exercices, une radio, une échographie, un médecin du sport, et enfin un diagnostic — un <strong>syndrome fémoro-patellaire</strong>.</p>
-          <p>Il se met alors à enregistrer ses courses avec OpenTracks, un tracker open source. Mais les fichiers s'accumulent, et il n'a ni le temps ni les compétences pour les analyser. C'est là qu'il construit Coach Running : un coach virtuel qui calcule ses propres indicateurs — VO2max, distribution d'intensité, charge d'entraînement, signaux de blessure — à partir de ses propres données.</p>
+          <p>Il se met alors à enregistrer ses courses avec OpenTracks, un tracker open source. Mais les fichiers s'accumulent, et il n'a ni le temps ni les compétences pour les analyser. C'est là qu'il construit Coach Running : un coach virtuel qui calcule ses propres indicateurs — VO2max, distribution d'intensité, charge d'entraînement, douleurs que tu as notées — à partir de ses propres données.</p>
           <p>Aujourd'hui, il arrive chez son kiné avec un rapport d'une page : dix semaines de courses, 168,8 km, 4 013 m de dénivelé, la charge chronique, la charge aiguë, la forme, la douleur ressentie séance par séance. <em>« Le kiné et moi, on lit le même fichier. »</em></p>
         </div>
-        <p class="more"><a href="https://mathiscertenais.com/insights/ai-lab-virtual-running-coach/">Lire l'histoire complète : comment un genou a donné naissance à un coach virtuel open source&nbsp;→</a></p>
+        <p class="more"><a href="https://mathiscertenais.com/fr/insights/ai-lab-virtual-running-coach/">Lire l'histoire complète : comment un genou a donné naissance à un coach virtuel open source&nbsp;→</a></p>
       </div>
     </section>
 
@@ -112,7 +119,7 @@
           <li>
             <span class="step-n" aria-hidden="true">1</span>
             <h3>Importe ce que tu as déjà.</h3>
-            <p>Dépose tes fichiers KMZ (OpenTracks), GPX (Strava) ou TCX (Garmin), ou une archive ZIP. Les doublons entre deux sources sont détectés et fusionnés. Rien ne part sur un serveur.</p>
+            <p>Dépose tes fichiers KMZ (OpenTracks), GPX (Strava) ou TCX (Garmin), ou une archive ZIP. Les doublons entre deux sources sont détectés et fusionnés. En local, rien ne part sur un serveur.</p>
           </li>
           <li>
             <span class="step-n" aria-hidden="true">2</span>
@@ -132,7 +139,7 @@
       <div class="wrap">
         <p class="eyebrow">À l'écran</p>
         <h2 id="apercu-title">Regarde à quoi ressemble un entraînement lisible.</h2>
-        <p class="shots-hint">Faites défiler pour voir les autres écrans <span aria-hidden="true">→</span></p>
+        <p class="shots-hint">Fais défiler pour voir les autres écrans <span aria-hidden="true">→</span></p>
         <div class="shots" role="group" aria-label="Captures de l'écran de l'application" tabindex="0">
           <figure class="shot">
             <div class="phone">
@@ -174,14 +181,14 @@
         <h2 id="metriques-title">Les indicateurs qui comptent, et ton coach pour les lire.</h2>
         <div class="metrics">
           <article class="metric">
-            <h3>Charge d'entraînement — ACWR</h3>
-            <p>Monte-tu trop vite ? Le rapport entre ta charge aiguë et ta charge chronique, avec la zone d'équilibre 0,8–1,3.</p>
+            <h3>Évolution de la charge — ACWR</h3>
+            <p>Montes-tu trop vite ? Le rapport entre tes 7 derniers jours de charge et les 28 jours précédents. La zone 0,8–1,3 est débattue et ce n'est pas un score de risque de blessure : il décrit à quelle vitesse ta charge change.</p>
             <cite>Gabbett, 2016</cite>
           </article>
           <article class="metric metric-ai">
-            <h3>Ton coach IA — il lit tes données, et te répond comme un coach.</h3>
-            <p>Demande-lui pourquoi ta charge a bondi, si tu es prêt pour un 10 km, ou de revoir ta semaine : il répond à partir de tes chiffres, jamais avec des généralités. Optionnel — modèle local (Ollama) ou ta propre clé API.</p>
-            <cite>Optionnel · Ollama ou ta clé API</cite>
+            <h3>Ton coach IA — il lit tes chiffres, et te répond comme un coach.</h3>
+            <p>Demande-lui pourquoi ta charge a bondi, si tu es prêt pour un 10 km, ou de revoir ta semaine : il répond à partir de tes chiffres. En local seulement : il reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Désactivé sur la version hébergée.</p>
+            <cite>Optionnel · Ollama ou ta clé API · local uniquement</cite>
           </article>
           <article class="metric">
             <h3>Fitness, fatigue, forme — CTL/ATL/TSB</h3>
@@ -235,15 +242,34 @@
     <section class="band" id="confidentialite" aria-labelledby="confidentialite-title">
       <div class="wrap narrow">
         <p class="eyebrow">Confidentialité par conception</p>
-        <h2 id="confidentialite-title">Ta montre enregistre. Ton téléphone transporte. Ton ordinateur pense.</h2>
-        <p class="big">Coach Running tourne sur ta machine. Il lit des fichiers dans un dossier, écrit dans une base SQLite à côté, et c'est tout.</p>
+        <h2 id="confidentialite-title">Ta montre enregistre. Ton téléphone transporte. Où vont tes données ?</h2>
+        <p class="big">Tu peux utiliser Coach Running de deux façons. Voici ce qui est vrai dans chacune.</p>
+        <div class="privacy-grid">
+          <article class="privacy-col" aria-labelledby="privacy-local">
+            <h3 id="privacy-local">Sur ta machine</h3>
+            <ul class="checks">
+              <li>Version locale : rien ne part sur un serveur — ni cloud, ni télémétrie, ni rapport de plantage.</li>
+              <li>Aucun compte à créer.</li>
+              <li>L'app lit tes fichiers dans un dossier et écrit une base SQLite à côté.</li>
+              <li>Le coach IA est optionnel : il reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS.</li>
+              <li>Export complet de tes données et suppression immédiate.</li>
+              <li>Licence AGPL-3.0 : le code est public, auditable, et le restera.</li>
+            </ul>
+          </article>
+          <article class="privacy-col" aria-labelledby="privacy-hosted">
+            <h3 id="privacy-hosted">Version hébergée (pilote)</h3>
+            <ul class="checks">
+              <li>Sur invitation, avec une connexion par code envoyé par email.</li>
+              <li>Tes fichiers, tes notes et tes données sont stockés sur le serveur chiffré (LUKS) de l'administrateur : un Mac mini chez lui, en France.</li>
+              <li>L'administrateur a accès à la machine et peut donc techniquement lire tes données.</li>
+              <li>Le coach IA est désactivé.</li>
+              <li>Export complet et suppression dans l'application.</li>
+            </ul>
+          </article>
+        </div>
         <ul class="checks">
-          <li>Aucun compte à créer pour l'utiliser en local.</li>
-          <li>Aucun cloud, aucune télémétrie, aucun rapport de plantage.</li>
           <li>Sur ton téléphone, l'application s'installe depuis le navigateur, sans magasin d'applications.</li>
-          <li>Le coach IA est optionnel : modèle local (Ollama) ou ta propre clé API ; seules des métriques dérivées partent, jamais tes coordonnées GPS.</li>
-          <li>Export complet de tes données et suppression immédiate.</li>
-          <li>Licence AGPL-3.0 : le code est public, auditable, et le restera.</li>
+          <li><a href="confidentialite.html">Lire la notice : ce qui est enregistré, qui peut le lire, comment tout supprimer</a>.</li>
         </ul>
       </div>
     </section>
@@ -255,12 +281,13 @@
           <h2 id="pilote-title">Programme pilote — accès gratuit, places limitées.</h2>
           <p class="big">Coach Running est déjà entre les mains de trois coureurs. Le programme pilote ouvre quelques places, sur candidature.</p>
           <ul class="checks">
-            <li>Ton entraînement analysé par le coach : tes fichiers importés, tes métriques, ton plan, ton rapport.</li>
+            <li>Ton entraînement analysé : tes fichiers importés, tes métriques, ton plan, ton rapport d'une page à montrer à ton kiné ou à ton coach.</li>
             <li>Un échange direct avec l'auteur pour orienter la suite de l'outil.</li>
-            <li>Tes données restent les tiennes : export et suppression en un clic.</li>
+            <li>Tes données restent les tiennes : export et suppression dans l'application.</li>
           </ul>
           <p>Ce que nous demandons : ton usage réel, et ton retour honnête.</p>
-          <a class="btn btn-primary btn-large" href="https://mathiscertenais.com/fr/contact/">Candidater au programme pilote</a>
+          <a class="btn btn-primary btn-large" href="pilote.html">Candidater au programme pilote</a>
+          <p class="note">Version hébergée : tes fichiers et tes notes sont stockés sur le serveur chiffré de l'administrateur, en France, qui peut techniquement les lire. <a href="confidentialite.html">Lire la notice d'information sur tes données</a>.</p>
         </div>
       </div>
     </section>
@@ -280,11 +307,11 @@
           </details>
           <details>
             <summary>Et l'intelligence artificielle ?</summary>
-            <p>Elle est optionnelle. Branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan — et elle ne voit que des métriques dérivées, jamais ton tracé GPS. Tu peux ne jamais l'activer.</p>
+            <p>Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Elle est désactivée sur la version hébergée. Tu peux ne jamais l'activer.</p>
           </details>
           <details>
             <summary>Que deviennent mes données ?</summary>
-            <p>Elles restent sur ta machine : pas de compte, pas de cloud, pas de télémétrie. Tu peux tout exporter et tout supprimer en un clic.</p>
+            <p>En local, elles restent sur ta machine : pas de compte, pas de cloud, pas de télémétrie. Dans la version hébergée, elles sont stockées sur le serveur chiffré de l'administrateur, en France, qui peut techniquement les lire. Tu peux tout exporter et tout supprimer dans les deux cas. <a href="confidentialite.html">Notice d'information sur tes données</a>.</p>
           </details>
           <details>
             <summary>Est-ce un dispositif médical ?</summary>
@@ -297,9 +324,9 @@
     <section class="final" aria-labelledby="final-title">
       <div class="wrap narrow">
         <h2 id="final-title">Arrête de deviner. Regarde ce que disent tes dix dernières semaines.</h2>
-        <p class="big">Importe tes fichiers, ouvre le coaching, et demande ton plan.</p>
+        <p class="big">Importe tes fichiers, ouvre le coaching et crée ton plan.</p>
         <div class="actions actions-center">
-          <a class="btn btn-primary btn-large" href="https://mathiscertenais.com/fr/contact/">Rejoindre le programme pilote</a>
+          <a class="btn btn-primary btn-large" href="pilote.html">Rejoindre le programme pilote</a>
           <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">Voir le code source</a>
         </div>
       </div>
@@ -308,7 +335,7 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="https://mathiscertenais.com/fr/contact/">Contact</a></p>
+      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="confidentialite.html">Confidentialité</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a></p>
       <p class="fine">Coach Running est un outil d'entraînement, pas un dispositif médical. Il ne diagnostique ni ne traite de blessure. Ce site n'utilise aucun cookie ni traceur.</p>
     </div>
   </footer>

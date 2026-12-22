@@ -1229,6 +1229,304 @@ p {
   }
 }
 
+/* ------------------------- topbar links & language ---------------------- */
+
+.topbar-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  min-width: 0;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.lang-switch a {
+  justify-content: center;
+  min-width: 44px;
+  padding-inline: 0.35rem;
+  text-decoration: none;
+}
+
+.lang-switch a[aria-current="page"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* ------------------------- guides & glossary ---------------------------- */
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.breadcrumb li + li::before {
+  content: "/";
+  color: var(--muted);
+}
+
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.breadcrumb a:hover {
+  color: var(--text);
+}
+
+.howto {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+  counter-reset: howto;
+}
+
+.howto > li {
+  position: relative;
+  counter-increment: howto;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.35rem 1.1rem 4rem;
+}
+
+.howto > li::before {
+  content: counter(howto);
+  position: absolute;
+  left: 1.25rem;
+  top: 1.2rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.howto h3 {
+  margin-bottom: 0.45rem;
+  font-size: 1.08rem;
+}
+
+.howto p {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+.howto p:last-child {
+  margin-bottom: 0;
+}
+
+.howto pre.code {
+  margin-bottom: 0;
+}
+
+pre.code {
+  margin: 0.75rem 0 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+p code,
+li code,
+.howto code {
+  background: var(--surface-2);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+
+pre code,
+pre.code code {
+  background: transparent;
+  padding: 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.table-wrap caption {
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 0.65rem 0.9rem 0.35rem;
+}
+
+.table-wrap th,
+.table-wrap td {
+  text-align: left;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.table-wrap th {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.glossary {
+  margin: 1rem 0 1.75rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.term {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.95rem 1.1rem;
+}
+
+.glossary dt {
+  font-weight: 650;
+  scroll-margin-top: 5.5rem;
+}
+
+.glossary dd {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.96rem;
+}
+
+.glossary dt:target {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.compare-col {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.4rem 1.4rem 1.2rem;
+}
+
+.compare-col h3 {
+  margin-bottom: 0.9rem;
+  font-size: 1.08rem;
+}
+
+.compare-col .checks {
+  margin: 0;
+  gap: 0.55rem;
+  font-size: 0.96rem;
+}
+
+.compare-col.limits .checks li::before {
+  content: "×";
+  color: var(--muted);
+}
+
+.footer-links {
+  font-size: 0.82rem;
+}
+
+.updated {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 760px) {
+  .compare-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .compare-col {
+    padding: 1.05rem 0.95rem 0.9rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .howto > li {
+    padding: 1.05rem 0.95rem 1rem 3.5rem;
+  }
+
+  .howto > li::before {
+    left: 0.85rem;
+    top: 1rem;
+    width: 1.85rem;
+    height: 1.85rem;
+    font-size: 0.88rem;
+  }
+
+  .breadcrumb a,
+  .breadcrumb li {
+    min-height: 44px;
+  }
+
+  pre.code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .term {
+    padding: 0.85rem 0.95rem;
+  }
+}
+
 /* ------------------------------- motion -------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {

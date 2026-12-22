@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exporter Strava en GPX ou ZIP — Coach Running</title>
+  <meta name="description" content="Exporter une course ou tout ton historique Strava (GPX, ZIP), l'importer dans Coach Running, et savoir ce que contient l'archive et ce qui est ignoré.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0e11">
+  <link rel="canonical" href="https://running.mathiscertenais.com/guides/exporter-strava">
+  <link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/guides/exporter-strava">
+  <link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/guides/export-strava">
+  <link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/guides/exporter-strava">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:url" content="https://running.mathiscertenais.com/guides/exporter-strava">
+  <meta property="og:title" content="Exporter Strava en GPX ou ZIP — Coach Running">
+  <meta property="og:description" content="Exporter une course ou tout ton historique Strava (GPX, ZIP), l'importer dans Coach Running, et savoir ce que contient l'archive et ce qui est ignoré.">
+  <meta property="og:image" content="https://running.mathiscertenais.com/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Aperçu de Coach Running : l'écran Aujourd'hui sur téléphone, avec la charge, la forme et la prochaine séance.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Exporter Strava en GPX ou ZIP — Coach Running">
+  <meta name="twitter:description" content="Exporter une course ou tout ton historique Strava (GPX, ZIP), l'importer dans Coach Running, et savoir ce que contient l'archive et ce qui est ignoré.">
+  <meta name="twitter:image" content="https://running.mathiscertenais.com/assets/og.png">
+  <meta name="twitter:image:alt" content="Aperçu de Coach Running : l'écran Aujourd'hui sur téléphone, avec la charge, la forme et la prochaine séance.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": "https://running.mathiscertenais.com/guides/exporter-strava#article",
+        "headline": "Exporter tes activités Strava et les importer dans Coach Running",
+        "description": "Exporter une course ou tout ton historique Strava (GPX, ZIP), l'importer dans Coach Running, et savoir ce que contient l'archive et ce qui est ignoré.",
+        "inLanguage": "fr-FR",
+        "datePublished": "2026-12-22",
+        "dateModified": "2026-12-22",
+        "mainEntityOfPage": "https://running.mathiscertenais.com/guides/exporter-strava",
+        "author": {"@id": "https://running.mathiscertenais.com/#person"},
+        "publisher": {"@id": "https://running.mathiscertenais.com/#person"},
+        "isBasedOn": [
+          {"@type": "CreativeWork", "name": "Strava Help Center — How do I export my Strava data?", "url": "https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data"}
+        ],
+        "citation": [
+          {"@type": "CreativeWork", "name": "Strava Help Center — How do I export my Strava data?", "url": "https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data"}
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://running.mathiscertenais.com/guides/exporter-strava#howto-one",
+        "name": "Exporter une activité Strava en GPX",
+        "inLanguage": "fr-FR",
+        "step": [
+          {"@type": "HowToStep", "position": 1, "name": "Ouvre strava.com", "text": "Ouvre strava.com dans un navigateur, pas dans l'app mobile, et ouvre l'activité."},
+          {"@type": "HowToStep", "position": 2, "name": "Ouvre le menu « … »", "text": "Ouvre le menu « … »."},
+          {"@type": "HowToStep", "position": 3, "name": "Choisis Exporter en GPX", "text": "Choisis Exporter en GPX. Pour le fichier d'origine, choisis Exporter l'original (souvent un fichier FIT)."},
+          {"@type": "HowToStep", "position": 4, "name": "Dépose le fichier dans Coach Running", "text": "Dépose le fichier téléchargé dans l'écran Importer de Coach Running, zone des activités de course — ou place-le dans data/running/ et appuie sur ↻."}
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://running.mathiscertenais.com/guides/exporter-strava#howto-all",
+        "name": "Exporter tout ton historique Strava",
+        "inLanguage": "fr-FR",
+        "step": [
+          {"@type": "HowToStep", "position": 1, "name": "Ouvre les paramètres Strava", "text": "Sur strava.com, ouvre Settings → My Account → « Download or Delete Your Account »."},
+          {"@type": "HowToStep", "position": 2, "name": "Demande le téléchargement", "text": "Demande le téléchargement. Strava t'envoie un lien par email quand l'archive est prête."},
+          {"@type": "HowToStep", "position": 3, "name": "Dépose le ZIP dans Coach Running", "text": "Télécharge le ZIP et dépose-le tel quel dans l'écran Importer — ou dans data/running/, puis appuie sur ↻."}
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://running.mathiscertenais.com/guides/exporter-strava#breadcrumb",
+        "itemListElement": [
+          {"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://running.mathiscertenais.com/"},
+          {"@type": "ListItem", "position": 2, "name": "Guide : exporter de Strava", "item": "https://running.mathiscertenais.com/guides/exporter-strava"}
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://running.mathiscertenais.com/#person",
+        "name": "Mathis Certenais",
+        "url": "https://mathiscertenais.com/",
+        "sameAs": [
+          "https://github.com/MathisCertenais",
+          "https://www.linkedin.com/in/mathiscertenais",
+          "https://mathiscertenais.com/"
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="topbar-links">
+        <a href="/confidentialite">Confidentialité</a>
+        <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a>
+      </div>
+      <nav class="lang-switch" aria-label="Langue">
+        <a href="/guides/exporter-strava" hreflang="fr-FR" lang="fr" aria-current="page">FR</a>
+        <span aria-hidden="true">|</span>
+        <a href="/en/guides/export-strava" hreflang="en" lang="en">EN</a>
+      </nav>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false"><rect width="64" height="64" rx="14" fill="#fc4c02"/><path d="M10 40 C18 40 20 22 29 22 C36 22 36 42 44 42 C50 42 52 32 55 28" fill="none" stroke="#0b0e11" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        Coach Running
+      </a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a href="/#systeme">Comment ça marche</a>
+        <a href="/#metriques">Les métriques</a>
+        <a href="/lexique">Lexique</a>
+        <a href="/#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-small btn-primary" href="/pilote">Rejoindre le pilote</a>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <section class="page-head" aria-labelledby="guide-title">
+      <div class="wrap narrow">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+          <ol>
+            <li><a href="/">Accueil</a></li>
+            <li aria-current="page">Guide : exporter de Strava</li>
+          </ol>
+        </nav>
+        <p class="eyebrow">Guide · Importer</p>
+        <h1 id="guide-title">Exporter tes activités Strava et les importer dans Coach Running</h1>
+        <p class="lead">Strava n'a pas d'export automatique : tu exportes depuis strava.com dans un navigateur, pas depuis l'app mobile, puis tu importes le fichier dans Coach Running. Une activité s'exporte en GPX depuis son menu « … », tout ton historique se demande en ZIP dans tes paramètres Strava. Coach Running lit les deux.</p>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap narrow page-body">
+        <h2>Exporter une activité</h2>
+        <ol class="howto">
+          <li>Ouvre <strong>strava.com</strong> dans un navigateur, pas dans l'app mobile, et ouvre l'activité.</li>
+          <li>Ouvre le menu <strong>« … »</strong>.</li>
+          <li>Choisis <strong>Exporter en GPX</strong>. Pour le fichier d'origine, choisis <strong>Exporter l'original</strong> (souvent un fichier FIT).</li>
+          <li>Dépose le fichier téléchargé dans l'écran <strong>Importer</strong> de Coach Running, zone des activités de course — ou place-le dans <code>data/running/</code> et appuie sur <strong>↻</strong>.</li>
+        </ol>
+        <p><strong>Résultat :</strong> la course apparaît dans <strong>Activités</strong> avec sa carte, ses splits et ses zones d'allure. Si la même course est déjà là depuis une autre source, Coach Running la signale comme déjà présente au lieu de l'importer deux fois.</p>
+
+        <h2>Exporter tout ton historique</h2>
+        <ol class="howto">
+          <li>Sur strava.com, ouvre <strong>Settings → My Account → « Download or Delete Your Account »</strong>.</li>
+          <li>Demande le téléchargement. Strava t'envoie un lien par email quand l'archive est prête.</li>
+          <li>Télécharge le ZIP et dépose-le tel quel dans l'écran <strong>Importer</strong> — ou dans <code>data/running/</code>, puis appuie sur <strong>↻</strong>.</li>
+        </ol>
+        <p><strong>Résultat :</strong> Coach Running importe les activités trouvées et affiche une ligne par issue, par exemple « 12 courses importées. 3 déjà présentes. 1 fichier illisible. »</p>
+
+        <h2>Ce que contient l'archive</h2>
+        <p>Le ZIP contient un dossier <code>activities</code> avec chaque activité dans le format dans lequel elle a été envoyée : <code>.gpx</code>, <code>.gpx.gz</code>, <code>.tcx.gz</code>, et souvent <code>.fit.gz</code> — pas un <code>.gpx</code> par activité. Le reste de l'archive (photos, fichiers CSV, autres dossiers) est ignoré à l'import.</p>
+
+        <h2>Comment Coach Running l'importe</h2>
+        <ul>
+          <li><strong>Le gzip est lu.</strong> Les <code>.gpx.gz</code>, <code>.tcx.gz</code> et <code>.fit.gz</code> sont décompressés et stockés décompressés.</li>
+          <li><strong>Le FIT est pris en charge.</strong> Garmin, Coros, Wahoo, Polar et les originaux Strava passent dans le même import que GPX, TCX et KMZ.</li>
+          <li><strong>Les doublons sont comptés, pas importés.</strong> Une course déjà présente dans ton dossier est reconnue par une empreinte (premier et dernier horodatage GPS plus distance) et signalée comme « déjà présente ».</li>
+          <li><strong>Les fichiers illisibles sont ignorés et comptés.</strong> Un fichier corrompu ou tronqué est listé comme fichier illisible, et le reste de l'archive est quand même importé.</li>
+          <li><strong>Les fichiers sans GPS sont ignorés et comptés.</strong> Une activité de tapis sans point de trace ne peut pas être dessinée.</li>
+          <li><strong>Les imports sont idempotents.</strong> Réimporter un fichier inchangé n'importe rien de nouveau.</li>
+          <li><strong>Si l'archive est trop volumineuse</strong>, l'import la refuse : décompresse-la et importe seulement le dossier <code>activities</code>, en plusieurs ZIP.</li>
+        </ul>
+
+        <h2>Mettre à jour plus tard</h2>
+        <p>Il n'y a pas d'export automatique chez Strava : synchroniser veut dire exporter de nouveau et importer de nouveau — retélécharger le ZIP ou exporter les nouvelles activités. Les courses déjà importées sont reconnues et comptées comme déjà présentes, donc rien n'est dupliqué.</p>
+
+        <h2>Confidentialité</h2>
+        <p>Ton propre export Strava contient ton tracé complet, y compris le départ et l'arrivée que Strava cache aux autres. En mode local, les fichiers restent sur ta machine ; dans la version hébergée, ils sont stockés dans ton espace, comme décrit dans la <a href="/confidentialite">notice</a>.</p>
+
+        <h2>Source</h2>
+        <ul class="refs">
+          <li>Strava Help Center — <a href="https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data">How do I export my Strava data?</a></li>
+        </ul>
+
+        <p class="more"><a href="/guides/acwr">Comprendre ce que devient ta charge : le guide de l'ACWR&nbsp;→</a></p>
+        <p class="more"><a href="/guides/auto-heberger">Guide suivant : auto-héberger Coach Running&nbsp;→</a></p>
+        <p class="back"><a href="/">← Retour à l'accueil</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="/confidentialite">Confidentialité</a> · <a href="/pilote">Programme pilote</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a></p>
+      <p class="footer-links">Guides : <a href="/guides/acwr">ACWR et charge</a> · <a href="/guides/exporter-strava">Exporter de Strava</a> · <a href="/guides/auto-heberger">Auto-héberger</a> · <a href="/lexique">Lexique</a></p>
+      <p class="fine">Coach Running est un outil d'entraînement, pas un dispositif médical. Il ne diagnostique ni ne traite de blessure. Ce site n'utilise aucun cookie ni traceur.</p>
+      <p class="updated">Dernière mise à jour : <time datetime="2026-12-22">22 décembre 2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

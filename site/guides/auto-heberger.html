@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto-héberger Coach Running — mode local, Docker</title>
+  <meta name="description" content="Installer Coach Running en local, ou l'héberger avec Docker, Cloudflare Tunnel et Access. Dossiers de données, sauvegardes, variables, licence AGPL-3.0.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0e11">
+  <link rel="canonical" href="https://running.mathiscertenais.com/guides/auto-heberger">
+  <link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/guides/auto-heberger">
+  <link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/guides/self-host">
+  <link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/guides/auto-heberger">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:url" content="https://running.mathiscertenais.com/guides/auto-heberger">
+  <meta property="og:title" content="Auto-héberger Coach Running — mode local, Docker">
+  <meta property="og:description" content="Installer Coach Running en local, ou l'héberger avec Docker, Cloudflare Tunnel et Access. Dossiers de données, sauvegardes, variables, licence AGPL-3.0.">
+  <meta property="og:image" content="https://running.mathiscertenais.com/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Aperçu de Coach Running : l'écran Aujourd'hui sur téléphone, avec la charge, la forme et la prochaine séance.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Auto-héberger Coach Running — mode local, Docker">
+  <meta name="twitter:description" content="Installer Coach Running en local, ou l'héberger avec Docker, Cloudflare Tunnel et Access. Dossiers de données, sauvegardes, variables, licence AGPL-3.0.">
+  <meta name="twitter:image" content="https://running.mathiscertenais.com/assets/og.png">
+  <meta name="twitter:image:alt" content="Aperçu de Coach Running : l'écran Aujourd'hui sur téléphone, avec la charge, la forme et la prochaine séance.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": "https://running.mathiscertenais.com/guides/auto-heberger#article",
+        "headline": "Auto-héberger Coach Running : mode local et mode serveur Docker",
+        "description": "Installer Coach Running en local, ou l'héberger avec Docker, Cloudflare Tunnel et Access. Dossiers de données, sauvegardes, variables, licence AGPL-3.0.",
+        "inLanguage": "fr-FR",
+        "datePublished": "2026-12-22",
+        "dateModified": "2026-12-22",
+        "mainEntityOfPage": "https://running.mathiscertenais.com/guides/auto-heberger",
+        "author": {"@id": "https://running.mathiscertenais.com/#person"},
+        "publisher": {"@id": "https://running.mathiscertenais.com/#person"},
+        "isBasedOn": [
+          {"@type": "CreativeWork", "name": "README — Coach Running, Installation et Run (dépôt GitHub)"},
+          {"@type": "CreativeWork", "name": "compose.yaml — Coach Running, mode hébergé (app + cloudflared, aucun port publié)"},
+          {"@type": "CreativeWork", "name": "ADR-0012 — Hosted topology: Cloudflare edge, a Pages vitrine and the Mac mini host"}
+        ],
+        "citation": [
+          {"@type": "CreativeWork", "name": "README — Coach Running, Installation et Run (dépôt GitHub)"},
+          {"@type": "CreativeWork", "name": "compose.yaml — Coach Running, mode hébergé (app + cloudflared, aucun port publié)"},
+          {"@type": "CreativeWork", "name": "ADR-0012 — Hosted topology: Cloudflare edge, a Pages vitrine and the Mac mini host"}
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://running.mathiscertenais.com/guides/auto-heberger#howto-local",
+        "name": "Auto-héberger Coach Running en mode local",
+        "inLanguage": "fr-FR",
+        "tool": ["git", "Python 3"],
+        "step": [
+          {"@type": "HowToStep", "position": 1, "name": "Clone le dépôt", "text": "git clone https://github.com/MathisCertenais/open-running-coach.git"},
+          {"@type": "HowToStep", "position": 2, "name": "Entre dans le dossier", "text": "cd open-running-coach"},
+          {"@type": "HowToStep", "position": 3, "name": "Crée l'environnement virtuel", "text": "python3 -m venv .venv"},
+          {"@type": "HowToStep", "position": 4, "name": "Installe les dépendances", "text": ".venv/bin/pip install -r requirements.txt"},
+          {"@type": "HowToStep", "position": 5, "name": "Lance l'application", "text": ".venv/bin/python run.py"}
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://running.mathiscertenais.com/guides/auto-heberger#howto-hosted",
+        "name": "Auto-héberger Coach Running en mode hébergé",
+        "inLanguage": "fr-FR",
+        "tool": ["git", "Docker Compose", "Cloudflare Tunnel"],
+        "step": [
+          {"@type": "HowToStep", "position": 1, "name": "Clone le dépôt", "text": "git clone https://github.com/MathisCertenais/open-running-coach.git && cd open-running-coach"},
+          {"@type": "HowToStep", "position": 2, "name": "Écris le jeton du tunnel dans .env", "text": "printf 'TUNNEL_TOKEN=%s\\n' 'TON_TOKEN_TUNNEL' > .env && chmod 600 .env"},
+          {"@type": "HowToStep", "position": 3, "name": "Démarre les conteneurs", "text": "docker compose up -d --build"}
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://running.mathiscertenais.com/guides/auto-heberger#breadcrumb",
+        "itemListElement": [
+          {"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://running.mathiscertenais.com/"},
+          {"@type": "ListItem", "position": 2, "name": "Guide : auto-héberger", "item": "https://running.mathiscertenais.com/guides/auto-heberger"}
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://running.mathiscertenais.com/#person",
+        "name": "Mathis Certenais",
+        "url": "https://mathiscertenais.com/",
+        "sameAs": [
+          "https://github.com/MathisCertenais",
+          "https://www.linkedin.com/in/mathiscertenais",
+          "https://mathiscertenais.com/"
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="topbar-links">
+        <a href="/confidentialite">Confidentialité</a>
+        <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a>
+      </div>
+      <nav class="lang-switch" aria-label="Langue">
+        <a href="/guides/auto-heberger" hreflang="fr-FR" lang="fr" aria-current="page">FR</a>
+        <span aria-hidden="true">|</span>
+        <a href="/en/guides/self-host" hreflang="en" lang="en">EN</a>
+      </nav>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false"><rect width="64" height="64" rx="14" fill="#fc4c02"/><path d="M10 40 C18 40 20 22 29 22 C36 22 36 42 44 42 C50 42 52 32 55 28" fill="none" stroke="#0b0e11" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        Coach Running
+      </a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a href="/#systeme">Comment ça marche</a>
+        <a href="/#metriques">Les métriques</a>
+        <a href="/lexique">Lexique</a>
+        <a href="/#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-small btn-primary" href="/pilote">Rejoindre le pilote</a>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <section class="page-head" aria-labelledby="guide-title">
+      <div class="wrap narrow">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+          <ol>
+            <li><a href="/">Accueil</a></li>
+            <li aria-current="page">Guide : auto-héberger</li>
+          </ol>
+        </nav>
+        <p class="eyebrow">Guide · Installer</p>
+        <h1 id="guide-title">Auto-héberger Coach Running&nbsp;: mode local et mode serveur Docker</h1>
+        <p class="lead">Coach Running est une application open source d'analyse de course à pied : FastAPI et SQLite, Python 3.12 dans l'image Docker, et deux dépendances d'exécution seulement, <code>fastapi</code> et <code>uvicorn</code>. Elle tourne de deux façons : en <strong>mode local</strong>, un utilisateur sur une machine, sans compte ni télémétrie, ou en <strong>mode serveur hébergé</strong>, un espace par adresse email invitée derrière Cloudflare Tunnel et Access.</p>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap narrow page-body">
+        <h2>Mode local : une commande</h2>
+        <pre class="code"><code>git clone https://github.com/MathisCertenais/open-running-coach.git
+cd open-running-coach
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py</code></pre>
+        <p><strong>Résultat :</strong> l'app écoute sur <code>http://127.0.0.1:8000</code>. Dépose tes fichiers dans <code>data/running/</code> et appuie sur <strong>↻</strong>, ou passe par l'écran <strong>Importer</strong>. Aucun compte à créer, rien ne quitte la machine, aucune télémétrie n'est collectée.</p>
+
+        <h2>Mode hébergé : trois commandes</h2>
+        <pre class="code"><code>git clone https://github.com/MathisCertenais/open-running-coach.git &amp;&amp; cd open-running-coach
+printf 'TUNNEL_TOKEN=%s\n' 'TON_TOKEN_TUNNEL' &gt; .env &amp;&amp; chmod 600 .env
+docker compose up -d --build</code></pre>
+        <p><strong>Résultat :</strong> <code>docker compose ps</code> montre les services <code>app</code> et <code>tunnel</code> en marche. <code>TON_TOKEN_TUNNEL</code> est le jeton d'un tunnel Cloudflare nommé, trouvé dans le tableau de bord Cloudflare Zero Trust.</p>
+        <p><code>compose.yaml</code> fixe ce que tu devrais sinon configurer à la main :</p>
+        <ul>
+          <li><code>COACH_MODE=server</code>, <code>COACH_DATA_ROOT=/data</code> et <code>IDENTITY_HEADER=Cf-Access-Authenticated-User-Email</code> sur le service <code>app</code>.</li>
+          <li>Aucun port publié : le conteneur <code>cloudflared</code> est la seule entrée.</li>
+          <li>Un volume nommé <code>coach-data</code> monté sur <code>/data</code>, un utilisateur non root et un système de fichiers racine en lecture seule.</li>
+        </ul>
+        <p>Cloudflare doit router un nom d'hôte public vers <code>http://app:8000</code> et le protéger par une politique Access (code à usage unique par email) listant les adresses invitées. Le jeton du tunnel est secret : il vit dans <code>.env</code> (mode 600), jamais dans git ni dans l'image.</p>
+        <p>Chaque adresse vérifiée obtient son propre espace, <code>data/users/&lt;sha256(email)&gt;</code>, avec son <code>coach.db</code> et ses dossiers <code>data/</code>. Le mode serveur désactive le coach IA, le registre de modèles, la synchronisation wger et la documentation d'API ; l'export du compte, la suppression et le partage avec un coach n'existent qu'en mode serveur. Le fichier compose exige <code>TUNNEL_TOKEN</code> même si tu ne veux que le service <code>app</code>, et l'image est construite pour le mode serveur : pour un seul utilisateur, le mode local est plus simple.</p>
+
+        <h2>Dossiers de données</h2>
+        <div class="table-wrap">
+          <table>
+            <caption>Les trois dossiers de données de Coach Running</caption>
+            <thead>
+              <tr><th scope="col">Dossier</th><th scope="col">Contenu</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>data/running/</code></td><td>fichiers d'activité KMZ, GPX, TCX, FIT, ou archives ZIP</td></tr>
+              <tr><td><code>data/nutrition/</code></td><td>exports nutrition (macros du jour, poids, pas)</td></tr>
+              <tr><td><code>data/workout/</code></td><td>exports de renforcement, mobilité et cross-training</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Les imports sont idempotents : un fichier inchangé n'est jamais importé deux fois. En mode serveur, les trois dossiers vivent dans chaque espace.</p>
+
+        <h2>Formats pris en charge</h2>
+        <p>KMZ (OpenTracks), GPX, TCX et FIT (Garmin, Coros, Wahoo, Polar, originaux Strava), plus les archives ZIP ; les variantes gzip d'une archive sont lues. Chaque fichier est analysé avant de remplacer quoi que ce soit, et les fichiers illisibles ou sans GPS sont ignorés et comptés.</p>
+
+        <h2>Sauvegardes et exports</h2>
+        <ul>
+          <li><strong>Mode local</strong> : copie <code>coach.db</code> et le dossier <code>data/</code>. L'application de bureau packagée garde les deux dans <code>~/CoachRunning/</code>.</li>
+          <li><strong>Mode hébergé</strong> : <em>Télécharger toutes mes données</em> renvoie tout l'espace en un ZIP, contenant <code>coach.db</code> et les fichiers de données ; le volume nommé <code>coach-data</code> contient tous les espaces.</li>
+          <li><strong>Rapport</strong> : une page pour un coach ou un kinésithérapeute, téléchargeable en Markdown ou imprimable en PDF.</li>
+        </ul>
+
+        <h2>Configuration</h2>
+        <div class="table-wrap">
+          <table>
+            <caption>Variables d'environnement de Coach Running</caption>
+            <thead>
+              <tr><th scope="col">Variable</th><th scope="col">Rôle</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>COACH_MODE</code></td><td><code>local</code> (défaut) ou <code>server</code></td></tr>
+              <tr><td><code>COACH_DATA_ROOT</code></td><td>racine des données ; <code>/data</code> dans le conteneur</td></tr>
+              <tr><td><code>IDENTITY_HEADER</code></td><td>en-tête portant l'email vérifié ; <code>Cf-Access-Authenticated-User-Email</code> par défaut</td></tr>
+              <tr><td><code>COACH_TIMEZONE</code></td><td>zone IANA pour les jours locaux, ex. <code>Europe/Paris</code> ; par défaut la zone de la machine en local, <code>Europe/Paris</code> en serveur</td></tr>
+              <tr><td><code>TUNNEL_TOKEN</code></td><td>lu par le service <code>tunnel</code> depuis <code>.env</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Coach IA optionnel : en local seulement</h2>
+        <p>Le coach conversationnel est optionnel et jamais requis : l'app fonctionne entièrement hors ligne. Configure les modèles dans <code>models.json</code> et les clés dans <code>.env</code> ou l'environnement, ou utilise un point de terminaison Ollama local. Seules les métriques dérivées et le texte de tes notes sont envoyées — jamais ton tracé GPS. Le coach IA est désactivé en mode serveur.</p>
+
+        <h2>Licence et confidentialité</h2>
+        <p>Coach Running est publié sous <strong>AGPL-3.0</strong> : tu peux l'utiliser, l'étudier, le modifier et le redistribuer, à condition que les œuvres dérivées restent sous la même licence. Le mode local stocke tout sur ta machine et ne collecte rien. L'installation hébergée de référence stocke les données de chaque utilisateur dans un répertoire chiffré (disque LUKS) et s'appuie sur la <a href="/confidentialite">notice de confidentialité</a> publiée avec l'application.</p>
+
+        <h2>Sources</h2>
+        <ul class="refs">
+          <li>Dépôt Coach Running — <a href="https://github.com/MathisCertenais/open-running-coach#readme">README.md</a> : sections Installation, Run et mode hébergé.</li>
+          <li>Dépôt Coach Running — <a href="https://github.com/MathisCertenais/open-running-coach/blob/main/compose.yaml">compose.yaml</a> : services <code>app</code> et <code>tunnel</code>, aucun port publié.</li>
+          <li>Dépôt Coach Running — ADR-0012, <a href="https://github.com/MathisCertenais/open-running-coach/blob/main/docs/adr/0012-hosted-topology.md">docs/adr/0012-hosted-topology.md</a> : topologie hébergée (Cloudflare, Pages, Tunnel, Access).</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul>
+          <li><a href="/guides/exporter-strava">Exporter ses activités Strava</a></li>
+          <li><a href="/guides/acwr">Ce que dit vraiment l'ACWR</a></li>
+          <li><a href="/lexique">Lexique du coach running</a></li>
+        </ul>
+        <p class="back"><a href="/">← Retour à l'accueil</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="/confidentialite">Confidentialité</a> · <a href="/pilote">Programme pilote</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a></p>
+      <p class="footer-links">Guides : <a href="/guides/acwr">ACWR et charge</a> · <a href="/guides/exporter-strava">Exporter de Strava</a> · <a href="/guides/auto-heberger">Auto-héberger</a> · <a href="/lexique">Lexique</a></p>
+      <p class="fine">Coach Running est un outil d'entraînement, pas un dispositif médical. Il ne diagnostique ni ne traite de blessure. Ce site n'utilise aucun cookie ni traceur.</p>
+      <p class="updated">Dernière mise à jour : <time datetime="2026-12-22">22 décembre 2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

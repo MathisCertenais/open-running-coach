@@ -34,6 +34,9 @@ ENV_FILE = APP_HOME / ".env"
 
 # Folder of static assets served by the web server
 STATIC_DIR = RESOURCE_DIR / "static"
+# French privacy notice rendered by GET /privacy (issue #19). The Docker image
+# copies this file to the same relative path; the app only reads it.
+PRIVACY_NOTICE_PATH = BASE_DIR / "docs" / "privacy" / "NOTICE.fr.md"
 # Shell files whose content changes must produce a new ?v=<hash> address in
 # the served HTML and a new service-worker cache name (issue #21). The hash is
 # computed once and refreshed whenever one of the files changes on disk.

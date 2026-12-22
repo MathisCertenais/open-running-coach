@@ -1319,3 +1319,23 @@ def test_weekly_target_plans_are_unchanged(plan_clock):
     assert plan["weeks_plan"][0]["volume_min"] == 360
     assert plan["peak_weekly_min"] == 600
     assert plan["notes"] == []
+
+
+# ---------------------------------------------------------------------------
+# Optional profile fields (issue #19)
+# ---------------------------------------------------------------------------
+def test_snapshot_degrades_without_height_or_birth_date():
+    snapshot = coaching.build_snapshot(
+        [],
+        {},
+        {"name": "Alice"},
+        [{"date": "2026-03-01", "weight_kg": 70.0}],
+        [],
+        [],
+        {},
+    )
+
+    assert snapshot["athlete"]["age"] is None
+    assert snapshot["athlete"]["height_cm"] is None
+    assert snapshot["athlete"]["bmi"] is None
+    assert coaching.max_hr_for_profile({"name": "Alice"}) == 185.0

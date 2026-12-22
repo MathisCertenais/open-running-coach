@@ -31,6 +31,7 @@ from . import analysis, coach_llm, coaching, injuries, pacing
 from . import cache as cache_mod
 from . import connectors as connectors_mod
 from . import exercises as exercises_mod
+from . import privacy as privacy_mod
 from . import report as report_mod
 from . import roster as roster_mod
 from . import scan as scan_mod
@@ -51,6 +52,7 @@ from .config import (
     NUTRITION_ENERGY_MIN,
     NUTRITION_HYDRATION_MAX_L,
     PLAN_DEFAULT_SESSIONS,
+    PRIVACY_NOTICE_PATH,
     ROUTE_PREVIEW_MAX_POINTS,
     SESSION_BODY_AREAS,
     SESSION_KINDS,
@@ -649,9 +651,15 @@ def api_delete_goal(goal_id: int) -> dict:
 # Endpoints — profile / weight / shoes
 # ---------------------------------------------------------------------------
 class ProfilePayload(BaseModel):
+    """Athlete profile fields; height and birth date are optional (issue #19).
+
+    HR zones fall back to the configured max-HR default when the birth date is
+    absent, and BMI stays null without a height, so neither is required.
+    """
+
     name: str = ""
-    height_cm: str = ""
-    birth_date: str = ""
+    height_cm: Optional[str] = None
+    birth_date: Optional[str] = None
 
 
 @app.get("/api/profile")
@@ -666,8 +674,8 @@ def api_update_profile(payload: ProfilePayload) -> dict:
     store.set_profile(
         {
             "name": payload.name.strip(),
-            "height_cm": payload.height_cm.strip(),
-            "birth_date": payload.birth_date.strip(),
+            "height_cm": (payload.height_cm or "").strip(),
+            "birth_date": (payload.birth_date or "").strip(),
         }
     )
     return store.get_profile()
@@ -1963,6 +1971,19 @@ def api_roster_athlete(grant_id: str) -> dict:
 # ---------------------------------------------------------------------------
 # Misc
 # ---------------------------------------------------------------------------
+@app.get("/privacy", include_in_schema=False)
+def privacy_page() -> HTMLResponse:
+    """Serve the French privacy notice as a JavaScript-free HTML page."""
+    try:
+        markdown = PRIVACY_NOTICE_PATH.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise HTTPException(status_code=404, detail="Privacy notice not found") from exc
+    return HTMLResponse(
+        privacy_mod.render_notice(markdown),
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
 @app.get("/healthz")
 def healthz() -> dict:
     """Liveness probe: no identity and no workspace, in both modes (ADR-0010)."""

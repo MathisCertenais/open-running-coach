@@ -26,6 +26,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY models.json ./
+COPY docs/privacy/NOTICE.fr.md ./docs/privacy/NOTICE.fr.md
 
 USER coach
 

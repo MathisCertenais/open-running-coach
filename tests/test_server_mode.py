@@ -7,6 +7,7 @@ client.
 
 from __future__ import annotations
 
+import html
 import io
 import json
 import zipfile
@@ -359,3 +360,77 @@ def test_the_index_states_the_local_mode(local_mode):
 
     assert 'data-mode="local"' in html
     assert 'accept=".kmz,.gpx,.gpx.gz,.tcx,.tcx.gz,.zip"' in html
+
+
+# ---------------------------------------------------------------------------
+# Privacy notice and optional profile fields (issue #19)
+# ---------------------------------------------------------------------------
+def test_the_privacy_notice_is_served_as_a_french_html_page(server_mode):
+    response = request(
+        "GET", "/privacy", headers={IDENTITY_HEADER: "privacy@example.com"}
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert response.headers.get("cache-control") == "no-cache"
+    page = response.text
+    visible = html.unescape(page)
+    assert '<html lang="fr">' in page
+    assert "<script" not in page.lower()
+    for heading in (
+        "Qui est responsable",
+        "Ce qui est enregistré",
+        "Où c'est stocké",
+        "Combien de temps",
+        "Tes droits",
+        "Supprimer",
+    ):
+        assert heading in visible
+    assert '<a href="https://mathiscertenais.com/fr/contact/">' in page
+    assert "<strong>données de santé</strong>" in page
+    assert "<li>" in page
+
+
+def test_the_privacy_notice_is_harmless_in_local_mode(local_mode):
+    response = request("GET", "/privacy")
+
+    assert response.status_code == 200
+    assert '<html lang="fr">' in response.text
+
+
+def test_the_profile_accepts_missing_or_null_height_and_birth_date(server_mode):
+    identity = "optional-profile@example.com"
+    headers = json_headers(identity)
+
+    saved = request(
+        "PUT",
+        "/api/profile",
+        headers=headers,
+        body=json.dumps({"name": "Alice"}).encode("utf-8"),
+    )
+    assert saved.status_code == 200
+    assert saved.json()["height_cm"] == ""
+    assert saved.json()["birth_date"] == ""
+
+    with_nulls = request(
+        "PUT",
+        "/api/profile",
+        headers=headers,
+        body=json.dumps(
+            {"name": "Alice", "height_cm": None, "birth_date": None}
+        ).encode("utf-8"),
+    )
+    assert with_nulls.status_code == 200
+
+    for path in (
+        "/api/coaching/load",
+        "/api/coaching/fitness",
+        "/api/coaching/acwr",
+        "/api/coaching/intensity",
+        "/api/coaching/vo2max",
+        "/api/coaching/insights",
+        "/api/export/markdown",
+        "/report",
+    ):
+        response = request("GET", path, headers=headers)
+        assert response.status_code == 200, (path, response.text)

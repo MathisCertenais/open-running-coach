@@ -2514,6 +2514,48 @@ body.is-offline .data-toast { bottom: calc(var(--bottom-h) + 60px); }
 .split-label.is-best { color: var(--color-accent); font-weight: 600; }
 .table-wrap { max-width: 100%; overflow-x: auto; }
 .table-wrap:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.cell-stack { display: none; }
+.table-fade-host { position: relative; }
+.table-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+.table-fade-left {
+  left: 0;
+  background: linear-gradient(to right, var(--table-fade-bg, var(--color-surface)) 30%, transparent);
+}
+.table-fade-right {
+  right: 0;
+  background: linear-gradient(to left, var(--table-fade-bg, var(--color-surface)) 30%, transparent);
+}
+.table-fade-host[data-overflow-left="true"] .table-fade-left,
+.table-fade-host[data-overflow-right="true"] .table-fade-right { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .table-fade { transition: none; }
+}
+@media (max-width: 479.98px) {
+  .table-stack-col { display: none !important; }
+  .cell-stack {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 400;
+    color: var(--color-text-muted);
+    white-space: normal;
+  }
+  .cell-stack .muted { color: inherit; }
+  .cell-stack-label { font-weight: 600; }
+  #view-coaching table.data th,
+  #view-coaching table.data td { padding: 6px 4px; font-size: 12px; white-space: normal; }
+  #view-coaching table.data th { font-size: 10px; }
+}
 table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight: 600; }
 .gap-table { max-width: 480px; }
 .gap-note { margin-top: 10px; font-size: 12px; color: var(--color-text-muted); }
@@ -3559,6 +3601,15 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
 .tabs-arrow[hidden] { display: none; }
 .tabs-arrow-prev { left: -8px; }
 .tabs-arrow-next { right: -8px; }
+/* Reserve the arrow's gutter on an overflowing side so a tab name never ends
+   under the button; touch screens hide the arrows and keep only the fade. */
+.tabs-scroll[data-overflow-left="true"] { padding-left: 44px; }
+.tabs-scroll[data-overflow-right="true"] { padding-right: 44px; }
+@media (pointer: coarse) {
+  .tabs-arrow { display: none; }
+  .tabs-scroll[data-overflow-left="true"] { padding-left: 0; }
+  .tabs-scroll[data-overflow-right="true"] { padding-right: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tabs-scroll::before,
   .tabs-scroll::after,

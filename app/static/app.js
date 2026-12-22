@@ -817,6 +817,7 @@ function setAnalysisTab(tab) {
     b.classList.toggle("active", active);
     b.setAttribute("aria-selected", active ? "true" : "false");
     b.setAttribute("tabindex", active ? "0" : "-1");
+    if (active) revealTab(b);
   });
 }
 
@@ -1586,13 +1587,21 @@ async function renderCoachingEyebrow() {
   }
 }
 
+// Bring a tab fully into view when it becomes active, without scrolling the
+// page vertically when it is already visible in its own strip.
+function revealTab(tab) {
+  if (!tab) return;
+  const scroller = tab.closest(".tabs");
+  if (scroller) {
+    const tabRect = tab.getBoundingClientRect();
+    const scrollerRect = scroller.getBoundingClientRect();
+    if (tabRect.left >= scrollerRect.left && tabRect.right <= scrollerRect.right) return;
+  }
+  tab.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
 function keepCoachingTabVisible(btn) {
-  const tablist = $("#coaching-tabs");
-  if (!tablist || !btn) return;
-  const listRect = tablist.getBoundingClientRect();
-  const btnRect = btn.getBoundingClientRect();
-  if (btnRect.left < listRect.left) tablist.scrollLeft -= listRect.left - btnRect.left + 12;
-  else if (btnRect.right > listRect.right) tablist.scrollLeft += btnRect.right - listRect.right + 12;
+  revealTab(btn);
 }
 
 async function loadCoaching() {
@@ -2113,9 +2122,9 @@ function renderVo2max(data) {
       : "";
     return `<tr>
       <td>${esc(raceLabel(p.label))}</td>
-      <td class="num">${extrapolated}${fmtDuration(p.predicted_time_s)}</td>
+      <td class="num"><span class="cell-main">${extrapolated}${fmtDuration(p.predicted_time_s)}</span><span class="cell-stack"><span class="cell-stack-label">${esc(t("vo2.your_best"))}</span> ${actual}</span></td>
       <td class="num">${fmtPaceShort(p.predicted_pace_s_per_km)}</td>
-      <td class="num">${actual}</td>
+      <td class="num table-stack-col">${actual}</td>
     </tr>`;
   }).join("");
 
@@ -2129,7 +2138,7 @@ function renderVo2max(data) {
       </div>
       <div class="table-wrap" role="region" aria-label="${esc(t("vo2.table_aria"))}" tabindex="0">
         <table class="data" aria-label="${esc(t("vo2.table_aria"))}">
-          <thead><tr><th scope="col">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.predicted"))}</th><th scope="col" class="num">${esc(t("vo2.predicted_pace"))}</th><th scope="col" class="num">${esc(t("vo2.your_best"))}</th></tr></thead>
+          <thead><tr><th scope="col">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.predicted"))}</th><th scope="col" class="num">${esc(t("vo2.predicted_pace"))}</th><th scope="col" class="num table-stack-col">${esc(t("vo2.your_best"))}</th></tr></thead>
           <tbody>${predRows}</tbody>
         </table>
       </div>
@@ -2174,8 +2183,8 @@ function renderDurability(d) {
   const rows = d.runs
     .map(
       (r) => `<tr>
-        <td>${fmtDate(r.date)}</td>
-        <td class="num">${fmtNumber(r.distance_m / 1000, 1)} km</td>
+        <td>${fmtDate(r.date)}<span class="cell-stack"><span class="cell-stack-label">${esc(t("common.distance"))}</span> ${fmtNumber(r.distance_m / 1000, 1)} km</span></td>
+        <td class="num table-stack-col">${fmtNumber(r.distance_m / 1000, 1)} km</td>
         <td class="num">${fmtPaceShort(r.first_half_pace_s_per_km)}</td>
         <td class="num">${fmtPaceShort(r.second_half_pace_s_per_km)}</td>
         <td class="num ${r.fade_pct > 3 ? "delta-down" : r.fade_pct < -1 ? "delta-up" : ""}">${r.fade_pct > 0 ? "+" : ""}${fmtNumber(r.fade_pct, 1)}%</td>
@@ -2195,7 +2204,7 @@ function renderDurability(d) {
   return `${trend}
     <div class="table-wrap" role="region" aria-label="${esc(t("vo2.fade_aria"))}" tabindex="0">
       <table class="data" aria-label="${esc(t("vo2.fade_aria"))}">
-        <thead><tr><th scope="col">${esc(t("common.date"))}</th><th scope="col" class="num">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.first_half"))}</th><th scope="col" class="num">${esc(t("vo2.second_half"))}</th><th scope="col" class="num">${esc(t("vo2.fade"))}</th></tr></thead>
+        <thead><tr><th scope="col">${esc(t("common.date"))}</th><th scope="col" class="num table-stack-col">${esc(t("common.distance"))}</th><th scope="col" class="num">${esc(t("vo2.first_half"))}</th><th scope="col" class="num">${esc(t("vo2.second_half"))}</th><th scope="col" class="num">${esc(t("vo2.fade"))}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`;
@@ -5896,6 +5905,76 @@ function initTabScrollers() {
   });
 }
 
+// Horizontal table wrappers that still overflow on a phone get the same edge
+// fade as the tab strips. Background layers do not scroll with the content, so
+// the fade stays pinned to the visible edge while the table moves under it.
+function effectiveBackgroundColor(el) {
+  let node = el;
+  while (node && node.nodeType === 1) {
+    const bg = getComputedStyle(node).backgroundColor;
+    if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") return bg;
+    node = node.parentElement;
+  }
+  return "";
+}
+
+function initTableFades() {
+  const bind = (wrap) => {
+    if (!wrap || wrap.dataset.fadeBound === "true") return;
+    wrap.dataset.fadeBound = "true";
+    let host = wrap.parentElement && wrap.parentElement.classList.contains("table-fade-host")
+      ? wrap.parentElement
+      : null;
+    if (!host) {
+      host = document.createElement("div");
+      host.className = "table-fade-host";
+      wrap.parentNode.insertBefore(host, wrap);
+      host.appendChild(wrap);
+      const left = document.createElement("span");
+      left.className = "table-fade table-fade-left";
+      left.setAttribute("aria-hidden", "true");
+      const right = document.createElement("span");
+      right.className = "table-fade table-fade-right";
+      right.setAttribute("aria-hidden", "true");
+      host.append(left, right);
+    }
+    const setBg = () => {
+      const bg = effectiveBackgroundColor(wrap);
+      if (bg) host.style.setProperty("--table-fade-bg", bg);
+    };
+    const update = () => {
+      const max = wrap.scrollWidth - wrap.clientWidth;
+      const overflowLeft = wrap.scrollLeft > 1;
+      const overflowRight = max - wrap.scrollLeft > 1;
+      wrap.dataset.overflowLeft = overflowLeft ? "true" : "false";
+      wrap.dataset.overflowRight = overflowRight ? "true" : "false";
+      host.dataset.overflowLeft = overflowLeft ? "true" : "false";
+      host.dataset.overflowRight = overflowRight ? "true" : "false";
+    };
+    setBg();
+    wrap.addEventListener("scroll", update, { passive: true });
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => { setBg(); update(); }).observe(wrap);
+    }
+    window.addEventListener("resize", update);
+    update();
+  };
+  const scan = (root) => {
+    if (!root || root.nodeType !== 1) return;
+    if (root.matches && root.matches(".table-wrap")) bind(root);
+    if (root.querySelectorAll) root.querySelectorAll(".table-wrap").forEach(bind);
+  };
+  document.querySelectorAll(".table-wrap").forEach(bind);
+  if (typeof MutationObserver !== "undefined") {
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) scan(node);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+}
+
 /* ------------------------------ Init ------------------------------ */
 
 document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -6117,6 +6196,7 @@ initDataWatcher();
 initTabs("analysis-tabs", "analysis-tab-body");
 initTabs("coaching-tabs", "coaching-body");
 initTabScrollers();
+initTableFades();
 const dataToastClose = $("#data-toast-close");
 if (dataToastClose) dataToastClose.addEventListener("click", hideDataToast);
 $("#save-note-btn").addEventListener("click", saveNote);

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import re
 import tempfile
 import threading
@@ -438,7 +439,7 @@ def _activity_shoe_info(activity_id: str) -> Optional[dict]:
 
 
 def _shoes_with_mileage() -> list[dict]:
-    """List shoes with total distance and activity count from assignments."""
+    """List shoes with assigned-run mileage plus the starting kilometres."""
     store = get_store()
     mapping = store.activity_shoe_map()
     dist: dict[int, float] = {}
@@ -452,10 +453,15 @@ def _shoes_with_mileage() -> list[dict]:
 
     result = []
     for shoe in store.list_shoes():
+        assigned_m = round(dist.get(shoe["id"], 0.0), 1)
+        initial_km = round(float(shoe.get("initial_km") or 0.0), 1)
         result.append(
             {
                 **shoe,
-                "distance_m": round(dist.get(shoe["id"], 0.0), 1),
+                "initial_km": initial_km,
+                "distance_m": assigned_m,
+                "mileage_km": round(assigned_m / 1000.0, 1),
+                "total_km": round(initial_km + assigned_m / 1000.0, 1),
                 "activities_count": count.get(shoe["id"], 0),
             }
         )
@@ -799,13 +805,23 @@ class ShoePayload(BaseModel):
     name: str
     notes: str = ""
     threshold_km: float = 600.0
+    initial_km: float = 0.0
 
 
 class ShoeUpdatePayload(BaseModel):
     name: str
     notes: str = ""
     threshold_km: float = 600.0
+    initial_km: Optional[float] = None
     retired: bool = False
+
+
+def _validate_shoe_initial_km(value: Optional[float]) -> None:
+    """Refuse a negative, NaN or infinite starting mileage (issue #39)."""
+    if value is None:
+        return
+    if not math.isfinite(value) or value < 0:
+        raise HTTPException(status_code=400, detail="initial_km must be a number >= 0")
 
 
 @app.get("/api/shoes")
@@ -816,8 +832,12 @@ def api_shoes() -> dict:
 @app.post("/api/shoes")
 def api_add_shoe(payload: ShoePayload) -> dict:
     store = get_store()
+    _validate_shoe_initial_km(payload.initial_km)
     shoe_id = store.add_shoe(
-        payload.name.strip(), payload.notes.strip(), payload.threshold_km
+        payload.name.strip(),
+        payload.notes.strip(),
+        payload.threshold_km,
+        payload.initial_km,
     )
     return {"id": shoe_id}
 
@@ -865,12 +885,14 @@ def api_set_default_shoe(payload: DefaultShoePayload) -> dict:
 @app.put("/api/shoes/{shoe_id}")
 def api_update_shoe(shoe_id: int, payload: ShoeUpdatePayload) -> dict:
     store = get_store()
+    _validate_shoe_initial_km(payload.initial_km)
     store.update_shoe(
         shoe_id,
         payload.name.strip(),
         payload.notes.strip(),
         payload.threshold_km,
         1 if payload.retired else 0,
+        payload.initial_km,
     )
     return {"id": shoe_id}
 

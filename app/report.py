@@ -267,6 +267,14 @@ def _km(metres: float) -> str:
     return f"{metres / 1000:.1f} km"
 
 
+def _shoe_km(shoe: dict) -> float:
+    """Total kilometres of a pair: starting mileage plus assigned runs."""
+    total = shoe.get("total_km")
+    if total is not None:
+        return float(total)
+    return float(shoe.get("distance_m") or 0) / 1000.0
+
+
 def _pace(seconds_per_km: float) -> str:
     if not seconds_per_km:
         return "—"
@@ -446,7 +454,7 @@ def markdown(report: dict, lang: str = "en") -> str:
         lines.append(s["no_shoes"])
     for shoe in report["shoes"]:
         lines.append(
-            f"- {shoe.get('name')}: {round(shoe.get('distance_m', 0) / 1000)}"
+            f"- {shoe.get('name')}: {round(_shoe_km(shoe))}"
             f" / {round(shoe.get('threshold_km', 0))} km"
         )
     lines += [
@@ -481,7 +489,7 @@ def html(report: dict, lang: str = "en") -> str:
     )
     shoe_html = "".join(
         f"<li>{escape(shoe.get('name', ''))} — "
-        f"{round(shoe.get('distance_m', 0) / 1000)} / "
+        f"{round(_shoe_km(shoe))} / "
         f"{round(shoe.get('threshold_km', 0))} km</li>"
         for shoe in report["shoes"]
     )

@@ -598,7 +598,10 @@ def get_shoes(context: dict, arguments: dict) -> dict:
     for shoe in context.get("shoes") or []:
         if shoe.get("retired") and not include_retired:
             continue
-        kilometres = (shoe.get("distance_m") or 0) / 1000.0
+        total_km = shoe.get("total_km")
+        if total_km is None:
+            total_km = (shoe.get("distance_m") or 0) / 1000.0
+        kilometres = total_km
         threshold = shoe.get("threshold_km") or 0
         rows.append(
             {

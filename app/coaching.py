@@ -1580,10 +1580,13 @@ def build_snapshot(
 
     shoe_list = []
     for s in shoes:
+        total_km = s.get("total_km")
+        if total_km is None:
+            total_km = (s.get("distance_m") or 0) / 1000.0
         shoe_list.append(
             {
                 "name": s.get("name"),
-                "km": round((s.get("distance_m") or 0) / 1000.0, 1),
+                "km": round(total_km, 1),
                 "threshold_km": s.get("threshold_km"),
                 "retired": bool(s.get("retired")),
             }

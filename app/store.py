@@ -71,6 +71,7 @@ class Store:
                     name         TEXT NOT NULL,
                     notes        TEXT NOT NULL DEFAULT '',
                     threshold_km REAL NOT NULL DEFAULT 600,
+                    initial_km   REAL NOT NULL DEFAULT 0,
                     retired      INTEGER NOT NULL DEFAULT 0,
                     created_at   TEXT NOT NULL
                 )
@@ -222,6 +223,8 @@ class Store:
             self._ensure_column(
                 "activity_feedback", "conditions", "TEXT NOT NULL DEFAULT ''"
             )
+            # Kilometres already run before the pair was added (issue #39).
+            self._ensure_column("shoes", "initial_km", "REAL NOT NULL DEFAULT 0")
             self._conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS file_imports (
@@ -425,23 +428,50 @@ class Store:
     # ------------------------------------------------------------------
     # Shoes
     # ------------------------------------------------------------------
-    def add_shoe(self, name: str, notes: str, threshold_km: float) -> int:
+    def add_shoe(
+        self, name: str, notes: str, threshold_km: float, initial_km: float = 0.0
+    ) -> int:
         created_at = datetime.now(timezone.utc).isoformat()
         with self._conn:
             cur = self._conn.execute(
-                "INSERT INTO shoes (name, notes, threshold_km, created_at) VALUES (?, ?, ?, ?)",
-                (name, notes, threshold_km, created_at),
+                """
+                INSERT INTO shoes (
+                    name, notes, threshold_km, initial_km, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (name, notes, threshold_km, initial_km, created_at),
             )
         return cur.lastrowid
 
     def update_shoe(
-        self, shoe_id: int, name: str, notes: str, threshold_km: float, retired: int
+        self,
+        shoe_id: int,
+        name: str,
+        notes: str,
+        threshold_km: float,
+        retired: int,
+        initial_km: float | None = None,
     ) -> None:
         with self._conn:
-            self._conn.execute(
-                "UPDATE shoes SET name = ?, notes = ?, threshold_km = ?, retired = ? WHERE id = ?",
-                (name, notes, threshold_km, retired, shoe_id),
-            )
+            if initial_km is None:
+                self._conn.execute(
+                    """
+                    UPDATE shoes SET
+                        name = ?, notes = ?, threshold_km = ?, retired = ?
+                    WHERE id = ?
+                    """,
+                    (name, notes, threshold_km, retired, shoe_id),
+                )
+            else:
+                self._conn.execute(
+                    """
+                    UPDATE shoes SET
+                        name = ?, notes = ?, threshold_km = ?, initial_km = ?,
+                        retired = ?
+                    WHERE id = ?
+                    """,
+                    (name, notes, threshold_km, initial_km, retired, shoe_id),
+                )
 
     def delete_shoe(self, shoe_id: int) -> None:
         with self._conn:
@@ -452,7 +482,10 @@ class Store:
 
     def list_shoes(self) -> list[dict]:
         rows = self._conn.execute(
-            "SELECT id, name, notes, threshold_km, retired, created_at FROM shoes ORDER BY id"
+            """
+            SELECT id, name, notes, threshold_km, initial_km, retired, created_at
+            FROM shoes ORDER BY id
+            """
         ).fetchall()
         return [dict(r) for r in rows]
 

@@ -3068,7 +3068,7 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
 }
-.planner-day.today { border-color: var(--color-accent); box-shadow: none; }
+.planner-day.is-today { border-color: var(--color-accent); box-shadow: none; }
 .planner-day-head {
   display: flex;
   flex-wrap: wrap;
@@ -3084,7 +3084,7 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
   font-variant-numeric: tabular-nums;
 }
 .planner-day-date { min-width: 0; }
-.planner-day.today .planner-day-date { color: var(--color-text); font-weight: 600; }
+.planner-day.is-today .planner-day-date { color: var(--color-text); font-weight: 600; }
 .planner-today-chip {
   padding: 2px 8px;
   border-radius: var(--radius-pill);

@@ -2566,7 +2566,7 @@ async function loadPlansList() {
         <span class="muted">${esc(planGoalText(p))} · ${esc(t("plans.weeks", { count: p.weeks }))}</span>
       </div>
       <button class="btn ghost small plan-open">${esc(t("common.open"))}</button>
-      <button class="btn ghost small plan-delete" aria-label="${esc(t("common.delete"))}">✕</button>
+      <button class="btn ghost small plan-delete" aria-label="${esc(t("plans.delete_aria", { name: planDisplayName(p) }))}">✕</button>
     </div>`).join("");
   el.querySelectorAll(".plan-open").forEach((b) => b.addEventListener("click", async () => {
     const r = await fetch(`/api/coaching/plans/${b.closest(".plan-row").dataset.id}`);
@@ -2581,7 +2581,18 @@ async function loadPlansList() {
     });
   }));
   el.querySelectorAll(".plan-delete").forEach((b) => b.addEventListener("click", async () => {
-    await fetch(`/api/coaching/plans/${b.closest(".plan-row").dataset.id}`, { method: "DELETE" });
+    const row = b.closest(".plan-row");
+    const id = row.dataset.id;
+    const plan = plans.find((p) => String(p.id) === String(id));
+    const name = planDisplayName(plan || { name: "" });
+    if (!confirm(t("plans.confirm_delete", { name }))) return;
+    await fetch(`/api/coaching/plans/${id}`, { method: "DELETE" });
+    if (state.shownPlanId != null && String(state.shownPlanId) === String(id)) {
+      const result = $("#plan-result");
+      if (result) result.innerHTML = "";
+      state.shownPlanId = null;
+    }
+    if (state.plannerPlan && String(state.plannerPlan.id) === String(id)) state.plannerPlan = null;
     loadPlansList();
   }));
   const pending = state.pendingPlanId;
@@ -4924,7 +4935,7 @@ function renderPlanner() {
       </div>`).join("");
     const sessionsHtml = sessions.map(sessionCardHtml).join("");
     const empty = !runs.length && !sessions.length && !planned.length ? `<div class="planner-empty">${esc(t("planner.empty_day"))}</div>` : "";
-    return `<div class="planner-day ${day.isToday ? "today" : ""}">
+    return `<div class="planner-day ${day.isToday ? "is-today" : ""}">
       <div class="planner-day-head">
         <span class="planner-day-date">${esc(day.date.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }))}</span>
         ${day.isToday ? `<span class="planner-today-chip">${esc(t("planner.today"))}</span>` : ""}
@@ -4988,16 +4999,26 @@ async function handleSessionAction(action, id) {
   }
 }
 
+function sessionDefaultDate() {
+  const today = todayLocal();
+  const monday = state.plannerWeek || isoDateLocal(weekStartDate(null));
+  const end = parseIsoDay(monday);
+  end.setDate(end.getDate() + 6);
+  return today >= monday && today <= isoDateLocal(end) ? today : monday;
+}
+
 function renderSessionForm(session) {
+  const isNew = !session;
+  const defaultDate = sessionDefaultDate();
   const s = session || {
-    date: state.plannerWeek || todayLocal(),
+    date: defaultDate,
     kind: "strength",
     title: "",
     duration_min: 45,
-    rpe: 6,
+    rpe: null,
     focus: [],
     notes: "",
-    status: "completed",
+    status: defaultDate >= todayLocal() ? "planned" : "completed",
   };
   state.plannerEditing = session ? session.id : null;
   const wrap = $("#session-form-wrap");
@@ -5029,6 +5050,26 @@ function renderSessionForm(session) {
       <span class="fb-status" id="sf-status" role="status" aria-live="polite"></span>
     </div>`;
   initChipGroups(wrap);
+  if (isNew) {
+    // A new session follows the date until the runner picks a status: by
+    // default it is planned from today on and done for a past day.
+    const dateInput = $("#sf-date");
+    const statusGroup = $("#sf-status");
+    let statusTouched = false;
+    statusGroup.querySelectorAll(".fb-chip").forEach((chip) => {
+      chip.addEventListener("click", () => { statusTouched = true; });
+    });
+    dateInput.addEventListener("change", () => {
+      if (statusTouched || !dateInput.value) return;
+      const desired = dateInput.value >= todayLocal() ? "planned" : "completed";
+      statusGroup.dataset.value = desired;
+      statusGroup.querySelectorAll(".fb-chip").forEach((chip) => {
+        const on = chip.dataset.value === desired;
+        chip.classList.toggle("active", on);
+        chip.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    });
+  }
   // The form opens above the week grid: bring it into view and move focus to
   // its heading so keyboard and screen-reader users start at the form.
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

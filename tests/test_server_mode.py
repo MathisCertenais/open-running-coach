@@ -358,4 +358,4 @@ def test_the_index_states_the_local_mode(local_mode):
     html = request("GET", "/").text
 
     assert 'data-mode="local"' in html
-    assert 'accept=".kmz,.gpx,.tcx,.zip"' in html
+    assert 'accept=".kmz,.gpx,.gpx.gz,.tcx,.tcx.gz,.zip"' in html

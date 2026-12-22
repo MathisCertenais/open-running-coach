@@ -530,8 +530,10 @@ STEPS_SEDENTARY_HIGH = 2500
 # can never land somewhere nothing will read it.
 UPLOAD_ALLOWED_EXTENSIONS = {
     # A ZIP bundles a season exported at once (ADR-0010); the archive is
-    # unpacked and only the activity formats inside it are kept.
-    "running": (".kmz", ".gpx", ".tcx", ".zip"),
+    # unpacked and only the activity formats inside it are kept. Strava keeps
+    # some activities as gzip-compressed GPX/TCX; those are accepted too and
+    # stored unzipped.
+    "running": (".kmz", ".gpx", ".gpx.gz", ".tcx", ".tcx.gz", ".zip"),
     "nutrition": (".csv", ".json", ".zip"),
     "workout": (".csv", ".json"),
 }
@@ -547,8 +549,11 @@ UPLOAD_MAX_BYTES = 50 * 1024 * 1024
 # well, so the expanded total is allowed to exceed the compressed cap, but only
 # by a fixed factor: an archive must not expand into a disk-filling bomb.
 UPLOAD_ZIP_MAX_BYTES = 4 * UPLOAD_MAX_BYTES
-# One archive is a season of exports, not a backup: a few hundred files.
+# One archive is a season of exports, not a backup: a few hundred activity
+# files. Photos and other non-activity members are counted only against the
+# higher total cap, checked before any member is read.
 UPLOAD_ZIP_MAX_ENTRIES = 500
+UPLOAD_ZIP_MAX_TOTAL_ENTRIES = 20_000
 
 # ---------------------------------------------------------------------------
 # Injury episodes and exercise correlation

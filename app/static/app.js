@@ -5060,7 +5060,7 @@ async function reloadData() {
 /* --------------------------- Import (drop) ------------------------ */
 
 const UPLOAD = {
-  running: { exts: [".kmz", ".gpx", ".tcx", ".zip"] },
+  running: { exts: [".kmz", ".gpx", ".gpx.gz", ".tcx", ".tcx.gz", ".zip"] },
   nutrition: { exts: [".csv", ".json", ".zip"] },
   workout: { exts: [".csv", ".json"] },
 };
@@ -5127,7 +5127,9 @@ async function handleDroppedFiles(category, files) {
   let imported = 0;
 
   for (const file of list) {
-    const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
+    const lowerName = file.name.toLowerCase();
+    const ext = allowed.find((e) => lowerName.endsWith(e))
+      || ("." + (file.name.split(".").pop() || "").toLowerCase());
     if (!allowed.includes(ext)) {
       const extLabel = ext === "." ? t("import.no_extension") : ext;
       addDropStatus(

@@ -31,7 +31,7 @@ def iter_running_files(workspace: Workspace) -> list[Path]:
     )
 
 
-def _fingerprint(act: Activity) -> tuple:
+def fingerprint_activity(act: Activity) -> tuple:
     """Fingerprint used to dedupe the same run imported from multiple sources.
 
     Keyed on the first/last GPS timestamps (points with coordinates — stable
@@ -86,7 +86,7 @@ def scan_activities(workspace: Workspace) -> dict[str, Activity]:
     for act in acts:
         # A non-running file must never collapse into a running one with the
         # same fingerprint (or replace it as the richer copy).
-        key = (_fingerprint(act), is_running(act))
+        key = (fingerprint_activity(act), is_running(act))
         prev = best.get(key)
         if prev is None or _quality(act) > _quality(prev):
             best[key] = act

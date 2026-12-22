@@ -1608,7 +1608,7 @@ async def api_upload(
     if declared and declared.isdigit() and int(declared) > UPLOAD_MAX_BYTES:
         raise HTTPException(
             status_code=413,
-            detail="Fichier trop volumineux" if fr else "File is too large",
+            detail=uploads_mod.too_large_message(lang),
         )
 
     body = await request.body()
@@ -1626,23 +1626,8 @@ async def api_upload(
 
     name = stored["filename"]
     if category == "running":
-        acts = _ensure_fresh()
-        names = stored.get("filenames") or [name]
-        imported = [a.name for a in acts.values() if a.filename in set(names)]
-        if imported:
-            summary = ", ".join(imported)
-        elif len(names) == 1:
-            summary = (
-                "fichier enregistré, aucune activité analysée"
-                if fr
-                else "file stored, no activity parsed"
-            )
-        else:
-            summary = (
-                "fichiers enregistrés, aucune activité analysée"
-                if fr
-                else "files stored, no activity parsed"
-            )
+        _ensure_fresh()
+        summary = uploads_mod.running_upload_summary(stored, lang)
     elif category == "nutrition":
         stats = connectors_mod.import_nutrition_dir(
             get_store(), workspace.nutrition_dir
@@ -1660,13 +1645,24 @@ async def api_upload(
             else f"{stats['sessions']} session(s)"
         )
 
-    return {
+    response = {
         "category": category,
         "filename": name,
         "bytes": stored["bytes"],
         "replaced": stored["replaced"],
         "summary": summary,
     }
+    if category == "running":
+        for key in (
+            "imported",
+            "duplicates",
+            "skipped_no_gps",
+            "skipped_fit",
+            "skipped_unreadable",
+            "skipped_unreadable_names",
+        ):
+            response[key] = stored.get(key, 0)
+    return response
 
 
 # ---------------------------------------------------------------------------

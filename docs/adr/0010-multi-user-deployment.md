@@ -100,6 +100,19 @@ before, and get the right dataset because the context says so.
   `tmpfs` for `/tmp` because GPX import writes temporary files.
 - `restart: unless-stopped`.
 
+### Archive uploads: security is all-or-nothing, member mistakes are skipped
+
+A running ZIP is validated as a whole before anything reaches the workspace:
+unsafe member paths, duplicate activity names, the entry-count caps (activity
+files separately from the higher total-entry cap), the expanded-size cap and an
+unreadable archive reject it without writing a file. Within that boundary a
+single activity member that fails to parse, has no usable GPS points, is a FIT
+file not supported yet, or is a gzip member that cannot be decompressed is
+skipped and counted in the upload result (imported, duplicates, skipped reasons
+and up to five unreadable names). Gzip GPX/TCX members are decompressed in
+chunks and count against the same expanded-size cap as plain members; stored
+files use the unzipped `.gpx`/`.tcx` name.
+
 ### Disabled in server mode
 
 The LLM coach, the model registry, the wger pull and every route that writes `.env`

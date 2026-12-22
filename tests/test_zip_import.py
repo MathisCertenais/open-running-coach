@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from datetime import datetime, timezone
 
 import pytest
 
@@ -135,14 +136,15 @@ def test_two_members_with_the_same_name_are_rejected(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
-def test_one_unreadable_member_rejects_the_whole_archive(tmp_path):
+def test_an_unreadable_member_is_skipped_and_counted(tmp_path):
     archive = zip_bytes({"good.gpx": gpx_bytes(), "bad.gpx": b"not xml"})
 
-    with pytest.raises(uploads.UploadError) as exc:
-        store(tmp_path, archive)
+    stored = store(tmp_path, archive)
 
-    assert exc.value.status == 422
-    assert list(tmp_path.iterdir()) == []
+    assert stored["filenames"] == ["good.gpx"]
+    assert stored["skipped_unreadable"] == 1
+    assert stored["skipped_unreadable_names"] == ["bad.gpx"]
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["good.gpx"]
 
 
 # ---------------------------------------------------------------------------
@@ -174,3 +176,249 @@ def test_the_expanded_size_is_capped(monkeypatch, tmp_path):
 def test_the_default_caps_are_derived_from_the_upload_limit():
     assert config.UPLOAD_ZIP_MAX_ENTRIES > 0
     assert config.UPLOAD_ZIP_MAX_BYTES >= config.UPLOAD_MAX_BYTES
+
+
+# ---------------------------------------------------------------------------
+# Strava archives: gzip members, per-member skips and reports (issue #16)
+# ---------------------------------------------------------------------------
+import gzip  # noqa: E402
+import re  # noqa: E402
+
+
+def gz(data: bytes) -> bytes:
+    return gzip.compress(data)
+
+
+def no_gps_gpx() -> bytes:
+    return re.sub(
+        r'<trkpt lat="[^"]+" lon="[^"]+">', "<trkpt>", gpx_text(build_run())
+    ).encode("utf-8")
+
+
+def test_row1_gpx_and_gz_members_are_both_imported(tmp_path):
+    archive = zip_bytes(
+        {
+            "activities/1.gpx": gpx_bytes(),
+            "activities/2.gpx.gz": gz(gpx_bytes()),
+            "activities/notes.csv": b"date,value\n",
+            "activities/photo.jpg": b"\xff\xd8\xff",
+        }
+    )
+
+    stored = store(tmp_path, archive)
+
+    assert stored["imported"] == 2
+    assert stored["filenames"] == ["1.gpx", "2.gpx"]
+    assert (tmp_path / "2.gpx").read_bytes() == gpx_bytes()
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["1.gpx", "2.gpx"]
+
+
+def test_row2_six_hundred_photos_do_not_count_against_the_activity_limit(tmp_path):
+    entries = {
+        "activities/1.gpx": gpx_bytes(),
+        "activities/2.gpx.gz": gz(gpx_bytes()),
+    }
+    entries.update({f"photos/p{n}.jpg": b"x" for n in range(600)})
+
+    stored = store(tmp_path, zip_bytes(entries))
+
+    assert stored["imported"] == 2
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["1.gpx", "2.gpx"]
+
+
+def test_the_total_entry_cap_is_checked_before_reading(monkeypatch, tmp_path):
+    monkeypatch.setattr(uploads, "UPLOAD_ZIP_MAX_TOTAL_ENTRIES", 2)
+    archive = zip_bytes({"run.gpx": gpx_bytes(), "a.jpg": b"x", "b.jpg": b"y"})
+
+    with pytest.raises(uploads.UploadError) as exc:
+        store(tmp_path, archive)
+
+    assert exc.value.status == 400
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_row3_a_run_without_gps_is_skipped_and_the_good_run_imported(tmp_path):
+    archive = zip_bytes({"good.gpx": gpx_bytes(), "treadmill.gpx": no_gps_gpx()})
+
+    stored = store(tmp_path, archive)
+
+    assert stored["imported"] == 1
+    assert stored["filenames"] == ["good.gpx"]
+    assert stored["skipped_no_gps"] == 1
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["good.gpx"]
+
+
+def test_row4_only_fit_files_are_reported_as_unsupported(tmp_path):
+    archive = zip_bytes({"1.fit.gz": b"fit1", "2.fit.gz": b"fit2"})
+
+    stored = store(tmp_path, archive)
+
+    assert stored["imported"] == 0
+    assert stored["skipped_fit"] == 2
+    assert stored["filenames"] == []
+    assert list(tmp_path.iterdir()) == []
+    message = uploads.running_upload_summary(stored, "fr")
+    assert "2 fichiers FIT ignorés" in message
+    assert "pas encore pris en charge" in message
+
+
+def test_a_tcx_gz_member_is_imported_unzipped(tmp_path):
+    archive = zip_bytes({"activities/ride.tcx.gz": gz(tcx_bytes())})
+
+    stored = store(tmp_path, archive)
+
+    assert stored["imported"] == 1
+    assert stored["filenames"] == ["ride.tcx"]
+    assert (tmp_path / "ride.tcx").read_bytes() == tcx_bytes()
+
+
+def test_a_single_gpx_gz_file_is_accepted_and_stored_unzipped(tmp_path):
+    stored = uploads.store_upload(
+        "running", "run.gpx.gz", gz(gpx_bytes()), target_dir=tmp_path
+    )
+
+    assert stored["filename"] == "run.gpx"
+    assert stored["imported"] == 1
+    assert (tmp_path / "run.gpx").read_bytes() == gpx_bytes()
+
+
+def test_importing_the_same_archive_twice_reports_duplicates(tmp_path):
+    archive = zip_bytes({"1.gpx": gpx_bytes()})
+    first = store(tmp_path, archive)
+    second = store(tmp_path, archive)
+
+    assert first["imported"] == 1
+    assert second["imported"] == 0
+    assert second["duplicates"] == 1
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["1.gpx"]
+
+
+def test_a_run_already_imported_under_another_name_is_a_duplicate(tmp_path):
+    uploads.store_upload("running", "first.gpx", gpx_bytes(), target_dir=tmp_path)
+
+    stored = store(tmp_path, zip_bytes({"renamed.gpx": gpx_bytes()}))
+
+    assert stored["imported"] == 0
+    assert stored["duplicates"] == 1
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["first.gpx"]
+
+
+def test_a_gzip_bomb_inside_the_archive_is_stopped_and_nothing_stored(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(uploads, "UPLOAD_ZIP_MAX_BYTES", 10_000)
+    archive = zip_bytes(
+        {
+            "good.gpx": gpx_bytes(),
+            "bomb.gpx.gz": gz(b"x" * 100_000),
+        }
+    )
+
+    with pytest.raises(uploads.UploadError) as exc:
+        store(tmp_path, archive)
+
+    assert exc.value.status == 400
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_summary_is_one_short_bilingual_sentence():
+    stored = {
+        "imported": 42,
+        "duplicates": 3,
+        "skipped_fit": 5,
+        "skipped_no_gps": 1,
+        "skipped_unreadable": 0,
+    }
+
+    english = uploads.running_upload_summary(stored, "en")
+    french = uploads.running_upload_summary(stored, "fr")
+
+    assert "42 runs imported" in english
+    assert "5 FIT files skipped" in english
+    assert "1 without GPS" in english
+    assert "42 courses importées" in french
+    assert "3 déjà présentes" in french
+    assert "5 fichiers FIT ignorés (format pas encore pris en charge)" in french
+    assert "1 sans GPS" in french
+    assert len(english) < 200
+    assert len(french) < 200
+
+
+def test_the_success_summary_stays_under_200_characters_for_44_runs():
+    stored = {"imported": 44}
+
+    assert len(uploads.running_upload_summary(stored, "en")) < 200
+    assert "44 runs imported" in uploads.running_upload_summary(stored, "en")
+    assert "44 courses importées" in uploads.running_upload_summary(stored, "fr")
+
+
+def test_upload_endpoint_reports_counts_and_a_second_import_is_duplicate(
+    local_mode, tmp_path
+):
+    second_run = gpx_text(
+        build_run(start=datetime(2026, 4, 13, 7, 30, tzinfo=timezone.utc))
+    ).encode("utf-8")
+    archive = zip_bytes(
+        {
+            "1.gpx": gpx_bytes(),
+            "2.gpx.gz": gz(second_run),
+            "3.fit.gz": b"fit",
+        }
+    )
+    first = request(
+        "POST",
+        "/api/upload/running",
+        query={"filename": "season.zip", "lang": "fr"},
+        body=archive,
+    )
+    assert first.status_code == 200, first.text
+    body = first.json()
+    assert body["imported"] == 2
+    assert body["skipped_fit"] == 1
+    assert "2 courses importées" in body["summary"]
+    assert "1 fichier FIT ignoré" in body["summary"]
+    assert len(body["summary"]) < 200
+    activities = request("GET", "/api/activities").json()["activities"]
+    assert len(activities) == 2
+
+    second = request(
+        "POST",
+        "/api/upload/running",
+        query={"filename": "season.zip", "lang": "en"},
+        body=archive,
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["imported"] == 0
+    assert second.json()["duplicates"] == 2
+    assert len(request("GET", "/api/activities").json()["activities"]) == 2
+
+
+def test_too_large_upload_message_tells_the_runner_what_to_do(monkeypatch, tmp_path):
+    monkeypatch.setattr(uploads, "UPLOAD_MAX_BYTES", 16)
+
+    with pytest.raises(uploads.UploadError) as english:
+        uploads.store_upload("running", "season.zip", b"x" * 32, target_dir=tmp_path)
+    with pytest.raises(uploads.UploadError) as french:
+        uploads.store_upload(
+            "running", "season.zip", b"x" * 32, target_dir=tmp_path, lang="fr"
+        )
+
+    assert english.value.status == 413
+    assert "Unzip it and import only the activities folder" in english.value.message
+    assert "Décompresse-la et importe seulement le dossier activities" in (
+        french.value.message
+    )
+
+
+def test_too_large_endpoint_message_is_localized(monkeypatch, local_mode):
+    monkeypatch.setattr(uploads, "UPLOAD_MAX_BYTES", 16)
+
+    response = request(
+        "POST",
+        "/api/upload/running",
+        query={"filename": "season.zip", "lang": "fr"},
+        body=b"x" * 32,
+    )
+
+    assert response.status_code == 413
+    assert "Décompresse-la" in response.json()["detail"]

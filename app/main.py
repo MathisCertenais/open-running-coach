@@ -1347,7 +1347,23 @@ def api_coaching_fitness() -> dict:
 
 @app.get("/api/coaching/acwr")
 def api_coaching_acwr() -> dict:
-    return coaching.acwr_series(_running_activities(), _rpe_map(), hr_max=_hr_max())
+    activities = _running_activities()
+    rpe_map = _rpe_map()
+    hr_max = _hr_max()
+    series = coaching.full_load_series(activities, rpe_map, hr_max=hr_max)
+    payload = coaching.acwr_series(activities, rpe_map, hr_max=hr_max, series=series)
+    fitness = coaching.fitness_series(activities, rpe_map, hr_max=hr_max, series=series)
+    current = fitness.get("current")
+    tsb = current["tsb"] if current is not None else None
+    store = get_store()
+    plans = []
+    for row in store.list_plans():
+        full = store.get_plan(row["id"])
+        if full is not None:
+            plans.append(full)
+    payload["status"] = coaching.load_status(payload)
+    payload["race_status"] = coaching.race_status(plans, tsb, today=local_today())
+    return payload
 
 
 @app.get("/api/coaching/intensity")

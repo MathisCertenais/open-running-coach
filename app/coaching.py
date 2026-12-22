@@ -94,6 +94,7 @@ from .config import (
     PREDICTION_SEED_MAX_M,
     PREDICTION_SEED_MIN_M,
     RACE_DISTANCES,
+    RACE_STATUS_WINDOW_DAYS,
     RACE_WEEKLY_VOLUME_KM,
     RIEGEL_EXPONENT,
     RPE_CALIBRATION_RUNS,
@@ -101,6 +102,8 @@ from .config import (
     STEPS_SEDENTARY_HIGH,
     STEPS_SEDENTARY_WARN,
     SUPPORT_LOAD_WEIGHTS,
+    TSB_FRESH_ABOVE,
+    TSB_TIRED_BELOW,
     WEIGHT_LOSS_WARN_PCT_PER_WEEK,
     WORKOUT_LOAD_WEIGHTS,
     WORKOUT_PACES,
@@ -588,6 +591,82 @@ def acwr_series(
 
     current = next((d for d in reversed(days) if d["acwr"] is not None), None)
     return {"days": days, "current": current}
+
+
+def load_status(acwr: Optional[dict]) -> dict:
+    """Plain-language status of the latest load-change day.
+
+    Returns the last day's band as a stable code and its ratio when that day
+    has one, so the UI can translate the status without the API writing
+    sentences. An empty series or a day without a ratio carries no factor; the
+    codes come from ``ACWR_BANDS`` plus ``after_gap`` and ``no_data``.
+    """
+    days = (acwr or {}).get("days") or []
+    if not days:
+        return {"code": "no_data", "factor": None}
+    last = days[-1]
+    return {"code": last.get("band") or "no_data", "factor": last.get("acwr")}
+
+
+def tsb_band(tsb: Optional[float]) -> Optional[str]:
+    """Plain form band for the pre-race block, or None without a TSB."""
+    if tsb is None:
+        return None
+    if tsb < TSB_TIRED_BELOW:
+        return "tired"
+    if tsb > TSB_FRESH_ABOVE:
+        return "fresh"
+    return "neutral"
+
+
+def race_status(
+    plans: list[dict],
+    tsb: Optional[float],
+    today: Optional[date] = None,
+) -> Optional[dict]:
+    """Facts of the athlete's next race within ``RACE_STATUS_WINDOW_DAYS``.
+
+    Looks at race plans (stored facts, or the goal description for older rows)
+    whose goal date falls between today and ``today + RACE_STATUS_WINDOW_DAYS``
+    inclusive, and keeps the soonest. ``tsb`` is the current form supplied by
+    the caller from the fitness series; its band is descriptive context, not a
+    prediction. Returns None when no race is that close.
+    """
+    today = today or local_today()
+    soonest: Optional[tuple[int, dict]] = None
+    for plan in plans:
+        facts = _plan_goal_facts(plan)
+        if facts["kind"] != "race":
+            continue
+        goal_text = facts["goal_date"]
+        if not goal_text:
+            continue
+        try:
+            goal_date = date.fromisoformat(goal_text[:10])
+        except ValueError:
+            continue
+        days = (goal_date - today).days
+        if days < 0 or days > RACE_STATUS_WINDOW_DAYS:
+            continue
+        if soonest is None or days < soonest[0]:
+            soonest = (days, facts)
+    if soonest is None:
+        return None
+    days, facts = soonest
+    return {
+        "days": days,
+        "distance_m": facts["goal_distance_m"],
+        "tsb": tsb,
+        "tsb_band": tsb_band(tsb),
+    }
+
+
+def _plan_goal_facts(plan: dict) -> dict:
+    """Facts for a stored plan row or a plan dict already carrying its data."""
+    data = plan.get("data")
+    if not isinstance(data, dict):
+        data = plan
+    return plan_facts(data, plan.get("goal_description") or "")
 
 
 # ---------------------------------------------------------------------------

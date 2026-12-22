@@ -235,6 +235,12 @@ ATL_TAU_DAYS = 7.0
 # Form (TSB) is "fresh" above this, "fatigued" below -this, neutral in between.
 FORM_NEUTRAL_BAND = 5.0
 
+# Plain form bands for the pre-race block: TSB below TSB_TIRED_BELOW reads
+# "tired", above TSB_FRESH_ABOVE reads "fresh", the range between reads
+# "neutral". Descriptive context for the race block, never a prediction.
+TSB_TIRED_BELOW = -10.0
+TSB_FRESH_ABOVE = 5.0
+
 # Acute:chronic load ratio. Describes how fast load is changing; it is NOT a
 # risk prediction (see docs/research/04-acwr.md and issue #5).
 ACWR_ACUTE_DAYS = 7
@@ -250,6 +256,8 @@ ACWR_BANDS = [
 # After this many days without a recorded activity the ratio is meaningless
 # (a layoff would otherwise read as "ramping down").
 ACWR_GAP_DAYS = 7
+# How many days ahead a race plan is surfaced as the upcoming race status.
+RACE_STATUS_WINDOW_DAYS = 14
 # The form band is hidden until the moving averages have enough history to mean
 # anything: starting from zero makes a normal athlete look "fatigued" for months.
 CTL_CALIBRATION_DAYS = 42

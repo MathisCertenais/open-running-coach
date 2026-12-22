@@ -9,6 +9,7 @@ the daily series) consumes the same unit whatever the source.
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta, timezone
 from math import exp
 from statistics import median
@@ -1225,6 +1226,7 @@ def generate_plan(
                     "time": "",
                     "kind": default["kind"],
                     "title": default["title"],
+                    "template_key": default["key"],
                     "duration_min": default["duration_min"],
                     "rpe": default["rpe"],
                     "focus": list(default["focus"]),
@@ -1255,6 +1257,12 @@ def generate_plan(
     return {
         "name": name.strip() or "Training plan",
         "goal_description": goal_desc,
+        "kind": "race" if race_mode else "weekly",
+        "goal_distance_m": float(goal_distance_m) if race_mode else None,
+        "goal_date": race_date.isoformat() if race_date else None,
+        "weekly_target_s": (
+            int(round(weekly_target_s)) if weekly_target_s is not None else None
+        ),
         "weeks": weeks,
         "sessions_per_week": sessions_per_week,
         "peak_weekly_min": round(peak_weekly_min),
@@ -1263,6 +1271,64 @@ def generate_plan(
         "weeks_plan": plan_weeks,
         "support_sessions": support_sessions,
         "notes": notes,
+    }
+
+
+_PLAN_GOAL = re.compile(
+    r"^Race:\s*(?P<label>.+?)(?:\s+on\s+(?P<date>\d{4}-\d{2}-\d{2}))?$"
+)
+
+
+def template_key_for_title(title: Optional[str]) -> str:
+    """Stable template key when ``title`` is one of the generator defaults."""
+    if not title:
+        return ""
+    for default in PLAN_SUPPORT_DEFAULTS:
+        if default["title"] == title:
+            return default["key"]
+    return ""
+
+
+def plan_facts(plan_data: Optional[dict], goal_description: str = "") -> dict:
+    """Structured facts of a plan, deriving them for plans saved before #24.
+
+    New plans store ``kind``, ``goal_distance_m``, ``goal_date`` and
+    ``weekly_target_s`` directly. Older rows only carry ``goal_description``;
+    the race distance and date are recovered from its wording when possible and
+    the rest stays null so the UI can still translate what it can.
+    """
+    data = plan_data or {}
+    description = goal_description or data.get("goal_description") or ""
+    kind = data.get("kind")
+    if kind not in ("race", "weekly"):
+        kind = "race" if description.strip().lower().startswith("race:") else "weekly"
+    goal_distance_m = data.get("goal_distance_m")
+    goal_date = data.get("goal_date")
+    if kind == "race" and (goal_distance_m is None or goal_date is None):
+        match = _PLAN_GOAL.match(description.strip())
+        if match:
+            label = match.group("label").strip()
+            if goal_distance_m is None:
+                for distance, known in RACE_DISTANCES:
+                    if known.lower() == label.lower():
+                        goal_distance_m = float(distance)
+                        break
+                else:
+                    km = re.fullmatch(r"(\d+(?:\.\d+)?)\s*km", label)
+                    if km:
+                        goal_distance_m = float(km.group(1)) * 1000.0
+            if goal_date is None and match.group("date"):
+                goal_date = match.group("date")
+    weekly_target_s = data.get("weekly_target_s")
+    return {
+        "kind": kind,
+        "goal_distance_m": (
+            float(goal_distance_m) if goal_distance_m is not None else None
+        ),
+        "goal_date": goal_date or None,
+        "weekly_target_s": (
+            int(weekly_target_s) if weekly_target_s is not None else None
+        ),
     }
 
 

@@ -470,6 +470,7 @@ PLAN_RUN_DAYS = {
 # Default support sessions inserted by the plan generator (day_offset 0 = Mon).
 PLAN_SUPPORT_DEFAULTS = (
     {
+        "key": "rest_day",
         "kind": "rest",
         "day_offset": 0,
         "duration_min": 0,
@@ -478,6 +479,7 @@ PLAN_SUPPORT_DEFAULTS = (
         "focus": (),
     },
     {
+        "key": "strength_lower_core",
         "kind": "strength",
         "day_offset": 1,
         "duration_min": 45,
@@ -486,6 +488,7 @@ PLAN_SUPPORT_DEFAULTS = (
         "focus": ("glutes", "core", "hamstrings"),
     },
     {
+        "key": "mobility_hips_ankles",
         "kind": "mobility",
         "day_offset": 2,
         "duration_min": 20,
@@ -494,6 +497,7 @@ PLAN_SUPPORT_DEFAULTS = (
         "focus": ("hip", "ankle"),
     },
     {
+        "key": "strength_posterior_calves",
         "kind": "strength",
         "day_offset": 4,
         "duration_min": 40,
@@ -502,6 +506,7 @@ PLAN_SUPPORT_DEFAULTS = (
         "focus": ("glutes", "calves", "back"),
     },
     {
+        "key": "mobility_calves_feet",
         "kind": "mobility",
         "day_offset": 5,
         "duration_min": 20,

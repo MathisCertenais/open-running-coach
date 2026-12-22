@@ -1071,11 +1071,15 @@ def _validate_session(payload: SessionPayload) -> None:
 
 
 def _with_muscles(session: dict) -> dict:
-    """Attach the classified muscle groups to a session's exercises."""
+    """Attach muscle groups and the default-template key to a session."""
     for exercise in session.get("exercises") or []:
         exercise["muscles"] = exercises_mod.classify_exercise(exercise["name"])[
             "muscles"
         ]
+    if not session.get("template_key"):
+        key = coaching.template_key_for_title(session.get("title"))
+        if key:
+            session["template_key"] = key
     return session
 
 
@@ -1094,7 +1098,9 @@ def api_sessions(
 def api_add_session(payload: SessionPayload) -> dict:
     store = get_store()
     _validate_session(payload)
-    session_id = store.add_session(payload.model_dump())
+    data = payload.model_dump()
+    data["template_key"] = coaching.template_key_for_title(payload.title)
+    session_id = store.add_session(data)
     return _with_muscles(store.get_session(session_id))
 
 
@@ -1102,9 +1108,15 @@ def api_add_session(payload: SessionPayload) -> dict:
 def api_update_session(session_id: int, payload: SessionPayload) -> dict:
     store = get_store()
     _validate_session(payload)
-    if store.get_session(session_id) is None:
+    existing = store.get_session(session_id)
+    if existing is None:
         raise HTTPException(status_code=404, detail="Session not found")
-    store.update_session(session_id, payload.model_dump())
+    data = payload.model_dump()
+    if payload.title == existing.get("title") and existing.get("template_key"):
+        data["template_key"] = existing["template_key"]
+    else:
+        data["template_key"] = coaching.template_key_for_title(payload.title)
+    store.update_session(session_id, data)
     return _with_muscles(store.get_session(session_id))
 
 
@@ -1393,10 +1405,44 @@ def api_planned_runs(
     return {"plan_id": plan.get("id"), "runs": runs}
 
 
+def _plan_with_facts(plan: dict) -> dict:
+    """Return a plan with the structured facts and template keys for the UI.
+
+    Plans saved before issue #24 only carry their English goal sentence; the
+    facts derived from it are added on the response without changing the
+    stored row, and default-titled support sessions get their template key.
+    """
+    data = plan.get("data")
+    facts = coaching.plan_facts(
+        data if isinstance(data, dict) else None,
+        plan.get("goal_description") or "",
+    )
+    result = {**plan, **facts}
+    if isinstance(data, dict):
+        enriched = {**data, **facts}
+        supports = enriched.get("support_sessions")
+        if isinstance(supports, list):
+            enriched["support_sessions"] = [
+                {
+                    **session,
+                    "template_key": session.get("template_key")
+                    or coaching.template_key_for_title(session.get("title")),
+                }
+                for session in supports
+            ]
+        result["data"] = enriched
+    return result
+
+
 @app.get("/api/coaching/plans")
 def api_coaching_plans() -> dict:
     store = get_store()
-    return {"plans": store.list_plans()}
+    plans = []
+    for row in store.list_plans():
+        full = store.get_plan(row["id"]) or {}
+        facts = coaching.plan_facts(full.get("data"), row.get("goal_description") or "")
+        plans.append({**row, **facts})
+    return {"plans": plans}
 
 
 @app.get("/api/coaching/plans/{plan_id}")
@@ -1405,7 +1451,7 @@ def api_coaching_plan(plan_id: int) -> dict:
     plan = store.get_plan(plan_id)
     if plan is None:
         raise HTTPException(status_code=404, detail="Plan not found")
-    return plan
+    return _plan_with_facts(plan)
 
 
 class PlanPayload(BaseModel):

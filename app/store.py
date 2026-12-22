@@ -144,6 +144,7 @@ class Store:
                     time         TEXT NOT NULL DEFAULT '',
                     kind         TEXT NOT NULL,
                     title        TEXT NOT NULL DEFAULT '',
+                    template_key TEXT NOT NULL DEFAULT '',
                     duration_min INTEGER,
                     rpe          INTEGER,
                     focus        TEXT NOT NULL DEFAULT '[]',
@@ -225,6 +226,8 @@ class Store:
             )
             # Kilometres already run before the pair was added (issue #39).
             self._ensure_column("shoes", "initial_km", "REAL NOT NULL DEFAULT 0")
+            # Stable template key for plan-generated support sessions (#24).
+            self._ensure_column("sessions", "template_key", "TEXT NOT NULL DEFAULT ''")
             self._conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS file_imports (
@@ -674,15 +677,16 @@ class Store:
             cur = self._conn.execute(
                 """
                 INSERT INTO sessions (
-                    date, time, kind, title, duration_min, rpe, focus, notes,
-                    status, source, plan_id, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    date, time, kind, title, template_key, duration_min, rpe,
+                    focus, notes, status, source, plan_id, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     data.get("date", ""),
                     data.get("time", "") or "",
                     data.get("kind", "other"),
                     data.get("title", "") or "",
+                    data.get("template_key", "") or "",
                     data.get("duration_min"),
                     data.get("rpe"),
                     json.dumps(data.get("focus") or []),
@@ -703,7 +707,8 @@ class Store:
                 """
                 UPDATE sessions SET
                     date = ?, time = ?, kind = ?, title = ?, duration_min = ?,
-                    rpe = ?, focus = ?, notes = ?, status = ?
+                    rpe = ?, focus = ?, notes = ?, status = ?,
+                    template_key = COALESCE(?, template_key)
                 WHERE id = ?
                 """,
                 (
@@ -716,6 +721,7 @@ class Store:
                     json.dumps(data.get("focus") or []),
                     data.get("notes", "") or "",
                     data.get("status", "completed") or "completed",
+                    data.get("template_key"),
                     session_id,
                 ),
             )

@@ -249,7 +249,8 @@ def rpe_conversion_factor(activities: list[Activity], rpe_map: dict[str, int]) -
             continue
         ratios.append(rpe * duration_min / pace)
     if len(ratios) >= RPE_CALIBRATION_RUNS:
-        return float(median(ratios))
+        factor = float(median(ratios))
+        return factor if factor > 0 else RPE_LOAD_RATIO_DEFAULT
     return RPE_LOAD_RATIO_DEFAULT
 
 

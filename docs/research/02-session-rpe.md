@@ -265,7 +265,6 @@ Problems, in priority order:
 5. **Optional, later:** add monotony and strain as clearly descriptive metrics
    (Foster, 1998), never as risk scores.
 
-Items 1–4 are addressed by the scale bounds in `app/config.py`, the glossary
-wording, the UI anchors and the per-athlete RPE/pace calibration above; the
-session-RPE path therefore shares pace-load units instead of overriding the
-pace path on a different scale.
+Item 4 is addressed by the per-athlete calibration above: both sources now
+share pace-load units instead of overriding each other on different scales.
+Items 1–3 remain open notes on the instrument itself.

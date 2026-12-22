@@ -29,6 +29,7 @@ const state = {
   profile: null,
   accountEmail: "",
   shoes: [],
+  shoeEditing: null,
   weights: [],
   coachConfigured: false,
   chatHistory: [],
@@ -4687,9 +4688,12 @@ function renderShoes() {
     return;
   }
   el.innerHTML = state.shoes.map((s) => {
-    const km = s.distance_m / 1000;
-    const pct = s.threshold_km > 0 ? Math.min(100, (km / s.threshold_km) * 100) : 0;
-    const over = s.threshold_km > 0 && km >= s.threshold_km;
+    const totalKm = s.total_km != null
+      ? Number(s.total_km)
+      : Number(s.initial_km || 0) + Number(s.distance_m || 0) / 1000;
+    const threshold = Number(s.threshold_km) || 0;
+    const pct = threshold > 0 ? Math.min(100, (totalKm / threshold) * 100) : 0;
+    const over = threshold > 0 && totalKm >= threshold;
     const cls = over ? "over" : (pct > 80 ? "warn" : "");
     const retireLabel = s.retired
       ? t("shoes.restore_aria", { name: s.name })
@@ -4699,36 +4703,130 @@ function renderShoes() {
         <div class="shoe-card-head">
           <b class="shoe-name">${esc(s.name)}</b>
           ${s.retired ? `<span class="badge unknown">${esc(t("shoes.retired"))}</span>` : ""}
-          <span class="shoe-km">${fmtNumber(km, 0)} / ${fmtNumber(s.threshold_km, 0)} km</span>
+          <span class="shoe-km">${fmtNumber(totalKm, 0)} / ${fmtNumber(threshold, 0)} km</span>
         </div>
         ${s.notes ? `<div class="shoe-notes muted">${esc(s.notes)}</div>` : ""}
-        <div class="shoe-bar" role="progressbar" aria-label="${esc(t("shoes.mileage_aria", { name: s.name }))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><div class="shoe-bar-fill ${cls}" style="width:${pct}%"></div></div>
+        <div class="shoe-bar" role="progressbar" aria-label="${esc(t("shoes.mileage_aria", { name: s.name }))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-valuetext="${esc(`${fmtNumber(totalKm, 1)} / ${fmtNumber(threshold, 0)} km`)}"><div class="shoe-bar-fill ${cls}" style="width:${pct}%"></div></div>
         <div class="shoe-actions">
           <span class="muted">${esc(tn("shoes.runs_one", "shoes.runs_other", s.activities_count))}</span>
           ${over ? `<span class="badge caution shoe-over">${esc(t("shoes.over_badge"))}</span>` : ""}
+          <button type="button" class="btn ghost small shoe-edit" data-id="${s.id}" aria-label="${esc(t("shoes.edit_aria", { name: s.name }))}">${esc(t("common.edit"))}</button>
           <button type="button" class="btn ghost small shoe-retire" data-id="${s.id}" aria-label="${esc(retireLabel)}">${esc(s.retired ? t("shoes.restore") : t("shoes.retire"))}</button>
           <button type="button" class="btn ghost small shoe-delete" data-id="${s.id}" aria-label="${esc(t("shoes.delete_aria", { name: s.name }))}">${ICON_X}</button>
         </div>
       </div>`;
   }).join("");
+  el.querySelectorAll(".shoe-edit").forEach((b) => b.addEventListener("click", () => startShoeEdit(b.dataset.id)));
   el.querySelectorAll(".shoe-retire").forEach((b) => b.addEventListener("click", () => toggleShoeRetired(b.dataset.id)));
   el.querySelectorAll(".shoe-delete").forEach((b) => b.addEventListener("click", () => deleteShoe(b.dataset.id)));
 }
 
+function resetShoeForm() {
+  state.shoeEditing = null;
+  const name = $("#shoe-name");
+  if (name) name.value = "";
+  const threshold = $("#shoe-threshold");
+  if (threshold) threshold.value = "600";
+  const initial = $("#shoe-initial");
+  if (initial) initial.value = "0";
+  const notes = $("#shoe-notes");
+  if (notes) notes.value = "";
+  const submit = $("#shoe-submit");
+  if (submit) {
+    submit.textContent = t("shoes.add");
+    submit.dataset.i18n = "shoes.add";
+  }
+  const cancel = $("#shoe-cancel");
+  if (cancel) cancel.classList.add("hidden");
+}
+
+function cancelShoeEdit() {
+  resetShoeForm();
+  const status = $("#shoe-status");
+  if (status) status.textContent = "";
+}
+
+function startShoeEdit(id) {
+  const shoe = state.shoes.find((s) => String(s.id) === String(id));
+  if (!shoe) return;
+  state.shoeEditing = String(id);
+  const name = $("#shoe-name");
+  const threshold = $("#shoe-threshold");
+  const initial = $("#shoe-initial");
+  const notes = $("#shoe-notes");
+  if (name) name.value = shoe.name || "";
+  if (threshold) threshold.value = shoe.threshold_km ?? 600;
+  if (initial) initial.value = shoe.initial_km ?? 0;
+  if (notes) notes.value = shoe.notes || "";
+  const submit = $("#shoe-submit");
+  if (submit) {
+    submit.textContent = t("common.save");
+    submit.dataset.i18n = "common.save";
+  }
+  const cancel = $("#shoe-cancel");
+  if (cancel) cancel.classList.remove("hidden");
+  const status = $("#shoe-status");
+  if (status) status.textContent = "";
+  const form = $("#shoe-form");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (form) form.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  if (name) name.focus({ preventScroll: true });
+}
+
 async function addShoe(e) {
   e.preventDefault();
+  const status = $("#shoe-status");
+  if (status) status.textContent = "";
   const name = $("#shoe-name").value.trim();
-  const threshold = parseFloat($("#shoe-threshold").value) || 600;
+  const thresholdRaw = $("#shoe-threshold").value;
+  const initialRaw = $("#shoe-initial").value;
+  const threshold = thresholdRaw === "" ? 600 : Number(thresholdRaw);
+  const initial = initialRaw === "" ? 0 : Number(initialRaw);
   const notes = $("#shoe-notes").value.trim();
-  if (!name) return;
-  await fetch("/api/shoes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, notes, threshold_km: threshold }),
-  });
-  $("#shoe-name").value = "";
-  $("#shoe-notes").value = "";
+  if (!name) {
+    if (status) status.textContent = t("shoes.err_name");
+    $("#shoe-name").focus();
+    return;
+  }
+  if (!Number.isFinite(threshold) || threshold <= 0) {
+    if (status) status.textContent = t("shoes.err_threshold");
+    $("#shoe-threshold").focus();
+    return;
+  }
+  if (!Number.isFinite(initial) || initial < 0) {
+    if (status) status.textContent = t("shoes.err_initial");
+    $("#shoe-initial").focus();
+    return;
+  }
+  const editing = state.shoeEditing;
+  const payload = { name, notes, threshold_km: threshold, initial_km: initial };
+  if (editing) {
+    const shoe = state.shoes.find((s) => String(s.id) === String(editing));
+    payload.retired = Boolean(shoe && shoe.retired);
+  }
+  let res;
+  try {
+    res = await fetch(editing ? `/api/shoes/${encodeURIComponent(editing)}` : "/api/shoes", {
+      method: editing ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (status) status.textContent = t("shoes.err_save");
+    return;
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const detail = typeof data.detail === "string" ? data.detail : "";
+    let message = t("shoes.err_save");
+    if (/initial_km/i.test(detail)) message = t("shoes.err_initial");
+    else if (/threshold/i.test(detail)) message = t("shoes.err_threshold");
+    if (status) status.textContent = message;
+    return;
+  }
+  resetShoeForm();
   await loadShoes();
+  if (status) status.textContent = t("common.saved");
 }
 
 async function toggleShoeRetired(id) {
@@ -4741,6 +4839,7 @@ async function toggleShoeRetired(id) {
       name: shoe.name,
       notes: shoe.notes,
       threshold_km: shoe.threshold_km,
+      initial_km: shoe.initial_km,
       retired: !shoe.retired,
     }),
   });
@@ -6320,6 +6419,8 @@ $("#sharing-list").addEventListener("click", (e) => {
 });
 $("#weight-form").addEventListener("submit", addWeight);
 $("#shoe-form").addEventListener("submit", addShoe);
+const shoeCancel = $("#shoe-cancel");
+if (shoeCancel) shoeCancel.addEventListener("click", cancelShoeEdit);
 $("#shoe-default").addEventListener("change", saveDefaultShoe);
 $("#shoe-auto").addEventListener("change", saveDefaultShoe);
 $("#planner-prev").addEventListener("click", () => shiftPlannerWeek(-7));

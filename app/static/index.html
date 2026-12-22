@@ -673,11 +673,16 @@
               <label><span data-i18n="shoes.threshold">Retirement threshold (km)</span>
                 <input type="number" id="shoe-threshold" step="10" min="0" value="600" />
               </label>
+              <label><span data-i18n="shoes.initial_km">Kilometres already run</span>
+                <input type="number" id="shoe-initial" min="0" step="0.1" value="0" />
+              </label>
               <label><span data-i18n="common.notes">Notes</span>
                 <input type="text" id="shoe-notes" placeholder="optional" data-i18n-attr="placeholder:common.placeholder.optional" />
               </label>
-              <button type="submit" class="btn" data-i18n="shoes.add">Add shoe</button>
+              <button type="submit" class="btn" id="shoe-submit" data-i18n="shoes.add">Add shoe</button>
+              <button type="button" class="btn ghost hidden" id="shoe-cancel" data-i18n="common.cancel">Cancel</button>
             </form>
+            <p class="shoe-form-status" id="shoe-status" role="status" aria-live="polite"></p>
           </div>
 
           <div class="shoe-default">

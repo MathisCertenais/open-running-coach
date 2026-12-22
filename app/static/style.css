@@ -3959,6 +3959,8 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
 
 /* ----- Profile: derived stats, weight rows, shoes, default shoe ----- */
 .shoes-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.shoe-form-status { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-text-muted); }
+.shoe-form-status:empty { display: none; }
 .shoes-list { display: grid; gap: 12px; min-width: 0; }
 .shoe-card {
   padding: 14px;
@@ -3996,6 +3998,7 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
 .shoe-actions > .muted { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12px; line-height: 16px; }
 .shoe-over { flex: none; }
 .btn.shoe-retire { flex: none; min-height: 36px; padding: 6px 12px; border-radius: var(--radius-pill); font-size: 12px; line-height: 16px; }
+.btn.shoe-edit { flex: none; min-height: 36px; padding: 6px 12px; border-radius: var(--radius-pill); font-size: 12px; line-height: 16px; }
 .btn.shoe-delete {
   flex: none;
   display: inline-flex;
@@ -4183,7 +4186,8 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
     color: var(--color-text-muted);
   }
   .shoe-card { padding: 14px; }
-  .btn.shoe-retire { min-height: var(--touch-min); padding: 8px 12px; font-size: 13px; line-height: 18px; }
+  .btn.shoe-retire,
+  .btn.shoe-edit { min-height: var(--touch-min); padding: 8px 12px; font-size: 13px; line-height: 18px; }
   .shoe-default {
     margin-top: 16px;
     padding: 14px;

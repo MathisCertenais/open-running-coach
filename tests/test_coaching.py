@@ -114,7 +114,9 @@ def test_session_rpe_overrides_the_pace_based_load():
     without_rpe = coaching.activity_load(activity, None)
 
     assert with_rpe["source"] == "rpe"
-    assert with_rpe["load"] == pytest.approx(5 * 60, abs=1)  # RPE x 60 minutes
+    # RPE x 60 minutes, divided by the default 2.2 RPE/pace ratio.
+    assert with_rpe["rpe_load"] == pytest.approx(5 * 60, abs=1)
+    assert with_rpe["load"] == pytest.approx(5 * 60 / 2.2, abs=1)
     assert without_rpe["source"] == "pace"
     assert without_rpe["load"] > 0
 
@@ -295,7 +297,8 @@ def test_session_rpe_still_overrides_the_hr_source():
     payload = coaching.activity_load(activity, 5, hr_max=200)
 
     assert payload["source"] == "rpe"
-    assert payload["load"] == pytest.approx(5 * 30, abs=1)
+    assert payload["rpe_load"] == pytest.approx(5 * 30, abs=1)
+    assert payload["load"] == pytest.approx(5 * 30 / 2.2, abs=1)
     assert payload["hr_load"] == pytest.approx(90.0, abs=0.5)
     assert payload["pace_load"] > 0
 
@@ -464,9 +467,10 @@ def test_constant_load_converges_to_that_load():
         activities, {a.id: 5 for a in activities}, today=TODAY
     )["current"]
 
-    # CTL decays at 1/42 per day: after 150 days it is within 3% of the load.
-    assert current["ctl"] == pytest.approx(300, rel=0.03)
-    assert current["atl"] == pytest.approx(300, rel=0.01)
+    # Calibrated to the pace load (60 min in Z3 = 180): after 150 days CTL is
+    # within 3% of it and ATL within 1%.
+    assert current["ctl"] == pytest.approx(180, rel=0.03)
+    assert current["atl"] == pytest.approx(180, rel=0.01)
     assert abs(current["tsb"]) < 15
 
 
@@ -845,8 +849,8 @@ def test_divergence_flags_a_run_that_felt_harder_than_the_pace():
 def test_divergence_ignores_a_run_that_matches_its_pace():
     activity = daily_activity(at(TODAY), activity_id="honest")
 
-    # A 60-minute tempo run carries a pace load of about 180: RPE 3 matches it.
-    assert coaching.load_divergence([activity], {"honest": 3}) == []
+    # A 60-minute tempo run carries a pace load of about 180: RPE 7/2.2 matches.
+    assert coaching.load_divergence([activity], {"honest": 7}) == []
 
 
 def test_divergence_ignores_runs_without_rpe():

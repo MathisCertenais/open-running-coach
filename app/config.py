@@ -168,6 +168,15 @@ MATCH_DISTANCE_RATIO = 0.25  # tolerated distance difference (25%)
 # Coaching — training load & fitness (Banister / Coggan)
 # ---------------------------------------------------------------------------
 
+# Session-RPE load (RPE x minutes) and pace load (minutes in zone x weight)
+# are different scales: a 60-minute run at RPE 7 is about 2.2x its pace load
+# (docs/research/02-session-rpe.md, item 4). Dividing RPE load by this ratio
+# expresses both sources in pace-load units. Once an athlete has at least
+# RPE_CALIBRATION_RUNS runs carrying both values, the median of their own
+# RPE load / pace load replaces the fixed ratio.
+RPE_LOAD_RATIO_DEFAULT = 2.2
+RPE_CALIBRATION_RUNS = 8
+
 # Pace-zone weights for the pace-based load (Banister-TRIMP analog on pace).
 # Zone index i -> weight i+1 (Z1 Recovery = 1 ... Z6 Sprint = 6).
 PACE_ZONE_WEIGHTS = [1, 2, 3, 4, 5, 6]

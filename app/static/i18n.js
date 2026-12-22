@@ -166,6 +166,7 @@ const I18N_DICT = {
     "stat.max_speed": "Max speed",
     "stat.avg_hr": "Avg HR",
     "stat.max_hr": "Max HR",
+    "stat.training_load": "Training load",
 
     "map.start": "Start",
     "map.finish": "Finish",
@@ -1020,6 +1021,7 @@ const I18N_DICT = {
     "stat.max_speed": "Vitesse max",
     "stat.avg_hr": "FC moy.",
     "stat.max_hr": "FC max",
+    "stat.training_load": "Charge d'entraînement",
 
     "map.start": "Départ",
     "map.finish": "Arrivée",

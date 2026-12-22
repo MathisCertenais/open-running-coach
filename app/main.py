@@ -438,6 +438,14 @@ def api_activity_detail(activity_id: str) -> dict:
     detail["shoe"] = _activity_shoe_info(act.id)
     detail["rpe"] = store.get_rpe(act.id)
     detail["feedback"] = store.get_feedback(act.id)
+    running = [a for a in acts.values() if activity_mod.is_running(a)]
+    rpe_map = _rpe_map()
+    detail["load"] = coaching.activity_load(
+        act,
+        rpe_map.get(act.id),
+        hr_max=_hr_max(),
+        rpe_factor=coaching.rpe_conversion_factor(running, rpe_map),
+    )
     return detail
 
 

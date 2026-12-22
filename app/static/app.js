@@ -804,6 +804,10 @@ function renderDetail(detail) {
     statsHtml.push(statHtml((st.avg_hr ?? "—") + " bpm", t("stat.avg_hr")));
     statsHtml.push(statHtml((st.max_hr ?? "—") + " bpm", t("stat.max_hr")));
   }
+  if (detail.load && detail.load.source && detail.load.source !== "none") {
+    const source = loadSourceLabel(detail.load.source);
+    statsHtml.push(statHtml(detail.load.load, `${t("stat.training_load")} · ${source}`));
+  }
   $("#d-stats").innerHTML = statsHtml.join("");
   renderMobileStats(st);
 

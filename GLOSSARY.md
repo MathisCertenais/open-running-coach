@@ -108,9 +108,16 @@ _Avoid_: Zone load, TRIMP, HR score.
 
 **Session-RPE Load**:
 Training load derived from the athlete's rating of perceived exertion multiplied
-by the session duration. Used whenever an RPE is logged, and preferred over
-pace-based load for that activity.
+by the session duration, expressed in pace-load units. Used whenever an RPE is
+logged, and preferred over pace-based load for that activity.
 _Avoid_: RPE score, perceived load.
+
+**RPE–Pace Calibration**:
+The per-athlete conversion that expresses session-RPE load in pace-load units.
+Once at least eight runs carry both values, the median of RPE load ÷ pace load
+is the factor; before that a fixed ratio of 2.2 applies, so logging one RPE does
+not jump the load curve.
+_Avoid_: RPE factor, scale, multiplier.
 
 **RPE (Rating of Perceived Exertion)**:
 The athlete's 1–10 judgement of how hard a session felt, on the Foster scale.

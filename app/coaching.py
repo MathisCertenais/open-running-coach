@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 from math import exp
+from statistics import median
 from typing import Optional
 
 from . import injuries
@@ -90,6 +91,8 @@ from .config import (
     RACE_DISTANCES,
     RACE_WEEKLY_VOLUME_KM,
     RIEGEL_EXPONENT,
+    RPE_CALIBRATION_RUNS,
+    RPE_LOAD_RATIO_DEFAULT,
     STEPS_SEDENTARY_HIGH,
     STEPS_SEDENTARY_WARN,
     SUPPORT_LOAD_WEIGHTS,
@@ -221,16 +224,46 @@ def hr_load(points: list[TrackPoint], hr_max: Optional[float] = None) -> float:
     return sum(minutes[i] * HR_ZONE_WEIGHTS[i] for i in range(len(minutes)))
 
 
+def rpe_conversion_factor(activities: list[Activity], rpe_map: dict[str, int]) -> float:
+    """Per-athlete RPE-load to pace-load ratio (median once enough runs).
+
+    Uses the runs that carry both an RPE and a usable pace load. With fewer
+    than ``RPE_CALIBRATION_RUNS`` such runs the configured fixed ratio applies.
+    """
+    ratios: list[float] = []
+    for activity in activities:
+        if not is_running(activity):
+            continue
+        rpe = rpe_map.get(activity.id)
+        if rpe is None:
+            continue
+        duration_min = compute_stats(activity)["moving_time_s"] / 60.0
+        if duration_min <= 0:
+            continue
+        pace = pace_load(activity.points)
+        if pace <= 0:
+            continue
+        ratios.append(rpe * duration_min / pace)
+    if len(ratios) >= RPE_CALIBRATION_RUNS:
+        return float(median(ratios))
+    return RPE_LOAD_RATIO_DEFAULT
+
+
 def activity_load(
-    activity: Activity, rpe: Optional[int], hr_max: Optional[float] = None
+    activity: Activity,
+    rpe: Optional[int],
+    hr_max: Optional[float] = None,
+    rpe_factor: Optional[float] = None,
 ) -> dict:
-    """Training load of one activity.
+    """Training load of one activity in one common unit (pace-load units).
 
     Precedence (ADR-0006): a logged session-RPE wins (RPE x duration,
     Foster 2001); otherwise heart-rate zones when the activity carries usable
     HR samples (Edwards 1993); otherwise pace zones. Duration is moving time
-    (minutes). ``hr_max`` is the athlete's max HR for the HR zones; it falls
-    back to the configured default when omitted.
+    (minutes). Session-RPE load is divided by ``rpe_factor`` (the athlete's
+    calibrated RPE/pace ratio, or the configured default) so an RPE on one run
+    does not jump the whole curve. ``hr_max`` is the athlete's max HR for the
+    HR zones; it falls back to the configured default when omitted.
     """
     stats = compute_stats(activity)
     duration_min = stats["moving_time_s"] / 60.0
@@ -242,6 +275,8 @@ def activity_load(
             "duration_min": round(duration_min, 1),
             "pace_load": 0.0,
             "hr_load": 0.0,
+            "rpe_load": None,
+            "rpe_factor": None,
         }
     pace = pace_load(activity.points)
     hr_zones = compute_hr_zones(activity.points, hr_max=hr_max)
@@ -249,7 +284,13 @@ def activity_load(
     hr = sum(hr_minutes[i] * HR_ZONE_WEIGHTS[i] for i in range(len(hr_minutes)))
     has_hr = hr_zones["total_time_s"] > 0
     if rpe is not None and duration_min > 0:
-        load = rpe * duration_min
+        factor = (
+            rpe_factor
+            if rpe_factor is not None and rpe_factor > 0
+            else RPE_LOAD_RATIO_DEFAULT
+        )
+        raw_rpe_load = rpe * duration_min
+        load = raw_rpe_load / factor
         return {
             "source": "rpe",
             "load": round(load, 1),
@@ -257,6 +298,8 @@ def activity_load(
             "duration_min": round(duration_min, 1),
             "pace_load": round(pace, 1),
             "hr_load": round(hr, 1),
+            "rpe_load": round(raw_rpe_load, 1),
+            "rpe_factor": round(factor, 3),
         }
     if has_hr:
         return {
@@ -266,6 +309,8 @@ def activity_load(
             "duration_min": round(duration_min, 1),
             "pace_load": round(pace, 1),
             "hr_load": round(hr, 1),
+            "rpe_load": None,
+            "rpe_factor": None,
         }
     return {
         "source": "pace",
@@ -274,6 +319,8 @@ def activity_load(
         "duration_min": round(duration_min, 1),
         "pace_load": round(pace, 1),
         "hr_load": round(hr, 1),
+        "rpe_load": None,
+        "rpe_factor": None,
     }
 
 
@@ -295,13 +342,14 @@ def daily_load_map(
     rate or pace, so the caller can label the day without guessing.
     """
     daily: dict[date, dict] = {}
+    factor = rpe_conversion_factor(activities, rpe_map)
     for a in activities:
         if not is_running(a):
             continue
         d = _activity_date(a)
         if d is None:
             continue
-        ld = activity_load(a, rpe_map.get(a.id), hr_max=hr_max)
+        ld = activity_load(a, rpe_map.get(a.id), hr_max=hr_max, rpe_factor=factor)
         bucket = daily.setdefault(
             d,
             {
@@ -546,13 +594,14 @@ def load_divergence(
     wrong intensity for its purpose.
     """
     flagged = []
+    factor = rpe_conversion_factor(activities, rpe_map)
     for activity in activities:
         if not is_running(activity):
             continue
         rpe = rpe_map.get(activity.id)
         if rpe is None or activity.start_time is None:
             continue
-        payload = activity_load(activity, rpe)
+        payload = activity_load(activity, rpe, rpe_factor=factor)
         pace_load = payload["pace_load"]
         if pace_load < LOAD_DIVERGENCE_MIN_LOAD:
             continue

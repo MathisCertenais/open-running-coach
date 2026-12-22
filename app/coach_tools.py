@@ -503,6 +503,7 @@ def _period_summary(context: dict, start: date, end: date) -> dict:
     ]
     rpe_map = context.get("rpe") or {}
     hr_max = context.get("hr_max")
+    factor = coaching.rpe_conversion_factor(context.get("activities") or [], rpe_map)
     distance = moving = elevation = load = 0.0
     for activity in activities:
         stats = compute_stats(activity)
@@ -510,7 +511,10 @@ def _period_summary(context: dict, start: date, end: date) -> dict:
         moving += stats["moving_time_s"]
         elevation += stats["elevation_gain_m"]
         load += coaching.activity_load(
-            activity, rpe_map.get(activity.id), hr_max=hr_max
+            activity,
+            rpe_map.get(activity.id),
+            hr_max=hr_max,
+            rpe_factor=factor,
         )["load"]
 
     sessions = [

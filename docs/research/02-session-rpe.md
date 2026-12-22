@@ -251,14 +251,21 @@ Problems, in priority order:
    scale and asked for a global rating. A first-use explainer and a prompt that
    says "rate the session as a whole, not the last kilometre" are part of the
    instrument, not decoration.
-4. **The two load sources are on different scales.** A 60-minute easy run is about
-   120 in pace units but 180–240 at RPE 3–4. Because `activity_load` switches
-   source per activity, a user who starts logging RPE will see CTL step upward
-   and ACWR spike for measurement reasons. Calibrate: use the `pace_load` and
-   RPE values that `activity_load` already returns together to estimate a
-   per-athlete conversion factor, then express both sources in the same unit.
+4. **The two load sources are on different scales — resolved by calibration.**
+   A 60-minute easy run is about 120 in pace units but 180–240 at RPE 3–4, and a
+   60-minute run at RPE 7 is about 2.2 times its pace load. Because
+   `activity_load` switches source per activity, a user who starts logging RPE
+   would otherwise see CTL step upward and ACWR spike for measurement reasons.
+   The app now divides RPE load by a per-athlete conversion factor: once at
+   least eight runs carry both an RPE and a pace load, the factor is the median
+   of their RPE load ÷ pace load; before that a fixed ratio of 2.2 applies
+   (`RPE_CALIBRATION_RUNS`, `RPE_LOAD_RATIO_DEFAULT` in `app/config.py`). Both
+   sources are therefore expressed in pace-load units and one logged RPE moves
+   the curve by its real effort only.
 5. **Optional, later:** add monotony and strain as clearly descriptive metrics
    (Foster, 1998), never as risk scores.
 
-Until items 1–4 are done, the session-RPE path is scientifically sound but
-numerically incompatible with the pace path it is supposed to override.
+Items 1–4 are addressed by the scale bounds in `app/config.py`, the glossary
+wording, the UI anchors and the per-athlete RPE/pace calibration above; the
+session-RPE path therefore shares pace-load units instead of overriding the
+pace path on a different scale.

@@ -6,17 +6,25 @@ altitude, IDLE samples and long pauses between points.
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.activity import is_moving_step, step_distance, step_speed
+from app.activity import (
+    compute_stats,
+    elevation_steps,
+    is_moving_step,
+    step_distance,
+    step_speed,
+)
 from app.analysis import (
     _gap_factor,
     _smooth_altitudes,
     _zone_index,
     compute_gap,
     compute_pace_zones,
+    compute_splits,
     matched_runs,
     monthly_stats,
 )
@@ -210,6 +218,64 @@ def test_moving_step_counts_the_step_that_arrives_at_an_idle_sample():
     )
 
     assert is_moving_step(a, b) is True
+
+
+# ---------------------------------------------------------------------------
+# Elevation gain (rate independence)
+# ---------------------------------------------------------------------------
+def _hill_track(step_s: float, amplitude: float = 96.5):
+    """A 6 km, 3 m/s track whose altitude follows one sine wave (193 m climb)."""
+    points = make_points([(2000.0, 3.0)], step_s=step_s)
+    start = points[0].time
+    for point in points:
+        distance = (point.time - start).total_seconds() * 3.0
+        point.ele = 100.0 + amplitude * math.sin(2 * math.pi * distance / 6000.0)
+    return points
+
+
+@pytest.mark.parametrize("step_s", [1.0, 5.0, 10.0])
+def test_elevation_gain_is_independent_of_the_recording_rate(step_s):
+    points = _hill_track(step_s)
+
+    gain = compute_stats(make_activity(points))["elevation_gain_m"]
+
+    assert 170.0 <= gain <= 200.0
+
+
+def test_elevation_gain_matches_the_sum_of_the_kilometre_table():
+    points = _hill_track(1.0)
+    activity = make_activity(points)
+
+    header = compute_stats(activity)["elevation_gain_m"]
+    splits = compute_splits(points)
+    table_sum = sum(split["elevation_gain_m"] for split in splits)
+
+    assert table_sum == pytest.approx(header, abs=2.0)
+
+
+def test_flat_run_with_altitude_noise_does_not_invent_a_climb():
+    points = make_points([(1800.0, 3.0)])
+    noise = [0.5, -0.5, 0.5, -0.5, 0.25, -0.25]
+    for index, point in enumerate(points):
+        point.ele = 100.0 + noise[index % len(noise)]
+
+    assert compute_stats(make_activity(points))["elevation_gain_m"] < 5.0
+
+
+def test_activity_without_altitude_has_zero_gain():
+    points = make_points([(600.0, 3.0)])
+
+    stats = compute_stats(make_activity(points))
+
+    assert stats["elevation_gain_m"] == 0.0
+    assert stats["elevation_loss_m"] == 0.0
+    assert stats["min_elevation_m"] is None
+
+
+def test_elevation_steps_accumulates_until_the_threshold_is_crossed():
+    steps = elevation_steps([0.0, 0.4, 0.8, 1.2, 1.1, 0.2], threshold=1.0)
+
+    assert steps == [0.0, 0.0, 0.0, 1.2, 0.0, -1.0]
 
 
 # ---------------------------------------------------------------------------

@@ -8,11 +8,19 @@ from bisect import bisect_left
 from datetime import datetime, timezone
 from typing import Optional
 
-from .activity import compute_stats, is_moving_step, step_distance, step_speed
+from .activity import (
+    compute_stats,
+    is_moving_step,
+    signed_elevation_steps,
+    step_distance,
+    step_speed,
+)
+from .activity import smooth_altitudes as _smooth_altitudes
 from .config import (
     BEST_EFFORT_DISTANCES,
     CRITICAL_SPEED_MAX_S,
     CRITICAL_SPEED_MIN_S,
+    ELEVATION_THRESHOLD_M,
     GAP_FACTOR_MAX,
     GAP_FACTOR_MIN,
     GAP_MAX_ABS_GRADE,
@@ -30,33 +38,6 @@ def _is_moving(a: TrackPoint, b: TrackPoint) -> bool:
     return is_moving_step(a, b)
 
 
-def _smooth_altitudes(
-    values: list[Optional[float]], window: int = 5
-) -> list[Optional[float]]:
-    """Moving-average smoothing that tolerates missing (None) altitudes."""
-    if not values:
-        return []
-    # Forward-fill gaps
-    filled: list[Optional[float]] = []
-    last: Optional[float] = None
-    for v in values:
-        if v is not None:
-            last = v
-        filled.append(last)
-
-    half = window // 2
-    result: list[Optional[float]] = []
-    for i in range(len(filled)):
-        if filled[i] is None:
-            result.append(None)
-            continue
-        lo = max(0, i - half)
-        hi = min(len(filled), i + half + 1)
-        vals = [filled[j] for j in range(lo, hi) if filled[j] is not None]
-        result.append(sum(vals) / len(vals) if vals else None)
-    return result
-
-
 def _steps(points: list[TrackPoint]) -> list[dict]:
     """Steps between consecutive valid GPS points.
 
@@ -69,6 +50,7 @@ def _steps(points: list[TrackPoint]) -> list[dict]:
         return []
 
     altitudes = _smooth_altitudes([p.ele for p in valid], window=5)
+    elevation = signed_elevation_steps([p.ele for p in valid], ELEVATION_THRESHOLD_M)
 
     # Cumulative distance, so the gradient can be measured over a real span.
     cumulative = [0.0]
@@ -86,14 +68,11 @@ def _steps(points: list[TrackPoint]) -> list[dict]:
         dt = (b.time - a.time).total_seconds() if (a.time and b.time) else 0.0
         moving = _is_moving(a, b) and 0 < dt <= MAX_MOVING_GAP
 
-        ea, eb = altitudes[i - 1], altitudes[i]
         grade = None
         window_grades = [g for g in (grades[i - 1], grades[i]) if g is not None]
         if window_grades:
             grade = sum(window_grades) / len(window_grades)
-        gain = 0.0
-        if ea is not None and eb is not None and eb > ea:
-            gain = eb - ea
+        gain = max(0.0, elevation[i])
 
         speed = step_speed(a, b)
 

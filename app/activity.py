@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from math import asin, cos, radians, sin, sqrt
+from typing import Optional
 
 from .config import (
+    ELEVATION_THRESHOLD_M,
     MAX_MOVING_GAP,
     MOVING_SPEED_THRESHOLD,
     ROUTE_PREVIEW_MAX_POINTS,
@@ -13,10 +15,6 @@ from .parsers import Activity, TrackPoint
 
 # Mean Earth radius (meters)
 _EARTH_RADIUS_M = 6371000.0
-
-# Minimum elevation change (m) counted in elevation gain/loss
-# (filters GPS altitude noise)
-_ELEVATION_THRESHOLD_M = 1.0
 
 # Implied speed (m/s) above which a GPS position jump is considered an error
 # (e.g. 34 m between two nearly-simultaneous points).
@@ -89,19 +87,66 @@ def is_moving_step(a: TrackPoint, b: TrackPoint) -> bool:
     return step_speed(a, b) >= MOVING_SPEED_THRESHOLD
 
 
-def _smooth(values: list[float], window: int = 3) -> list[float]:
-    """Smoothing by moving average (reduces GPS altitude noise)."""
+def smooth_altitudes(
+    values: list[Optional[float]], window: int = 5
+) -> list[Optional[float]]:
+    """Moving-average smoothing that tolerates missing (None) altitudes."""
     if not values:
         return []
-    if window < 1 or len(values) < 3:
-        return values[:]
+    # Forward-fill gaps
+    filled: list[Optional[float]] = []
+    last: Optional[float] = None
+    for v in values:
+        if v is not None:
+            last = v
+        filled.append(last)
+
     half = window // 2
-    smoothed: list[float] = []
-    for i in range(len(values)):
+    result: list[Optional[float]] = []
+    for i in range(len(filled)):
+        if filled[i] is None:
+            result.append(None)
+            continue
         lo = max(0, i - half)
-        hi = min(len(values), i + half + 1)
-        smoothed.append(sum(values[lo:hi]) / (hi - lo))
-    return smoothed
+        hi = min(len(filled), i + half + 1)
+        vals = [filled[j] for j in range(lo, hi) if filled[j] is not None]
+        result.append(sum(vals) / len(vals) if vals else None)
+    return result
+
+
+def elevation_steps(smoothed: list[float], threshold: float) -> list[float]:
+    """Signed climb credited at each point; 0.0 until ``threshold`` is crossed.
+
+    Accumulate from the last altitude that was kept, not from the previous
+    point: a per-point difference ignores every step smaller than the
+    threshold, which makes one-point-per-second recordings read zero.
+    """
+    if not smoothed:
+        return []
+    kept = smoothed[0]
+    steps = [0.0]
+    for value in smoothed[1:]:
+        delta = value - kept
+        if abs(delta) >= threshold:
+            steps.append(delta)
+            kept = value
+        else:
+            steps.append(0.0)
+    return steps
+
+
+def signed_elevation_steps(
+    altitudes: list[Optional[float]], threshold: float
+) -> list[float]:
+    """Dense elevation steps from raw altitudes (None tolerated)."""
+    if not altitudes:
+        return []
+    smoothed = smooth_altitudes(altitudes, window=5)
+    if not any(value is not None for value in smoothed):
+        return [0.0] * len(altitudes)
+    first = next(value for value in smoothed if value is not None)
+    dense = [first if value is None else value for value in smoothed]
+    return elevation_steps(dense, threshold)
 
 
 def compute_stats(activity: Activity) -> dict:
@@ -161,19 +206,16 @@ def compute_stats(activity: Activity) -> dict:
         if p.cadence is not None and p.cadence > 0:
             cadence_vals.append(p.cadence)
 
-    # Elevation on smoothed altitude
+    # Elevation on smoothed altitude, accumulated across sub-threshold steps
+    # so the total does not depend on the recording rate.
     elevations = [p.ele for p in valid if p.ele is not None]
     gain = loss = 0.0
-    if len(elevations) >= 2:
-        smoothed = _smooth(elevations, window=5)
-        for i in range(1, len(smoothed)):
-            d = smoothed[i] - smoothed[i - 1]
-            if abs(d) < _ELEVATION_THRESHOLD_M:
-                continue
-            if d > 0:
-                gain += d
-            else:
-                loss += -d
+    steps = signed_elevation_steps([p.ele for p in valid], ELEVATION_THRESHOLD_M)
+    for delta in steps:
+        if delta > 0:
+            gain += delta
+        elif delta < 0:
+            loss += -delta
 
     elapsed = 0.0
     if activity.start_time and activity.end_time:

@@ -127,6 +127,13 @@ PACE_ZONES = [
     {"name": "Z6 Sprint", "min": 0, "max": 230, "color": "#ef4444"},
 ]
 
+# Minimum altitude change (m) credited as elevation gain or loss. Altitude is
+# smoothed first; a small threshold filters GPS noise. The change is accumulated
+# from the last kept altitude, not from the previous sample, so the total is
+# independent of the recording rate. One metre matches the reference exports
+# best (about 3% below Strava against 11% at 2 m and 17% at 3 m).
+ELEVATION_THRESHOLD_M = 1.0
+
 # Grade-Adjusted Pace (GAP).
 # The correction uses Minetti et al. (2002), "Energy cost of walking and running
 # at extreme slopes", J Appl Physiol: the cost of running per metre rises with

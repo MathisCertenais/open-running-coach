@@ -2168,6 +2168,38 @@ function renderDurability(d) {
 
 /* --- Race-day pacing --- */
 
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(a));
+}
+
+// Sum the GPX course length in the browser so the chosen file can select the
+// matching distance before the plan is built. Track segments are independent.
+function gpxDistanceMeters(text) {
+  if (!text) return null;
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  if (!doc || doc.getElementsByTagName("parsererror").length) return null;
+  let total = 0;
+  let previous = null;
+  let count = 0;
+  for (const el of doc.getElementsByTagName("*")) {
+    const tag = String(el.localName || el.tagName || "").toLowerCase();
+    if (tag === "trkseg") { previous = null; continue; }
+    if (tag !== "trkpt" && tag !== "rtept") continue;
+    const lat = parseFloat(el.getAttribute("lat"));
+    const lon = parseFloat(el.getAttribute("lon"));
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    if (previous) total += haversineMeters(previous[0], previous[1], lat, lon);
+    previous = [lat, lon];
+    count += 1;
+  }
+  return count >= 2 && total > 0 ? total : null;
+}
+
 async function renderPacing() {
   const body = $("#coaching-body");
   body.innerHTML = `
@@ -2186,6 +2218,7 @@ async function renderPacing() {
         </label>
         <button class="btn" type="submit">${esc(t("pacing.build"))}</button>
       </form>
+      <p class="c-card-note" id="pacing-warning" role="status" hidden></p>
       <p class="c-card-note" id="pacing-hint"></p>
       <div id="pacing-result"></div>
       <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
@@ -2197,25 +2230,79 @@ async function renderPacing() {
   const select = $("#pacing-distance");
   const minutes = $("#pacing-minutes");
   const hint = $("#pacing-hint");
+  const warning = $("#pacing-warning");
+  const fileInput = $("#pacing-file");
+  let preds = [];
+  let courseMeters = null;
+  let timeEdited = false;
+  const selectedPred = () =>
+    preds.find((p) => String(p.distance_m) === String(select.value)) || null;
+  const applySelectedTime = () => {
+    const pred = selectedPred();
+    if (pred) minutes.value = Math.round((pred.predicted_time_s || 0) / 60);
+  };
+  const updateWarning = () => {
+    if (!warning) return;
+    const pred = selectedPred();
+    if (courseMeters == null || !pred) {
+      warning.hidden = true;
+      warning.textContent = "";
+      return;
+    }
+    const differs = Math.abs(pred.distance_m - courseMeters) / pred.distance_m > 0.05;
+    if (differs) {
+      const kmRounded = Math.round((courseMeters / 1000) * 10) / 10;
+      warning.textContent = t("pacing.course_mismatch", {
+        km: fmtNumber(courseMeters / 1000, Number.isInteger(kmRounded) ? 0 : 1),
+        label: raceLabel(pred.label),
+      });
+      warning.hidden = false;
+    } else {
+      warning.hidden = true;
+      warning.textContent = "";
+    }
+  };
   try {
     const data = await fetch("/api/coaching/vo2max").then((r) => r.json());
-    const preds = (data.predictions || []).filter((p) => p.predicted_time_s);
+    preds = (data.predictions || []).filter((p) => p.predicted_time_s);
     select.innerHTML = preds
-      .map((p) => `<option value="${Math.round(p.predicted_time_s / 60)}">${esc(raceLabel(p.label))} — ${fmtDuration(p.predicted_time_s)}</option>`)
+      .map((p) => `<option value="${p.distance_m}" data-time="${Math.round(p.predicted_time_s / 60)}">${esc(raceLabel(p.label))} — ${fmtDuration(p.predicted_time_s)}</option>`)
       .join("");
     if (preds.length) {
       const half = preds.find((p) => /half|21/i.test(p.label)) || preds[preds.length - 1];
-      minutes.value = Math.round((half.predicted_time_s || 0) / 60);
+      select.value = String(half.distance_m);
+      applySelectedTime();
       hint.textContent = t("pacing.hint_default");
     } else {
       hint.textContent = t("pacing.hint_no_prediction");
     }
-    select.addEventListener("change", () => {
-      minutes.value = select.value;
-    });
   } catch (err) {
     hint.textContent = t("pacing.hint_load_error");
   }
+  select.addEventListener("change", () => {
+    timeEdited = false;
+    applySelectedTime();
+    updateWarning();
+  });
+  minutes.addEventListener("input", () => { timeEdited = true; });
+  fileInput.addEventListener("change", async () => {
+    courseMeters = null;
+    const file = fileInput.files[0];
+    if (!file) { updateWarning(); return; }
+    try {
+      courseMeters = gpxDistanceMeters(await file.text());
+    } catch (err) {
+      courseMeters = null;
+    }
+    if (courseMeters != null && preds.length) {
+      const near = preds.find((p) => Math.abs(p.distance_m - courseMeters) / p.distance_m <= 0.05);
+      if (near && !timeEdited) {
+        select.value = String(near.distance_m);
+        applySelectedTime();
+      }
+    }
+    updateWarning();
+  });
 
   $("#pacing-form").addEventListener("submit", async (event) => {
     event.preventDefault();

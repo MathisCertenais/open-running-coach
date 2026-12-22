@@ -857,6 +857,7 @@ table.data td.num, table.data th.num { text-align: right; }
 .plan-session { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; padding: 6px 0; border-top: 1px solid var(--color-border); font-size: 13px; line-height: 18px; }
 .plan-session-type { font-weight: 600; }
 .plan-session-meta { color: var(--color-text-muted); font-size: 12px; }
+.plan-session-desc { flex-basis: 100%; color: var(--color-text-muted); font-size: 12px; line-height: 16px; }
 .plan-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-control); margin-bottom: 8px; background: var(--color-surface-2); }
 .plan-row-info { display: flex; flex-direction: column; gap: 2px; flex: 1 1 130px; min-width: 0; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 .plan-row-info .muted { font-size: 12px; }

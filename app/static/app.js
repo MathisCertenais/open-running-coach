@@ -104,9 +104,21 @@ function serverError(detail, fallbackKey) {
   return t(fallbackKey);
 }
 
+// One locale-aware number format for every figure shown as text: French uses a
+// decimal comma, English a point (ADR-0011). Never use it for CSS/SVG geometry
+// or API payload values — those keep raw toFixed()/numbers.
+function fmtNumber(value, digits = 1) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return n.toLocaleString(locale(), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
 function fmtDistance(m) {
   if (m == null) return "—";
-  return m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m";
+  return m >= 1000 ? fmtNumber(m / 1000, 2) + " km" : Math.round(m) + " m";
 }
 
 function fmtDuration(s) {
@@ -119,18 +131,19 @@ function fmtDuration(s) {
   return `${sec}s`;
 }
 
-function fmtPace(sPerKm) {
+// One pace format in both languages: 5:40 /km. Round the total first so
+// 299.8 s/km becomes 5:00 /km, never 4:60 /km.
+function fmtPaceShort(sPerKm) {
   if (sPerKm == null || sPerKm <= 0) return "—";
-  // Round the total first so 299.8 s/km becomes 5'00" /km, never 4'60" /km.
   const total = Math.round(sPerKm);
   const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}'${String(s).padStart(2, "0")}" /km`;
+  const sec = total % 60;
+  return `${m}:${String(sec).padStart(2, "0")} /km`;
 }
 
 function fmtSpeed(ms) {
   if (ms == null) return "—";
-  return (ms * 3.6).toFixed(1) + " km/h";
+  return fmtNumber(ms * 3.6, 1) + " km/h";
 }
 
 function fmtDate(iso) {
@@ -719,7 +732,7 @@ function showLegend(maxSpeed) {
     div.innerHTML =
       `<div class="legend-title">${esc(t("map.speed"))}</div>` +
       '<div class="legend-gradient"></div>' +
-      '<div class="legend-labels"><span>0 km/h</span><span>' + maxKmh.toFixed(1) + ' km/h</span></div>';
+      '<div class="legend-labels"><span>0 km/h</span><span>' + fmtNumber(maxKmh, 1) + ' km/h</span></div>';
     return div;
   };
   state.legendControl.addTo(state.map);
@@ -795,8 +808,8 @@ function renderDetail(detail) {
   const statsHtml = [
     statHtml(fmtDistance(st.distance_m), t("stat.distance")),
     statHtml(fmtDuration(st.moving_time_s), t("stat.moving_time")),
-    statHtml(fmtPace(st.avg_pace_s_per_km), t("stat.avg_pace")),
-    gap ? statHtml(fmtPace(gap), t("stat.gap_pace"), "gap") : "",
+    statHtml(fmtPaceShort(st.avg_pace_s_per_km), t("stat.avg_pace")),
+    gap ? statHtml(fmtPaceShort(gap), t("stat.gap_pace"), "gap") : "",
     statHtml(Math.round(st.elevation_gain_m) + " m", t("stat.elevation_gain")),
     statHtml(fmtSpeed(st.max_speed_ms), t("stat.max_speed")),
   ];
@@ -806,7 +819,7 @@ function renderDetail(detail) {
   }
   if (detail.load && detail.load.source && detail.load.source !== "none") {
     const source = loadSourceLabel(detail.load.source);
-    statsHtml.push(statHtml(detail.load.load, `${t("stat.training_load")} · ${source}`));
+    statsHtml.push(statHtml(detail.load.load != null ? fmtNumber(detail.load.load, 1) : "—", `${t("stat.training_load")} · ${source}`));
   }
   $("#d-stats").innerHTML = statsHtml.join("");
   renderMobileStats(st);
@@ -884,7 +897,7 @@ function renderSplits(splits) {
       <td class="num">${s.index}${isBest(s) ? ` <span class="sr-only">(${esc(t("splits.best_tag"))})</span>` : ""}</td>
       <td class="num">${fmtDistance(s.distance_m)}</td>
       <td class="num">${fmtDuration(s.moving_time_s)}</td>
-      <td class="num">${fmtPace(s.pace_s_per_km)}</td>
+      <td class="num">${fmtPaceShort(s.pace_s_per_km)}</td>
       <td class="num">${Math.round(s.elevation_gain_m)} m</td>
     </tr>`).join("");
   return `
@@ -905,7 +918,7 @@ function renderLaps(laps) {
       <td>${fmtTime(l.start_time)}</td>
       <td class="num">${fmtDistance(l.distance_m)}</td>
       <td class="num">${fmtDuration(l.moving_time_s)}</td>
-      <td class="num">${fmtPace(l.pace_s_per_km)}</td>
+      <td class="num">${fmtPaceShort(l.pace_s_per_km)}</td>
       <td class="num">${Math.round(l.elevation_gain_m)} m</td>
     </tr>`).join("");
   return `
@@ -927,7 +940,7 @@ function renderZones(zones) {
       <div class="zone-bar-track">
         <div class="zone-bar-fill" style="width:${z.percent}%;background:${z.color}"></div>
       </div>
-      <div class="zone-bar-val">${fmtDuration(z.time_s)} · ${fmtDistance(z.distance_m)} (${z.percent}%)</div>
+      <div class="zone-bar-val">${fmtDuration(z.time_s)} · ${fmtDistance(z.distance_m)} (${fmtNumber(z.percent, 1)}%)</div>
     </div>`).join("");
 }
 
@@ -943,10 +956,10 @@ function renderGap(detail) {
     <div class="table-wrap" role="region" aria-label="${esc(t("tabs.gap"))}" tabindex="0">
       <table class="data gap-table">
         <tbody>
-          <tr><td>${esc(t("gap.actual"))}</td><td class="num">${fmtPace(real)}</td></tr>
-          <tr><td>${esc(t("gap.flat_equiv"))}</td><td class="num"><b>${fmtPace(g.gap_pace_s_per_km)}</b></td></tr>
-          <tr><td>${esc(t("gap.difference"))}</td><td class="num">${sign}${fmtDuration(Math.abs(delta))} /km</td></tr>
-          <tr><td>${esc(t("gap.avg_grade"))}</td><td class="num">${g.avg_grade_pct} %</td></tr>
+          <tr><td>${esc(t("gap.actual"))}</td><td class="num">${fmtPaceShort(real)}</td></tr>
+          <tr><td>${esc(t("gap.flat_equiv"))}</td><td class="num"><b>${fmtPaceShort(g.gap_pace_s_per_km)}</b></td></tr>
+          <tr><td>${esc(t("gap.difference"))}</td><td class="num">${sign}${fmtPaceShort(Math.abs(delta))}</td></tr>
+          <tr><td>${esc(t("gap.avg_grade"))}</td><td class="num">${fmtNumber(g.avg_grade_pct, 1)} %</td></tr>
         </tbody>
       </table>
     </div>
@@ -1185,7 +1198,7 @@ function renderBestEfforts(container, efforts) {
       <span class="record-medal" aria-hidden="true">${medals[i] || "🏅"}</span>
       <span class="record-body">
         <span class="record-dist">${esc(e.label)}</span>
-        <span class="record-pace">${fmtPace(e.pace_s_per_km)} · ${fmtDate(e.date)}</span>
+        <span class="record-pace">${fmtPaceShort(e.pace_s_per_km)} · ${fmtDate(e.date)}</span>
       </span>
       <span class="record-time">${fmtDuration(e.time_s)}</span>
       ${ICON_CHEVRON}
@@ -1222,7 +1235,7 @@ function renderMatchedRuns(groups) {
             <span class="match-date">${fmtDate(m.date)}</span>
           </span>
           ${best ? `<span class="badge best-badge">${esc(t("records.best"))}</span>` : ""}
-          <span class="match-pace">${fmtPace(m.pace_s_per_km)}</span>
+          <span class="match-pace">${fmtPaceShort(m.pace_s_per_km)}</span>
         </div>`;
     }).join("");
     return `<div class="match-group">
@@ -1275,7 +1288,7 @@ function renderMonthly(months) {
     const pct = maxDist > 0 ? Math.max(0, (m.distance_m / maxDist) * 100) : 0;
     return `
     <div class="month-col">
-      <span class="month-value">${(m.distance_m / 1000).toFixed(0)} km</span>
+      <span class="month-value">${fmtNumber(m.distance_m / 1000, 0)} km</span>
       <div class="month-bar-area"><div class="month-bar ${m === months[months.length - 1] ? "" : "prev"}" style="height:${pct}%"></div></div>
       <span class="month-label">${esc(short)}</span>
     </div>`;
@@ -1296,8 +1309,8 @@ function renderMonthly(months) {
       <td class="num">${fmtDistance(m.distance_m)}</td>
       <td class="num">${deltaHtml}</td>
       <td class="num">${fmtDuration(m.moving_time_s)}</td>
-      <td class="num">${fmtPace(m.avg_pace_s_per_km)}</td>
-      <td class="num">${m.elevation_gain_m} m</td>
+      <td class="num">${fmtPaceShort(m.avg_pace_s_per_km)}</td>
+      <td class="num">${fmtNumber(m.elevation_gain_m, 0)} m</td>
     </tr>`).join("");
 
   // Phones get one card per month so no figure hides behind a sideways scroll.
@@ -1311,8 +1324,8 @@ function renderMonthly(months) {
         <div><dt>${esc(t("stats.runs"))}</dt><dd>${m.activities}</dd></div>
         <div><dt>${esc(t("stats.delta"))}</dt><dd>${deltaHtml}</dd></div>
         <div><dt>${esc(t("common.time"))}</dt><dd>${fmtDuration(m.moving_time_s)}</dd></div>
-        <div><dt>${esc(t("common.pace"))}</dt><dd>${fmtPace(m.avg_pace_s_per_km)}</dd></div>
-        <div><dt>${esc(t("common.elev_gain"))}</dt><dd>${m.elevation_gain_m} m</dd></div>
+        <div><dt>${esc(t("common.pace"))}</dt><dd>${fmtPaceShort(m.avg_pace_s_per_km)}</dd></div>
+        <div><dt>${esc(t("common.elev_gain"))}</dt><dd>${fmtNumber(m.elevation_gain_m, 0)} m</dd></div>
       </dl>
     </article>`).join("");
 
@@ -1530,7 +1543,7 @@ function renderCoachingTab() {
 function fmtAxis(v, fmt) {
   if (fmt === "int") return String(Math.round(v));
   if (fmt === "pct") return Math.round(v) + "%";
-  return Number(v).toFixed(1);
+  return fmtNumber(v, 1);
 }
 
 function svgLineChart(el, datasets, opts = {}) {
@@ -1644,7 +1657,7 @@ function renderLoadBars(el, days) {
     const color = source === "rpe" ? "var(--color-warning)"
       : source === "mixed" ? "var(--color-indigo)"
       : source === "hr" ? "var(--color-success)" : "var(--color-series-blue)";
-    svg += `<rect x="${x + 1}" y="${y}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, h)}" fill="${color}" opacity="0.75"><title>${d.date} — ${d.load} (${esc(sourceLabel)})</title></rect>`;
+    svg += `<rect x="${x + 1}" y="${y}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, h)}" fill="${color}" opacity="0.75"><title>${d.date} — ${fmtNumber(d.load, 1)} (${esc(sourceLabel)})</title></rect>`;
   });
   const maxLabels = Math.max(2, Math.floor(plotW / 64));
   const step = Math.max(1, Math.ceil(n / maxLabels));
@@ -1751,7 +1764,7 @@ function weeklyFitnessAlt(weekly) {
   if (!weekly.length) return "";
   const items = weekly.map((w) => {
     const week = t("coaching.week_short", { week: w.week });
-    return `<li>${esc(week)} · ${esc(t("fitness.legend_fitness"))} ${w.ctl} · ${esc(t("fitness.legend_fatigue"))} ${w.atl}</li>`;
+    return `<li>${esc(week)} · ${esc(t("fitness.legend_fitness"))} ${fmtNumber(w.ctl, 1)} · ${esc(t("fitness.legend_fatigue"))} ${fmtNumber(w.atl, 1)}</li>`;
   }).join("");
   return `<ul class="sr-only">${items}</ul>`;
 }
@@ -1761,7 +1774,7 @@ function loadSeriesAlt(days) {
     .filter((d) => (d.load || 0) > 0)
     .map((d) => {
       const source = d.source || (d.has_rpe ? "rpe" : "pace");
-      return `<li>${esc(shortDate(d.date))} : ${d.load} (${esc(loadSourceLabel(source))})</li>`;
+      return `<li>${esc(shortDate(d.date))} : ${fmtNumber(d.load, 1)} (${esc(loadSourceLabel(source))})</li>`;
     })
     .join("");
   return items ? `<ul class="sr-only">${items}</ul>` : "";
@@ -1783,8 +1796,8 @@ function renderFitness(load, fitness) {
       <header class="c-card-head">
         <h2 id="fit-chart-title" class="c-card-title">${esc(t("fitness.chart_fitness"))}</h2>
         ${cur ? `<div class="c-legend">
-          <span class="c-legend-item"><span class="c-dot dot-blue" aria-hidden="true"></span>${esc(t("fitness.legend_fitness"))} <b class="num">${cur.ctl}</b></span>
-          <span class="c-legend-item"><span class="c-dot dot-accent" aria-hidden="true"></span>${esc(t("fitness.legend_fatigue"))} <b class="num">${cur.atl}</b></span>
+          <span class="c-legend-item"><span class="c-dot dot-blue" aria-hidden="true"></span>${esc(t("fitness.legend_fitness"))} <b class="num">${fmtNumber(cur.ctl, 1)}</b></span>
+          <span class="c-legend-item"><span class="c-dot dot-accent" aria-hidden="true"></span>${esc(t("fitness.legend_fatigue"))} <b class="num">${fmtNumber(cur.atl, 1)}</b></span>
         </div>` : ""}
       </header>
       <div class="c-chart c-fitness-chart" id="fitness-chart"></div>
@@ -1798,9 +1811,9 @@ function renderFitness(load, fitness) {
   if (cur) {
     html.push(`
     <div class="c-metrics">
-      <div class="c-metric"><span class="c-metric-value">${cur.ctl}</span><span class="c-metric-label">${esc(t("metric.ctl"))}</span></div>
-      <div class="c-metric"><span class="c-metric-value">${cur.atl}</span><span class="c-metric-label">${esc(t("metric.atl"))}</span></div>
-      <div class="c-metric"><span class="c-metric-value form-${esc(cur.form)}">${esc(fmtSignedOne(cur.tsb))}${cur.tsb_pct != null && !cur.calibrating ? `<small>${cur.tsb_pct > 0 ? "+" : ""}${cur.tsb_pct}%</small>` : ""}</span><span class="c-metric-label">${esc(cur.calibrating ? t("metric.tsb_calibrating") : t("metric.tsb"))}</span></div>
+      <div class="c-metric"><span class="c-metric-value">${fmtNumber(cur.ctl, 1)}</span><span class="c-metric-label">${esc(t("metric.ctl"))}</span></div>
+      <div class="c-metric"><span class="c-metric-value">${fmtNumber(cur.atl, 1)}</span><span class="c-metric-label">${esc(t("metric.atl"))}</span></div>
+      <div class="c-metric"><span class="c-metric-value form-${esc(cur.form)}">${esc(fmtSignedOne(cur.tsb))}${cur.tsb_pct != null && !cur.calibrating ? `<small>${cur.tsb_pct > 0 ? "+" : ""}${fmtNumber(cur.tsb_pct, 1)}%</small>` : ""}</span><span class="c-metric-label">${esc(cur.calibrating ? t("metric.tsb_calibrating") : t("metric.tsb"))}</span></div>
     </div>`);
   }
 
@@ -1823,7 +1836,7 @@ function renderFitness(load, fitness) {
                    `<li><span class="muted">${fmtDate(d.date)}</span> · ${esc(d.name)} —
                     ${t("fitness.divergence_reads", {
                       rpe: d.rpe,
-                      ratio: d.ratio,
+                      ratio: fmtNumber(d.ratio, 2),
                       direction: d.direction === "harder" ? t("fitness.direction.harder") : t("fitness.direction.easier"),
                     })} ${esc(t("fitness.divergence_cause"))}</li>`,
                )
@@ -1886,7 +1899,7 @@ function renderAcwr(data) {
       <p class="c-card-sub">${esc(t("acwr.sub"))}</p>
       ${cur ? `
       <div class="acwr-gauge">
-        <div class="acwr-value" style="color:${band.textColor}">${cur.acwr != null ? cur.acwr.toFixed(2) : "—"}</div>
+        <div class="acwr-value" style="color:${band.textColor}">${cur.acwr != null ? fmtNumber(cur.acwr, 2) : "—"}</div>
         <div class="acwr-band-label" style="color:${band.textColor}">${esc(band.label)}</div>
         <div class="acwr-scale" aria-hidden="true">
           <div class="acwr-seg seg-down" style="flex:0.8" title="${esc(t("acwr.seg.ramping_down"))}"></div>
@@ -1897,7 +1910,7 @@ function renderAcwr(data) {
         </div>
         <div class="acwr-scale-labels"><span>${esc(t("acwr.scale.ramping_down"))}</span><span>${esc(t("acwr.scale.steady"))}</span><span>${esc(t("acwr.scale.ramping_up"))}</span><span>${esc(t("acwr.scale.sharp_increase"))}</span></div>
       </div>
-      <p class="c-card-note">${t("acwr.acute_chronic", { acute: cur.acute, chronic: cur.chronic })}</p>` : ""}
+      <p class="c-card-note">${t("acwr.acute_chronic", { acute: fmtNumber(cur.acute, 1), chronic: fmtNumber(cur.chronic, 1) })}</p>` : ""}
       <h3 class="c-subtitle">${esc(t("acwr.chart_title"))}</h3>
       <div class="c-chart" id="acwr-chart"></div>
       <details class="explain"><summary>${esc(t("common.how_computed"))}</summary>
@@ -1947,7 +1960,7 @@ function intensityRow(label, group, color) {
     <div class="c-dist-row">
       <div class="c-dist-head">
         <span class="c-dist-label"><span class="c-dot dot-${color}" aria-hidden="true"></span>${esc(label)}</span>
-        <span class="c-dist-pct">${esc(fmtNumberLocale(pct, 1))}%</span>
+        <span class="c-dist-pct">${esc(fmtNumber(pct, 1))}%</span>
       </div>
       <div class="c-dist-track" aria-hidden="true"><div class="c-dist-fill bg-${color}" style="width:${width}%"></div></div>
     </div>`;
@@ -1957,7 +1970,7 @@ function renderIntensity(data) {
   const body = $("#coaching-body");
   const rolling = data.rolling;
   const g = rolling.groups;
-  const km = fmtNumberLocale(rolling.total_distance_m / 1000, 1);
+  const km = fmtNumber(rolling.total_distance_m / 1000, 1);
   const segments = [
     { pct: g.easy.time_pct, color: "blue" },
     { pct: g.moderate.time_pct, color: "peach" },
@@ -2010,12 +2023,12 @@ function renderVo2max(data) {
       ? `${fmtDuration(p.actual_time_s)} <span class="muted">(${fmtDate(p.actual_date)})</span>`
       : `<span class="muted">${esc(t("vo2.no_race"))}</span>`;
     const extrapolated = p.reliable === false
-      ? ` <span class="muted" title="${esc(t("vo2.extrapolated_title", { factor: p.extrapolation }))}">~</span>`
+      ? ` <span class="muted" title="${esc(t("vo2.extrapolated_title", { factor: fmtNumber(p.extrapolation, 1) }))}">~</span>`
       : "";
     return `<tr>
       <td>${esc(raceLabel(p.label))}</td>
       <td class="num">${extrapolated}${fmtDuration(p.predicted_time_s)}</td>
-      <td class="num">${fmtPace(p.predicted_pace_s_per_km)}</td>
+      <td class="num">${fmtPaceShort(p.predicted_pace_s_per_km)}</td>
       <td class="num">${actual}</td>
     </tr>`;
   }).join("");
@@ -2025,7 +2038,7 @@ function renderVo2max(data) {
       <h2 id="vo2-title" class="c-card-title">${esc(t("vo2.title"))}</h2>
       <p class="c-card-sub">${t("vo2.sub")}</p>
       <div class="vo2max-head">
-        <div class="metric-card"><span class="metric-value">${data.effective_vo2max != null ? data.effective_vo2max.toFixed(1) : "—"}</span><span class="metric-label">${esc(t("vo2.effective_label"))}</span></div>
+        <div class="metric-card"><span class="metric-value">${data.effective_vo2max != null ? fmtNumber(data.effective_vo2max, 1) : "—"}</span><span class="metric-label">${esc(t("vo2.effective_label"))}</span></div>
         ${seed ? `<div class="metric-card"><span class="metric-value">${fmtDuration(seed.time_s)}</span><span class="metric-label">${esc(t("vo2.best_effort", { label: raceLabel(seed.label), date: fmtDate(seed.date) }))}</span></div>` : ""}
       </div>
       <div class="table-wrap" role="region" aria-label="${esc(t("vo2.table_aria"))}" tabindex="0">
@@ -2061,9 +2074,9 @@ function renderCriticalSpeed(cs) {
     .join("");
   return `
     <div class="vo2max-head">
-      <div class="metric-card"><span class="metric-value">${fmtPace(cs.pace_s_per_km)}</span><span class="metric-label">${esc(t("vo2.cs_pace"))}</span></div>
-      <div class="metric-card"><span class="metric-value">${cs.d_prime_m} m</span><span class="metric-label">${esc(t("vo2.cs_dprime"))}</span></div>
-      <div class="metric-card"><span class="metric-value">${cs.r2 != null ? cs.r2.toFixed(3) : "—"}</span><span class="metric-label">${esc(t("vo2.cs_fit", { points: cs.points }))}</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtPaceShort(cs.pace_s_per_km)}</span><span class="metric-label">${esc(t("vo2.cs_pace"))}</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtNumber(cs.d_prime_m, 0)} m</span><span class="metric-label">${esc(t("vo2.cs_dprime"))}</span></div>
+      <div class="metric-card"><span class="metric-value">${cs.r2 != null ? fmtNumber(cs.r2, 3) : "—"}</span><span class="metric-label">${esc(t("vo2.cs_fit", { points: cs.points }))}</span></div>
     </div>
     ${warnings ? `<ul class="divergence-list">${warnings}</ul>` : ""}`;
 }
@@ -2076,10 +2089,10 @@ function renderDurability(d) {
     .map(
       (r) => `<tr>
         <td>${fmtDate(r.date)}</td>
-        <td class="num">${(r.distance_m / 1000).toFixed(1)} km</td>
-        <td class="num">${fmtPace(r.first_half_pace_s_per_km)}</td>
-        <td class="num">${fmtPace(r.second_half_pace_s_per_km)}</td>
-        <td class="num ${r.fade_pct > 3 ? "delta-down" : r.fade_pct < -1 ? "delta-up" : ""}">${r.fade_pct > 0 ? "+" : ""}${r.fade_pct.toFixed(1)}%</td>
+        <td class="num">${fmtNumber(r.distance_m / 1000, 1)} km</td>
+        <td class="num">${fmtPaceShort(r.first_half_pace_s_per_km)}</td>
+        <td class="num">${fmtPaceShort(r.second_half_pace_s_per_km)}</td>
+        <td class="num ${r.fade_pct > 3 ? "delta-down" : r.fade_pct < -1 ? "delta-up" : ""}">${r.fade_pct > 0 ? "+" : ""}${fmtNumber(r.fade_pct, 1)}%</td>
       </tr>`,
     )
     .join("");
@@ -2087,10 +2100,10 @@ function renderDurability(d) {
     d.trend_pct != null
       ? `<p class="muted">${esc(t("vo2.fade_trend", {
         recent: d.runs_compared[0],
-        recent_avg: d.recent_avg_fade_pct,
-        previous_avg: d.previous_avg_fade_pct,
+        recent_avg: fmtNumber(d.recent_avg_fade_pct, 1),
+        previous_avg: fmtNumber(d.previous_avg_fade_pct, 1),
         previous: d.runs_compared[1],
-        trend: `${d.trend_pct > 0 ? "+" : ""}${d.trend_pct}`,
+        trend: `${d.trend_pct > 0 ? "+" : ""}${fmtNumber(d.trend_pct, 1)}`,
       }))}</p>`
       : "";
   return `${trend}
@@ -2182,20 +2195,20 @@ function renderPacingPlan(host, plan) {
   const rows = (plan.splits || [])
     .map(
       (s) => `<tr>
-        <td class="num">${s.km}${s.partial ? ` <span class="muted">(${(s.distance_m / 1000).toFixed(2)} km)</span>` : ""}</td>
-        <td class="num">${s.elevation_gain_m > 0 ? "+" : ""}${s.elevation_gain_m} m</td>
-        <td class="num">${s.grade_pct > 0 ? "+" : ""}${s.grade_pct}%</td>
-        <td class="num">${fmtPace(s.pace_s_per_km)}</td>
+        <td class="num">${fmtNumber(s.km, 0)}${s.partial ? ` <span class="muted">(${fmtNumber(s.distance_m / 1000, 2)} km)</span>` : ""}</td>
+        <td class="num">${s.elevation_gain_m > 0 ? "+" : ""}${fmtNumber(s.elevation_gain_m, 0)} m</td>
+        <td class="num">${s.grade_pct > 0 ? "+" : ""}${fmtNumber(s.grade_pct, 1)}%</td>
+        <td class="num">${fmtPaceShort(s.pace_s_per_km)}</td>
         <td class="num">${fmtDuration(s.cumulative_time_s)}</td>
       </tr>`,
     )
     .join("");
   host.innerHTML = `
     <div class="vo2max-head">
-      <div class="metric-card"><span class="metric-value">${(plan.distance_m / 1000).toFixed(1)} km</span><span class="metric-label">${esc(t("pacing.card_course", { climb: plan.elevation_gain_m }))}</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtNumber(plan.distance_m / 1000, 1)} km</span><span class="metric-label">${esc(t("pacing.card_course", { climb: fmtNumber(plan.elevation_gain_m, 0) }))}</span></div>
       <div class="metric-card"><span class="metric-value">${fmtDuration(plan.target_time_s)}</span><span class="metric-label">${esc(t("pacing.card_target"))}</span></div>
-      <div class="metric-card"><span class="metric-value">${fmtPace(plan.average_pace_s_per_km)}</span><span class="metric-label">${esc(t("pacing.card_avg_pace"))}</span></div>
-      <div class="metric-card"><span class="metric-value">${fmtPace(plan.flat_equivalent_pace_s_per_km)}</span><span class="metric-label">${esc(t("pacing.card_flat_effort"))}</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtPaceShort(plan.average_pace_s_per_km)}</span><span class="metric-label">${esc(t("pacing.card_avg_pace"))}</span></div>
+      <div class="metric-card"><span class="metric-value">${fmtPaceShort(plan.flat_equivalent_pace_s_per_km)}</span><span class="metric-label">${esc(t("pacing.card_flat_effort"))}</span></div>
     </div>
     <div class="table-wrap" role="region" aria-label="${esc(t("pacing.table_aria"))}" tabindex="0">
       <table class="data" aria-label="${esc(t("pacing.table_aria"))}">
@@ -2326,8 +2339,8 @@ function renderPlanNote(note) {
   }
   if (note.code === "volume_not_reached") {
     return `<p class="c-card-note">${esc(t("plans.note.volume_not_reached", {
-      peak: note.peak,
-      usual: note.usual,
+      peak: fmtNumber(note.peak, 0),
+      usual: fmtNumber(note.usual, 0),
     }))}</p>`;
   }
   if (note.code === "no_history") {
@@ -2343,8 +2356,8 @@ function renderPlanDetail(plan) {
     const sessions = w.sessions.map((s) => {
       const meta = WORKOUT_TYPE_META[s.type] || { label: s.type, icon: "•" };
       const parts = [];
-      if (s.duration_min != null) parts.push(`${s.duration_min} min`);
-      if (s.distance_km != null) parts.push(`${s.distance_km} km`);
+      if (s.duration_min != null) parts.push(`${fmtNumber(s.duration_min, 0)} min`);
+      if (s.distance_km != null) parts.push(`${fmtNumber(s.distance_km, 1)} km`);
       if (s.zones) parts.push(s.zones);
       return `<div class="plan-session">
         <span class="plan-session-type">${meta.icon} ${meta.label}</span>
@@ -2353,7 +2366,7 @@ function renderPlanDetail(plan) {
     }).join("");
     const weekType = WEEK_TYPE_LABELS[w.type] || WEEK_TYPE_LABELS.build;
     return `<div class="plan-week ${w.type}">
-      <div class="plan-week-head"><b>${esc(t("plans.week", { week: w.week }))}</b> <span class="badge ${w.type}">${esc(weekType)}</span> <span class="muted">${esc(t("plans.min_per_week", { minutes: w.volume_min }))}</span></div>
+      <div class="plan-week-head"><b>${esc(t("plans.week", { week: w.week }))}</b> <span class="badge ${w.type}">${esc(weekType)}</span> <span class="muted">${esc(t("plans.min_per_week", { minutes: fmtNumber(w.volume_min, 0) }))}</span></div>
       ${sessions}
     </div>`;
   }).join("");
@@ -2364,15 +2377,15 @@ function renderPlanDetail(plan) {
       <p class="c-card-sub">${esc(t("plans.meta", {
         goal: plan.goal_description,
         weeks: plan.weeks,
-        peak: plan.peak_weekly_min,
-        peak_h: (plan.peak_weekly_min / 60).toFixed(1),
+        peak: fmtNumber(plan.peak_weekly_min, 0),
+        peak_h: fmtNumber(plan.peak_weekly_min / 60, 1),
       }))}</p>
       ${
         plan.projection
           ? `<p class="c-card-sub">${t("plans.projection", {
-            start: plan.projection.start_ctl,
-            end: plan.projection.final_ctl,
-            peak: plan.projection.peak_ctl,
+            start: fmtNumber(plan.projection.start_ctl, 1),
+            end: fmtNumber(plan.projection.final_ctl, 1),
+            peak: fmtNumber(plan.projection.peak_ctl, 1),
           })}</p>`
           : ""
       }
@@ -2888,7 +2901,7 @@ function goTo(view, ctab) {
 }
 
 // Compact Stitch formats for the Today cards. The rest of the app keeps the
-// long formats (fmtDuration, fmtDistance, fmtPace).
+// long format (fmtDuration); distance and pace have one format everywhere.
 function fmtClock(s) {
   if (s == null || s <= 0) return "—";
   const total = Math.round(s);
@@ -2899,29 +2912,17 @@ function fmtClock(s) {
   return `${m}:${String(sec).padStart(2, "0")}`;
 }
 
-function fmtPaceShort(sPerKm) {
-  if (sPerKm == null || sPerKm <= 0) return "—";
-  const total = Math.round(sPerKm);
-  const m = Math.floor(total / 60);
-  const sec = total % 60;
-  return `${m}:${String(sec).padStart(2, "0")} /km`;
-}
-
 function fmtDistanceShort(m) {
   if (m == null) return "—";
   if (m < 1000) return `${Math.round(m)} m`;
-  return `${(m / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
-}
-
-function fmtNumberLocale(value, digits = 1) {
-  return Number(value).toLocaleString(locale(), { maximumFractionDigits: digits });
+  return `${fmtNumber(m / 1000, 1)} km`;
 }
 
 // Form (TSB) is signed and shown with a typographic minus, e.g. "−7.1".
 function fmtSignedOne(value) {
   const rounded = Math.round(value * 10) / 10;
   const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
-  return sign + Math.abs(rounded).toFixed(1);
+  return sign + fmtNumber(Math.abs(rounded), 1);
 }
 
 function parseIsoDay(dateStr) {
@@ -3030,7 +3031,7 @@ function renderTodayStatus(fit, acwr, inten) {
     if (a && a.acwr != null) {
       const meta = ACWR_BAND_META[a.band] || ACWR_BAND_META.no_data;
       const text = $("#today-acwr-text");
-      if (text) text.textContent = `${a.acwr.toFixed(2)} · ${meta.label}`;
+      if (text) text.textContent = `${fmtNumber(a.acwr, 2)} · ${meta.label}`;
       const dot = $("#today-acwr-dot");
       if (dot) dot.className = "t-chip-dot band-" + (a.band || "no_data");
       chip.classList.remove("hidden");
@@ -3044,7 +3045,7 @@ function renderTodayStatus(fit, acwr, inten) {
   const days = rolling && rolling.window_days ? rolling.window_days : null;
   const easy = rolling && rolling.groups ? rolling.groups.easy : null;
   const hasEasy = !!(easy && rolling.total_time_s > 0);
-  const pctText = hasEasy ? fmtNumberLocale(easy.time_pct, 1) : null;
+  const pctText = hasEasy ? fmtNumber(easy.time_pct, 1) : null;
 
   const easyValue = $("#today-easy-value");
   if (easyValue) easyValue.textContent = hasEasy ? t("today.easy_value", { pct: pctText }) : "—";
@@ -3077,8 +3078,8 @@ function nextUpcomingSession(sessions, runs) {
     if (!run.date || run.date < today) continue;
     const meta = WORKOUT_TYPE_META[run.type] || { label: run.type || "", icon: "•" };
     const parts = [];
-    if (run.duration_min) parts.push(t("today.minutes", { n: run.duration_min }));
-    if (run.distance_km) parts.push(t("today.about_km", { km: fmtNumberLocale(run.distance_km, 1) }));
+    if (run.duration_min) parts.push(t("today.minutes", { n: fmtNumber(run.duration_min, 0) }));
+    if (run.distance_km) parts.push(t("today.about_km", { km: fmtNumber(run.distance_km, 1) }));
     if (run.zones) parts.push(run.zones);
     candidates.push({
       date: run.date,
@@ -3095,7 +3096,7 @@ function nextUpcomingSession(sessions, runs) {
     if (s.status === "skipped" || s.status === "completed") continue;
     if (s.kind === "rest") continue;
     const parts = [];
-    if (s.duration_min) parts.push(t("today.minutes", { n: s.duration_min }));
+    if (s.duration_min) parts.push(t("today.minutes", { n: fmtNumber(s.duration_min, 0) }));
     if (s.rpe) parts.push(t("today.rpe", { rpe: s.rpe }));
     candidates.push({
       date: s.date,
@@ -3410,11 +3411,11 @@ function renderProfileDerived() {
   const age = computeAge(p.birth_date);
   if (age != null) parts.push(`<span class="derived-item"><b>${age}</b> ${esc(t("profile.years"))}</span>`);
   const w = state.weights.length ? state.weights[0].weight_kg : null;
-  if (w != null) parts.push(`<span class="derived-item"><b>${w}</b> kg</span>`);
+  if (w != null) parts.push(`<span class="derived-item"><b>${fmtNumber(w, 1)}</b> kg</span>`);
   const h = parseFloat(p.height_cm);
   if (w != null && h > 0) {
     const bmi = w / Math.pow(h / 100, 2);
-    parts.push(`<span class="derived-item"><b>${bmi.toFixed(1)}</b> ${esc(t("profile.bmi"))}</span>`);
+    parts.push(`<span class="derived-item"><b>${fmtNumber(bmi, 1)}</b> ${esc(t("profile.bmi"))}</span>`);
   }
   el.innerHTML = parts.length ? parts.join("") : `<span class="muted">${esc(t("profile.derived_empty"))}</span>`;
 }
@@ -3718,8 +3719,8 @@ function renderRosterError(message, retry) {
 }
 
 function rosterMetricsHtml(a) {
-  const ctl = a.ctl != null ? fmtNumberLocale(a.ctl, 1) : "—";
-  const atl = a.atl != null ? fmtNumberLocale(a.atl, 1) : "—";
+  const ctl = a.ctl != null ? fmtNumber(a.ctl, 1) : "—";
+  const atl = a.atl != null ? fmtNumber(a.atl, 1) : "—";
   const tsb = a.tsb != null ? fmtSignedOne(a.tsb) : "—";
   return `<span class="c-metrics roster-metrics">
     <span class="c-metric"><span class="c-metric-value">${esc(ctl)}</span><span class="c-metric-label">${esc(t("metric.ctl"))}</span></span>
@@ -3734,7 +3735,7 @@ function rosterAcwrChip(acwr, band) {
   }
   const meta = ACWR_BAND_META[band];
   const label = meta ? meta.label : band;
-  return `<span class="roster-chip"><span class="t-chip-dot band-${esc(band)}" aria-hidden="true"></span>${esc(fmtNumberLocale(acwr, 2))} · ${esc(label)}</span>`;
+  return `<span class="roster-chip"><span class="t-chip-dot band-${esc(band)}" aria-hidden="true"></span>${esc(fmtNumber(acwr, 2))} · ${esc(label)}</span>`;
 }
 
 function rosterFlagChip(flag) {
@@ -4003,7 +4004,7 @@ function renderWeights(weights, currentWeight) {
   list.innerHTML = weights.map((w) => `
     <div class="weight-row">
       <span class="weight-date">${esc(fmtDay(w.date))}</span>
-      <span class="weight-value">${w.weight_kg} kg</span>
+      <span class="weight-value">${fmtNumber(w.weight_kg, 1)} kg</span>
       <button type="button" class="btn ghost small weight-delete" data-id="${w.id}" aria-label="${esc(t("weight.delete_aria", { date: fmtDay(w.date) }))}">${ICON_X}</button>
     </div>`).join("");
   list.querySelectorAll(".weight-delete").forEach((b) => b.addEventListener("click", async () => {
@@ -4226,7 +4227,7 @@ function renderShoes() {
         <div class="shoe-card-head">
           <b class="shoe-name">${esc(s.name)}</b>
           ${s.retired ? `<span class="badge unknown">${esc(t("shoes.retired"))}</span>` : ""}
-          <span class="shoe-km">${km.toFixed(0)} / ${s.threshold_km.toFixed(0)} km</span>
+          <span class="shoe-km">${fmtNumber(km, 0)} / ${fmtNumber(s.threshold_km, 0)} km</span>
         </div>
         ${s.notes ? `<div class="shoe-notes muted">${esc(s.notes)}</div>` : ""}
         <div class="shoe-bar" role="progressbar" aria-label="${esc(t("shoes.mileage_aria", { name: s.name }))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><div class="shoe-bar-fill ${cls}" style="width:${pct}%"></div></div>
@@ -4562,8 +4563,8 @@ const DELETE_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none"
 function plannedRunHtml(run) {
   const meta = WORKOUT_TYPE_META[run.type] || { label: run.type, icon: "🏃" };
   const details = [];
-  if (run.duration_min) details.push(`${run.duration_min} min`);
-  if (run.distance_km) details.push(`${run.distance_km} km`);
+  if (run.duration_min) details.push(`${fmtNumber(run.duration_min, 0)} min`);
+  if (run.distance_km) details.push(`${fmtNumber(run.distance_km, 1)} km`);
   if (run.zones) details.push(run.zones);
   return `<div class="planner-run planned" title="${esc(t("planner.planned_title", { label: meta.label, week: run.week }))}">
     <span class="planner-run-icon" aria-hidden="true">${meta.icon}</span>
@@ -4575,7 +4576,7 @@ function sessionCardHtml(s) {
   const icon = SESSION_ICONS[s.kind] || "•";
   const label = s.title || SESSION_LABELS[s.kind] || s.kind;
   const meta = [];
-  if (s.duration_min) meta.push(`${s.duration_min} min`);
+  if (s.duration_min) meta.push(`${fmtNumber(s.duration_min, 0)} min`);
   if (s.rpe) meta.push(`RPE ${s.rpe}`);
   const badge = s.status === "completed" ? "completed" : (s.status === "skipped" ? "skipped" : "planned");
   return `<div class="planner-session status-${badge}">
@@ -4622,7 +4623,7 @@ function renderPlanner() {
     const runsHtml = runs.map((a) => `
       <div class="planner-run" data-id="${esc(a.id)}">
         <span class="planner-run-icon" aria-hidden="true">🏃</span>
-        <span class="planner-run-main">${esc(fmtDistance(a.stats.distance_m))} · ${esc(fmtPace(a.stats.avg_pace_s_per_km))}</span>
+        <span class="planner-run-main">${esc(fmtDistance(a.stats.distance_m))} · ${esc(fmtPaceShort(a.stats.avg_pace_s_per_km))}</span>
         <svg class="planner-run-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
       </div>`).join("");
     const sessionsHtml = sessions.map(sessionCardHtml).join("");
@@ -4938,7 +4939,7 @@ function renderNutritionList() {
   }
   el.innerHTML = state.nutritionLogs.slice(0, 14).map((n) => {
     const flags = [];
-    if (n.hydration_l != null) flags.push(`${n.hydration_l} L`);
+    if (n.hydration_l != null) flags.push(`${fmtNumber(n.hydration_l, 1)} L`);
     if (n.energy != null) flags.push(t("fuel.flag_energy", { value: n.energy }));
     if (n.appetite != null) flags.push(t("fuel.flag_appetite", { value: n.appetite }));
     if (n.steps != null) flags.push(t("fuel.flag_steps", { value: Number(n.steps).toLocaleString(locale()) }));

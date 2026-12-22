@@ -161,6 +161,40 @@ The state of the load-change metric once more than a week has passed without a
 recorded activity. The ratio is withheld rather than shown as a decrease.
 _Avoid_: Detraining, undertraining.
 
+### Sharing with a coach
+
+**Coach Grant** (FR: **partage avec un coach**):
+An athlete's explicit, recorded permission for a named coach email address to
+read an allow-listed summary of their training. It records the consent version
+and can be revoked at any moment; a revoked grant is kept with its revocation
+date and never re-enabled — a new one is created, with consent again.
+_Avoid_: Permission, access code, invitation.
+
+**Coach Roster** (FR: **espace coach**):
+The read-only list a coach sees of the athletes who granted them access, with
+each athlete's summary and flags. It is computed from the athlete's workspace
+on every request; nothing is copied into the coach's workspace.
+_Avoid_: Client list, team, squad.
+
+**Allow-Listed Projection** (FR: **projection autorisée**):
+The exact set of fields a coach can read through a grant: name, dates, CTL /
+ATL / TSB, ACWR and band, rolling easy share, 7-day runs and distance, flags,
+and — when the athlete opted in — a boolean pain flag with a 14-day count;
+plus the last ten activities as date, distance, moving time, average pace and
+RPE. Never the GPS track, notes, weight, nutrition, pain details or verdicts.
+_Avoid_: Shared data, export, raw data.
+
+**Access Log** (FR: **journal des consultations**):
+One row per grant and UTC day recording the first read, the last read and the
+number of reads. The athlete sees the last-read date and the count in their
+profile.
+_Avoid_: Audit trail, tracker.
+
+**Revocation** (FR: **révocation**):
+The athlete's act of ending a grant. Access stops on the coach's next request,
+without deleting the athlete's account and without deleting the grant row.
+_Avoid_: Delete, unshare.
+
 ### Screens
 
 The four main screens carry one name, the same in the phone tab bar, the

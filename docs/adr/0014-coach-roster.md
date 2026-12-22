@@ -1,6 +1,10 @@
 # Coach roster: explicit, revocable athlete grants
 
-Status: proposed, 2026-12-21. Draft for review — nothing in this ADR is implemented.
+Status: accepted and implemented (slices 1–4) on 2026-12-21. Slice 5 stays
+out of scope; the open decisions below were settled with the owner's
+recommendations: pain flag opt-in per grant, recorded consent version,
+re-consent after revoke, no caps, one daily access-log row per grant, and the
+sales documents sell roster and flags only.
 
 A coach needs to follow several athletes. The B2B proposal sells that roster
 (Coach Starter and above), and issue #9 records that it does not exist. This ADR

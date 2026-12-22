@@ -2191,6 +2191,36 @@ table.data th.num { font-variant-numeric: tabular-nums; }
 .drop-msg-icon svg { display: block; }
 .drop-msg-text { min-width: 0; overflow-wrap: anywhere; }
 
+/* Strava export help under the running drop zone: collapsed by default,
+   keyboard summary at touch target size. */
+.import-strava-help {
+  margin-top: 12px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 2px;
+}
+.import-strava-help > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.import-strava-help > summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.import-strava-steps {
+  margin: 2px 0 8px;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+.import-strava-help .drop-hint { margin: 0 0 6px; }
+.import-strava-help a { color: var(--color-accent); }
+
 .import-card--wger .import-card-sub { margin: 4px 0 12px; }
 .import-card--wger .btn {
   align-self: flex-start;

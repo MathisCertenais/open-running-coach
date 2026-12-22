@@ -2025,7 +2025,20 @@ def index(lang: str = "en") -> HTMLResponse:
         html = html.replace('data-mode="local"', 'data-mode="server"', 1)
     if report_mod.resolve_lang(lang) == "fr":
         html = html.replace('<html lang="en"', '<html lang="fr"', 1)
-    return HTMLResponse(html)
+    shell_assets = (
+        "style.css",
+        "app.js",
+        "i18n.js",
+        "vendor/leaflet/leaflet.css",
+        "vendor/leaflet/leaflet.js",
+    )
+    digest = hashlib.sha256()
+    for name in shell_assets:
+        digest.update((STATIC_DIR / name).read_bytes())
+    version = digest.hexdigest()[:12]
+    for name in shell_assets:
+        html = html.replace(f'/static/{name}"', f'/static/{name}?v={version}"', 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

@@ -4,7 +4,7 @@
    Classic script, no build step (ADR-0013). Bump SHELL_CACHE when the
    precache list or the caching rules change. */
 
-const SHELL_CACHE = "coach-shell-v1";
+const SHELL_CACHE = "coach-shell-v2";
 
 // Explicit and small: only what index.html and its scripts actually request.
 // Leaflet's marker images are listed because leaflet.css references them.
@@ -114,7 +114,7 @@ async function networkFirstShell(request) {
 async function staleWhileRevalidate(event) {
   const request = event.request;
   const cache = await caches.open(SHELL_CACHE);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request, { ignoreSearch: true });
   const network = fetch(request)
     .then((response) => {
       if (response && response.ok && response.type === "basic") {

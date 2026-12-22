@@ -203,3 +203,11 @@ def test_app_registers_the_service_worker_and_reads_share_results():
     assert "shared_ok" in source and "shared_failed" in source
     assert "applySharedResult" in source
     assert "initOfflineBanner" in source
+
+    def test_index_versions_shell_assets_and_revalidates(local_mode):
+        response = request("GET", "/")
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-cache"
+        for asset in ("style.css", "app.js", "i18n.js"):
+            assert re.search(rf'/static/{asset}\?v=[0-9a-f]{{12}}"', response.text)
+        assert "ignoreSearch: true" in SW_JS.read_text(encoding="utf-8")

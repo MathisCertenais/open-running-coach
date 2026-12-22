@@ -74,8 +74,10 @@ from .config import (
     PLAN_EASY_FRACTION,
     PLAN_HARD_FRACTION,
     PLAN_LONG_RUN_FRACTION,
+    PLAN_LONG_TO_EASY_RATIO,
     PLAN_MAX_SESSIONS,
     PLAN_MAX_WEEKS,
+    PLAN_MIN_SESSION_MIN,
     PLAN_MIN_SESSIONS,
     PLAN_PROGRESSION,
     PLAN_RAMP_START,
@@ -929,17 +931,21 @@ def _build_week(
     """
     easy_min = volume_min * PLAN_EASY_FRACTION
     hard_min = volume_min * PLAN_HARD_FRACTION
-    long_min = round(volume_min * PLAN_LONG_RUN_FRACTION)
 
     hard_count = 1 if sessions_per_week <= 4 else 2
     has_recovery = sessions_per_week >= 4
     recovery_min = round(volume_min * 0.15) if has_recovery else 0
 
-    easy_remaining = easy_min - long_min - recovery_min
-    easy_count = max(0, sessions_per_week - 1 - (1 if has_recovery else 0) - hard_count)
-    if easy_count <= 0:
-        easy_remaining = max(0.0, easy_remaining)
-        easy_count = 1
+    easy_count = max(1, sessions_per_week - 1 - (1 if has_recovery else 0) - hard_count)
+    aerobic = easy_min - recovery_min
+    # The long run is always the longest run of the week: it takes the larger
+    # of the usual fraction and enough to stay PLAN_LONG_TO_EASY_RATIO above
+    # each easy run while keeping the 80/20 split.
+    long_min = max(
+        volume_min * PLAN_LONG_RUN_FRACTION,
+        aerobic * PLAN_LONG_TO_EASY_RATIO / (easy_count + PLAN_LONG_TO_EASY_RATIO),
+    )
+    easy_each = (aerobic - long_min) / easy_count
 
     tempo_min = hard_min * (0.5 if hard_count == 2 else 1.0)
     interval_min = hard_min - tempo_min
@@ -947,7 +953,7 @@ def _build_week(
     sessions: list[dict] = []
 
     def _add(workout_type: str, minutes: float) -> None:
-        minutes = max(15, round(minutes))
+        minutes = max(PLAN_MIN_SESSION_MIN, round(minutes))
         sessions.append(
             {
                 "type": workout_type,
@@ -960,7 +966,7 @@ def _build_week(
 
     # Easy sessions first (base), then hard, recovery, long run last.
     for _ in range(easy_count):
-        _add("easy", easy_remaining / easy_count)
+        _add("easy", easy_each)
     if hard_count >= 1:
         _add("tempo", tempo_min)
     if hard_count >= 2:

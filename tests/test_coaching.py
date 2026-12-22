@@ -1037,3 +1037,43 @@ def test_plan_weeks_are_anchored_to_monday():
     assert date.fromisoformat(long_run["date"]).weekday() == 6
     for support in plan["support_sessions"]:
         assert support["date"] >= plan["week_anchor"]
+
+
+# ---------------------------------------------------------------------------
+# Long run vs easy runs (issue #15)
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("volume", [120, 180, 300, 420])
+@pytest.mark.parametrize("sessions", [3, 4, 5, 6])
+def test_long_run_is_at_least_20pct_longer_than_each_easy_run(volume, sessions):
+    week = coaching._build_week(0, float(volume), sessions, week_type="build")
+    by_type = {}
+    for session in week["sessions"]:
+        by_type.setdefault(session["type"], []).append(session["duration_min"])
+    long_min = by_type["long_run"][0]
+    for easy_min in by_type.get("easy", []):
+        assert long_min >= easy_min * 1.20 - 1e-6, (volume, sessions, by_type)
+
+
+@pytest.mark.parametrize("volume", [120, 180, 300, 420])
+@pytest.mark.parametrize("sessions", [3, 4, 5, 6])
+def test_week_sessions_sum_to_the_weekly_volume(volume, sessions):
+    week = coaching._build_week(0, float(volume), sessions, week_type="build")
+    total = sum(session["duration_min"] for session in week["sessions"])
+
+    assert abs(total - volume) <= sessions  # within 1 minute per session
+
+
+@pytest.mark.parametrize("volume", [120, 180, 300, 420])
+@pytest.mark.parametrize("sessions", [3, 4, 5, 6])
+def test_build_week_keeps_the_80_20_split(volume, sessions):
+    week = coaching._build_week(0, float(volume), sessions, week_type="build")
+    durations = {}
+    for session in week["sessions"]:
+        durations[session["type"]] = (
+            durations.get(session["type"], 0) + session["duration_min"]
+        )
+    total = sum(durations.values())
+    hard = durations.get("tempo", 0) + durations.get("intervals", 0)
+    hard_pct = 100.0 * hard / total
+
+    assert hard_pct == pytest.approx(20.0, abs=2.0)

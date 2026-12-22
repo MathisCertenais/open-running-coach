@@ -289,6 +289,11 @@ PLAN_RAMP_START = 0.6  # first week starts at 60% of the peak volume
 PLAN_EASY_FRACTION = 0.80  # 80/20 distribution
 PLAN_HARD_FRACTION = 0.20
 PLAN_LONG_RUN_FRACTION = 0.28  # long run ≈ 28% of the weekly volume
+# The long run must be the longest run of the week: only one easy run can be
+# squeezed below it when the ratio leaves the long run at least 25% longer.
+PLAN_LONG_TO_EASY_RATIO = 1.25
+# Floor used to avoid zero-minute sessions without distorting low-volume weeks.
+PLAN_MIN_SESSION_MIN = 1
 PLAN_DEFAULT_WEEKS = 12
 PLAN_MAX_WEEKS = 24
 PLAN_DEFAULT_SESSIONS = 4

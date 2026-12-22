@@ -1205,3 +1205,117 @@ def test_race_plan_api_labels_a_15_km_goal(local_mode):
     assert response.status_code == 200, response.text
     assert "15 km" in response.json()["goal_description"]
     assert response.json()["weeks_plan"][-1]["sessions"][-1]["type"] == "race"
+
+
+# ---------------------------------------------------------------------------
+# Starting volume from recent training (issue #14)
+# ---------------------------------------------------------------------------
+PLAN_TODAY = date(2026, 12, 22)
+
+
+@pytest.fixture
+def plan_clock(monkeypatch):
+    monkeypatch.setattr(coaching, "local_today", lambda: PLAN_TODAY)
+
+
+def recent_runs(weekly_min: float):
+    """28 daily runs averaging ``weekly_min`` minutes per week."""
+    per_day_s = weekly_min * 60.0 / 7.0
+    return [
+        daily_activity(
+            at(PLAN_TODAY - timedelta(days=n)),
+            duration_s=per_day_s,
+            step_s=60.0,
+            activity_id=f"recent-{n}",
+        )
+        for n in range(28)
+    ]
+
+
+def test_week_one_starts_from_a_70_minute_runner_not_the_race_floor(plan_clock):
+    plan = coaching.generate_plan(
+        recent_runs(70),
+        goal_distance_m=21097.5,
+        goal_date="2027-02-28",
+        start_date="2026-12-22",
+        sessions_per_week=4,
+    )
+
+    assert plan["weeks_plan"][0]["volume_min"] <= 75
+    assert plan["weeks_plan"][0]["volume_min"] == 70
+    assert plan["peak_weekly_min"] == 113
+    note = next(n for n in plan["notes"] if n["code"] == "volume_not_reached")
+    assert note["peak"] == 113
+    assert note["usual"] == round(coaching._race_weekly_min(21097.5))
+    assert not any(n["code"] == "no_history" for n in plan["notes"])
+
+
+def test_marathon_with_70_minute_runner_notes_the_unreached_volume(plan_clock):
+    plan = coaching.generate_plan(
+        recent_runs(70),
+        goal_distance_m=42195,
+        goal_date="2027-04-11",
+        start_date="2026-12-22",
+        sessions_per_week=4,
+    )
+
+    assert plan["weeks_plan"][0]["volume_min"] <= 75
+    assert plan["peak_weekly_min"] == 165
+    note = next(n for n in plan["notes"] if n["code"] == "volume_not_reached")
+    assert note["peak"] == 165
+    assert note["usual"] == round(coaching._race_weekly_min(42195))
+
+
+def test_ramp_never_grows_more_than_progression_between_build_weeks(plan_clock):
+    for goal_date, distance in (("2027-02-28", 21097.5), ("2027-04-11", 42195)):
+        plan = coaching.generate_plan(
+            recent_runs(70),
+            goal_distance_m=distance,
+            goal_date=goal_date,
+            start_date="2026-12-22",
+            sessions_per_week=4,
+        )
+        builds = [w for w in plan["weeks_plan"] if w["type"] == "build"]
+        for previous, current in zip(builds, builds[1:]):
+            assert (
+                current["volume_min"] <= previous["volume_min"] * PLAN_PROGRESSION + 1
+            )
+
+
+def test_a_400_minute_runner_does_not_start_above_their_current_volume(plan_clock):
+    plan = coaching.generate_plan(
+        recent_runs(400),
+        goal_distance_m=42195,
+        goal_date="2027-04-11",
+        start_date="2026-12-22",
+        sessions_per_week=4,
+    )
+
+    assert plan["weeks_plan"][0]["volume_min"] <= 400
+
+
+def test_no_recent_run_keeps_todays_volumes_and_adds_a_note(plan_clock):
+    plan = coaching.generate_plan(
+        [],
+        goal_distance_m=21097.5,
+        goal_date="2027-02-28",
+        start_date="2026-12-22",
+        sessions_per_week=4,
+    )
+
+    # 60% of the half-marathon weekly floor (360 min) as before this change.
+    assert plan["weeks_plan"][0]["volume_min"] == 216
+    assert [note["code"] for note in plan["notes"]] == ["no_history"]
+
+
+def test_weekly_target_plans_are_unchanged(plan_clock):
+    plan = coaching.generate_plan(
+        recent_runs(70),
+        weekly_target_s=36000,
+        start_date="2026-12-22",
+        sessions_per_week=4,
+    )
+
+    assert plan["weeks_plan"][0]["volume_min"] == 360
+    assert plan["peak_weekly_min"] == 600
+    assert plan["notes"] == []

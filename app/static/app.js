@@ -2324,6 +2324,15 @@ function renderPlanNote(note) {
   if (note.code === "starts_on") {
     return `<p class="c-card-note">${esc(t("plans.note.starts_on", { date: note.date }))}</p>`;
   }
+  if (note.code === "volume_not_reached") {
+    return `<p class="c-card-note">${esc(t("plans.note.volume_not_reached", {
+      peak: note.peak,
+      usual: note.usual,
+    }))}</p>`;
+  }
+  if (note.code === "no_history") {
+    return `<p class="c-card-note">${esc(t("plans.note.no_history"))}</p>`;
+  }
   return "";
 }
 

@@ -517,6 +517,8 @@ const I18N_DICT = {
     "plans.err_volume": "Please enter a weekly volume.",
     "plans.err_failed": "Could not create the plan.",
     "plans.note.starts_on": "This plan starts on {date} so it ends on race week.",
+    "plans.note.volume_not_reached": "This plan peaks at {peak} min per week, below the usual volume for this distance ({usual} min). Consider a later race or a shorter distance.",
+    "plans.note.no_history": "No recent run: the starting volume is a default. Reduce it if you are starting out.",
 
     "workout.recovery": "Recovery",
     "workout.easy": "Easy",
@@ -1376,6 +1378,8 @@ const I18N_DICT = {
     "plans.err_volume": "Veuillez saisir un volume hebdomadaire.",
     "plans.err_failed": "Impossible de créer le plan.",
     "plans.note.starts_on": "Ce plan commence le {date} pour se terminer la semaine de la course.",
+    "plans.note.volume_not_reached": "Ce plan culmine à {peak} min par semaine, sous le volume habituel pour cette distance ({usual} min). Envisage une course plus tardive ou plus courte.",
+    "plans.note.no_history": "Aucune course récente : le volume de départ est une valeur par défaut. Réduis-le si tu débutes.",
 
     "workout.recovery": "Récupération",
     "workout.easy": "Endurance facile",

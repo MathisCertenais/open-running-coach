@@ -286,6 +286,9 @@ PLAN_PROGRESSION = 1.10  # +10% weekly volume between weeks
 PLAN_DELOAD_EVERY = 4  # deload every 4th week
 PLAN_DELOAD_FACTOR = 0.6  # deload week = 60% of the previous build week
 PLAN_RAMP_START = 0.6  # first week starts at 60% of the peak volume
+# Race plans start from the runner's recent volume (never below this floor)
+# rather than from 60% of a volume the runner is not doing yet.
+PLAN_MIN_START_WEEKLY_MIN = 60.0
 PLAN_EASY_FRACTION = 0.80  # 80/20 distribution
 PLAN_HARD_FRACTION = 0.20
 PLAN_LONG_RUN_FRACTION = 0.28  # long run ≈ 28% of the weekly volume

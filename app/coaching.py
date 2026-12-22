@@ -79,6 +79,7 @@ from .config import (
     PLAN_MAX_WEEKS,
     PLAN_MIN_SESSION_MIN,
     PLAN_MIN_SESSIONS,
+    PLAN_MIN_START_WEEKLY_MIN,
     PLAN_PROGRESSION,
     PLAN_RACE_NO_QUALITY_DAYS,
     PLAN_RAMP_START,
@@ -1076,15 +1077,18 @@ def generate_plan(
             race_date = target
 
     # 1. Determine peak weekly volume (minutes).
+    race_mode = bool(goal_distance_m)
+    recent: Optional[float] = None
+    usual = _race_weekly_min(goal_distance_m) if race_mode else None
     if weekly_target_s is not None and weekly_target_s > 0:
-        peak_weekly_min = weekly_target_s / 60.0
+        peak_ceiling = weekly_target_s / 60.0
     elif weekly_target_m is not None and weekly_target_m > 0:
-        peak_weekly_min = (weekly_target_m / 1000.0) * (WORKOUT_PACES["easy"] / 60.0)
+        peak_ceiling = (weekly_target_m / 1000.0) * (WORKOUT_PACES["easy"] / 60.0)
     else:
         recent = _estimate_recent_weekly_min(activities)
-        peak_weekly_min = (recent * 1.15) if recent else PLAN_DEFAULT_WEEKLY_MIN
-        if goal_distance_m:
-            peak_weekly_min = max(peak_weekly_min, _race_weekly_min(goal_distance_m))
+        peak_ceiling = (recent * 1.15) if recent else PLAN_DEFAULT_WEEKLY_MIN
+        if race_mode:
+            peak_ceiling = max(peak_ceiling, usual or 0.0)
 
     goal_desc = "Weekly volume target"
     if goal_distance_m:
@@ -1098,11 +1102,13 @@ def generate_plan(
     #    with every 4th week stepped back to PLAN_DELOAD_FACTOR of the previous
     #    build week (a deload is a reduction, not a slower increase).
     plan_weeks = []
-    current = peak_weekly_min * PLAN_RAMP_START
+    current = peak_ceiling * PLAN_RAMP_START
+    if race_mode and recent:
+        current = min(current, max(recent, PLAN_MIN_START_WEEKLY_MIN))
     for i in range(weeks):
         is_deload = (i + 1) % PLAN_DELOAD_EVERY == 0
         if not is_deload and i:
-            current = min(peak_weekly_min, current * PLAN_PROGRESSION)
+            current = min(peak_ceiling, current * PLAN_PROGRESSION)
         volume = current * PLAN_DELOAD_FACTOR if is_deload else current
         plan_weeks.append(_build_week(i, volume, sessions_per_week))
 
@@ -1202,6 +1208,20 @@ def generate_plan(
     notes: list[dict] = []
     if start_note is not None:
         notes.append({"code": "starts_on", "date": start_note.isoformat()})
+    if race_mode:
+        peak_weekly_min = max(week["volume_min"] for week in plan_weeks)
+        if recent is None:
+            notes.append({"code": "no_history"})
+        if recent is not None and usual is not None and peak_weekly_min < usual:
+            notes.append(
+                {
+                    "code": "volume_not_reached",
+                    "peak": round(peak_weekly_min),
+                    "usual": round(usual),
+                }
+            )
+    else:
+        peak_weekly_min = peak_ceiling
 
     return {
         "name": name.strip() or "Training plan",

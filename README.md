@@ -149,6 +149,7 @@ python3 -m venv .venv
 ```
 
 Then open <http://127.0.0.1:8000> in your browser.
+Set `COACH_TIMEZONE` (an IANA name, e.g. `Europe/Paris`) to override the zone used for local days; it defaults to the machine zone in local mode and `Europe/Paris` in server mode.
 
 Hosted mode (server, no published port, tunnel sidecar):
 

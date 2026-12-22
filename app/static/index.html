@@ -856,7 +856,7 @@
           <header class="import-card-head">
             <div class="import-card-text">
               <h2 class="import-card-title" id="import-running-title" data-i18n="import.running.title">Running</h2>
-              <p class="import-card-sub" data-i18n="import.running.sub">OpenTracks KMZ · Strava GPX · Garmin TCX · .gpx.gz / .tcx.gz · ZIP</p>
+              <p class="import-card-sub" data-i18n="import.running.sub">OpenTracks KMZ · Strava GPX · Garmin TCX · Garmin FIT · gzip archives · ZIP</p>
             </div>
             <span class="import-card-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg>
@@ -869,8 +869,8 @@
             <span class="drop-text" data-i18n="import.running.drop">Drag activity files here, or choose them</span>
             <button type="button" class="import-pick-btn import-pick-btn--primary" aria-describedby="drop-running-hint" data-i18n="import.choose_files" data-i18n-attr="aria-label:import.running.choose">Choose files</button>
           </div>
-          <input type="file" class="sr-only" id="file-running" multiple accept=".kmz,.gpx,.gpx.gz,.tcx,.tcx.gz,.zip" tabindex="-1" aria-label="Choose running files" data-i18n-attr="aria-label:import.running.choose" />
-           <p class="drop-hint" id="drop-running-hint" data-i18n-html="import.running.hint">GPX, TCX and KMZ files or archives, gzip (.gz) included; FIT files are reported as skipped.</p>
+          <input type="file" class="sr-only" id="file-running" multiple accept=".kmz,.gpx,.gpx.gz,.tcx,.tcx.gz,.fit,.fit.gz,.zip" tabindex="-1" aria-label="Choose running files" data-i18n-attr="aria-label:import.running.choose" />
+          <p class="drop-hint" id="drop-running-hint" data-i18n-html="import.running.hint">GPX, TCX, KMZ and FIT files or archives, gzip (.gz) included.</p>
           <div class="drop-status" id="status-running" role="status" aria-live="polite"></div>
           <details class="import-strava-help">
             <summary data-i18n="import.strava.title">How do I export from Strava?</summary>

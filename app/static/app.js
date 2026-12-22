@@ -5212,7 +5212,7 @@ async function reloadData() {
 /* --------------------------- Import (drop) ------------------------ */
 
 const UPLOAD = {
-  running: { exts: [".kmz", ".gpx", ".gpx.gz", ".tcx", ".tcx.gz", ".zip"] },
+  running: { exts: [".kmz", ".gpx", ".gpx.gz", ".tcx", ".tcx.gz", ".fit", ".fit.gz", ".zip"] },
   nutrition: { exts: [".csv", ".json", ".zip"] },
   workout: { exts: [".csv", ".json"] },
 };

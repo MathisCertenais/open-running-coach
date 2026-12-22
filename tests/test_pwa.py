@@ -82,7 +82,7 @@ def test_manifest_share_target_posts_multipart_files(local_mode):
     files = share["params"]["files"]
     assert files and files[0]["name"] == "files"
     accept = files[0]["accept"]
-    for ext in (".kmz", ".gpx", ".tcx", ".zip"):
+    for ext in (".kmz", ".gpx", ".tcx", ".fit", ".zip"):
         assert ext in accept
 
 

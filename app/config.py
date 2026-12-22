@@ -544,9 +544,18 @@ STEPS_SEDENTARY_HIGH = 2500
 UPLOAD_ALLOWED_EXTENSIONS = {
     # A ZIP bundles a season exported at once (ADR-0010); the archive is
     # unpacked and only the activity formats inside it are kept. Strava keeps
-    # some activities as gzip-compressed GPX/TCX; those are accepted too and
+    # some activities as gzip-compressed GPX/TCX/FIT; those are accepted too and
     # stored unzipped.
-    "running": (".kmz", ".gpx", ".gpx.gz", ".tcx", ".tcx.gz", ".zip"),
+    "running": (
+        ".kmz",
+        ".gpx",
+        ".gpx.gz",
+        ".tcx",
+        ".tcx.gz",
+        ".fit",
+        ".fit.gz",
+        ".zip",
+    ),
     "nutrition": (".csv", ".json", ".zip"),
     "workout": (".csv", ".json"),
 }
@@ -567,6 +576,10 @@ UPLOAD_ZIP_MAX_BYTES = 4 * UPLOAD_MAX_BYTES
 # higher total cap, checked before any member is read.
 UPLOAD_ZIP_MAX_ENTRIES = 500
 UPLOAD_ZIP_MAX_TOTAL_ENTRIES = 20_000
+# FIT records are only a few bytes each, so a file under UPLOAD_MAX_BYTES could
+# otherwise expand into millions of track points in memory. Real activities
+# stay far below this (a 24-hour file at 1 Hz is about 86,000 points).
+FIT_MAX_RECORDS = 2_000_000
 
 # ---------------------------------------------------------------------------
 # Injury episodes and exercise correlation

@@ -112,7 +112,7 @@ def test_a_zip_without_kml_is_rejected(tmp_path):
 
 
 def test_an_unsupported_extension_is_ignored(tmp_path):
-    unknown = tmp_path / "activity.fit"
+    unknown = tmp_path / "activity.kml"
     unknown.write_text("irrelevant")
 
     assert parse_file(unknown) is None

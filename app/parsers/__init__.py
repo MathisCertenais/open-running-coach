@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from .fit import parse_fit
 from .gpx import parse_gpx
 from .kmz import parse_kmz
 from .model import Activity, Marker, TrackPoint  # re-exported for convenience
@@ -19,6 +20,7 @@ PARSERS = {
     ".kmz": parse_kmz,
     ".gpx": parse_gpx,
     ".tcx": parse_tcx,
+    ".fit": parse_fit,
 }
 
 SUPPORTED_EXTENSIONS = tuple(sorted(PARSERS.keys()))
@@ -39,6 +41,7 @@ __all__ = [
     "PARSERS",
     "SUPPORTED_EXTENSIONS",
     "parse_file",
+    "parse_fit",
     "parse_kmz",
     "parse_gpx",
     "parse_tcx",

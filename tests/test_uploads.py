@@ -10,6 +10,7 @@ import pytest
 
 from app import uploads
 from app.config import UPLOAD_ALLOWED_EXTENSIONS
+from tests.fixtures.make_fit import fit_bytes
 from tests.fixtures.make_gpx import gpx_text
 from tests.fixtures.make_kmz import kml_text
 from tests.fixtures.make_nutrition import nutrition_csv_text
@@ -61,6 +62,8 @@ def test_running_rejects_formats_it_cannot_parse():
         ("running", "run.kmz"),
         ("running", "run.gpx"),
         ("running", "run.tcx"),
+        ("running", "run.fit"),
+        ("running", "run.fit.gz"),
         ("nutrition", "days.csv"),
         ("nutrition", "export.json"),
         ("nutrition", "export.zip"),
@@ -108,9 +111,23 @@ def test_a_valid_kmz_is_accepted(tmp_path):
     assert uploads.validate_file("running", path) is True
 
 
+def test_a_valid_fit_is_accepted(tmp_path):
+    path = tmp_path / "run.fit"
+    path.write_bytes(fit_bytes(build_run()))
+
+    assert uploads.validate_file("running", path) is True
+
+
 def test_garbage_named_as_a_gpx_is_rejected(tmp_path):
     path = tmp_path / "run.gpx"
     path.write_bytes(b"not xml at all")
+
+    assert uploads.validate_file("running", path) is False
+
+
+def test_garbage_named_as_a_fit_is_rejected(tmp_path):
+    path = tmp_path / "run.fit"
+    path.write_bytes(b"not a fit file")
 
     assert uploads.validate_file("running", path) is False
 

@@ -1846,7 +1846,6 @@ async def api_upload(
             "imported",
             "duplicates",
             "skipped_no_gps",
-            "skipped_fit",
             "skipped_unreadable",
             "skipped_unreadable_names",
         ):
@@ -2158,7 +2157,7 @@ _WEB_MANIFEST: dict = {
     "name": "Coach Running",
     "short_name": "Coach",
     "description": (
-        "Running dashboard and coaching: import GPX, TCX or KMZ activities, "
+        "Running dashboard and coaching: import GPX, TCX, KMZ or FIT activities, "
         "track training load and follow your plan."
     ),
     "start_url": "/",
@@ -2199,6 +2198,7 @@ _WEB_MANIFEST: dict = {
                         ".kmz",
                         ".gpx",
                         ".tcx",
+                        ".fit",
                         ".zip",
                         "application/vnd.google-earth.kmz",
                         "application/gpx+xml",

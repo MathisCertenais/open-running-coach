@@ -4,9 +4,9 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 Local running-tracking dashboard, inspired by Strava. It reads your activity
-files in **KMZ** (OpenTracks), **GPX** or **TCX** format (e.g. Strava exports),
-computes your statistics, and displays the route on a map. Drop files into
-`data/running/` (see **Data folders & external connectors** below).
+files in **KMZ** (OpenTracks), **GPX**, **TCX** or **FIT** format (Strava and
+watch exports), computes your statistics, and displays the route on a map. Drop
+files into `data/running/` (see **Data folders & external connectors** below).
 
 ## Hosted instance
 
@@ -39,8 +39,8 @@ Deployment contract: `docs/adr/0010-multi-user-deployment.md` (workspaces),
 - 📊 Statistics: distance, moving time, average pace, elevation, max speed,
   heart rate (when present in the file)
 - 📝 Personal notes per run (persisted in `coach.db`)
-- ⬆️ **Drag and drop import**: drop KMZ/GPX/TCX activities, nutrition exports or
-  workout files into the Import view. Each zone only accepts the formats its
+- ⬆️ **Drag and drop import**: drop KMZ/GPX/TCX/FIT activities, nutrition exports
+  or workout files into the Import view. Each zone only accepts the formats its
   importer understands, and a file is parsed before it replaces anything.
 - 🧩 **Exercise-level sessions**: record what you actually did (leg press,
   hip flexor stretch…). Muscle groups are inferred from the name, and a hard
@@ -131,8 +131,8 @@ Deployment contract: `docs/adr/0010-multi-user-deployment.md` (workspaces),
   opens offline with a banner saying data cannot be refreshed; live data and
   `/api/*` are never cached or served stale.
 - 📤 **Android share target**: once installed on Android Chrome, share a GPX,
-  TCX, KMZ or ZIP file from another app straight to Coach Running; the file is
-  uploaded to the running import and the result shows on the Import view.
+  TCX, KMZ, FIT or ZIP file from another app straight to Coach Running; the file
+  is uploaded to the running import and the result shows on the Import view.
   iOS has no Web Share Target.
 
 ## Installation
@@ -192,7 +192,7 @@ model actually gives the better coaching answers is a separate question:
 
 ```
 open-running-coach/
-├── data/                 # Your activity files (KMZ / GPX / TCX); users/<hash>/ in server mode
+├── data/                 # Your activity files (KMZ / GPX / TCX / FIT); users/<hash>/ in server mode
 ├── coach.db              # SQLite database (notes, goals) — created automatically
 ├── .env.example          # Optional LLM coach configuration
 ├── Dockerfile            # Hosted image (COACH_MODE=server, non-root, multi-arch)
@@ -203,7 +203,7 @@ open-running-coach/
 └── app/
     ├── main.py           # FastAPI app + API routes
     ├── tenancy.py        # Per-identity workspace resolution (ADR-0010)
-    ├── parsers/          # Format parsers (kmz.py, gpx.py, tcx.py, model.py)
+    ├── parsers/          # Format parsers (kmz.py, gpx.py, tcx.py, fit.py, model.py)
     ├── connectors/       # External imports (OpenNutriTracker, generic CSV/JSON)
     ├── activity.py       # Basic statistics (distance, pace, elevation)
     ├── analysis.py       # Advanced analyses (splits, laps, zones, GAP, records…)
@@ -256,18 +256,25 @@ open-running-coach/
 
 ## Data format
 
-The app reads three formats and normalises them all to the same internal model:
+The app reads four formats and normalises them all to the same internal model:
 
 - **KMZ** (OpenTracks) — a ZIP containing `doc.kml`; trackpoints, speed,
   heart rate, cadence, point type, segments and markers.
 - **GPX** — universal export. A Strava "Download my data" archive keeps each
   activity in the format it was uploaded in — often `.fit.gz`, alongside
-  `.gpx`, `.gpx.gz` and `.tcx.gz` — not one `.gpx` per activity. Trackpoints,
-  elevation, time, heart rate/cadence from extensions; `<trkseg>` maps to
-  segments. Strava's numeric `<type>` codes are mapped (9 → running, 12 → trail
-  running).
+  `.gpx`, `.gpx.gz` and `.tcx.gz` — not one `.gpx` per activity; the ZIP import
+  reads them all. Trackpoints, elevation, time, heart rate/cadence from
+  extensions; `<trkseg>` maps to segments. Strava's numeric `<type>` codes are
+  mapped (9 → running, 12 → trail running).
 - **TCX** (Garmin) — explicit `<Lap>` elements map directly to segments;
   `<Sport>` maps to the activity type; heart rate, cadence and speed.
+- **FIT** (Garmin, Coros, Wahoo, Polar, Strava originals) — binary format read
+  with the standard library only. Record points carry GPS positions, altitude
+  (enhanced or legacy), speed, heart rate and cadence; the session supplies the
+  sport and start time. Compressed timestamps are supported, developer fields
+  and other messages are skipped, and the header and file CRC are checked so a
+  truncated or corrupt file is refused. All record points form one segment
+  (FIT laps are not read).
 
 When the same run is present in several files (e.g. OpenTracks KMZ *and* a
 Strava GPX), a fingerprint (first/last GPS timestamps + distance) deduplicates
@@ -275,7 +282,7 @@ them, keeping the richest copy. Formats without a speed array (GPX) fall back
 to positional speed for moving-time detection.
 
 > Heart rate and cadence are often absent; the app only displays them when
-> present. **FIT** is not yet supported (planned for later).
+> present.
 
 ## Data folders & external connectors
 
@@ -283,7 +290,7 @@ Data is split by domain:
 
 ```
 data/
-├── running/     # KMZ / GPX / TCX (OpenTracks, Strava, Garmin)
+├── running/     # KMZ / GPX / TCX / FIT (OpenTracks, Strava, Garmin, watches)
 ├── workout/     # strength / mobility / cross-training exports
 └── nutrition/   # nutrition exports (daily macros + weight)
 ```
@@ -397,13 +404,14 @@ runs), every parser and every connector.
 | `make_gpx.py` | Strava export: numeric `<type>`, no speed sensor, nested HR extension |
 | `make_tcx.py` | Garmin export: one `<Lap>` per lap, `HeartRateBpm`, `TPX/Speed` |
 | `make_kmz.py` | OpenTracks export: `<MultiTrack>`, parallel arrays, `IDLE` samples, no HR |
+| `make_fit.py` | Watch export: binary header/CRC, definition and data messages, optional compressed timestamps and developer fields |
 | `make_nutrition.py` | Waistline CSV (French headers, decimal comma) and JSON: meals, steps, weight |
 | `make_workout.py` | wger JSON and generic CSV: sessions with exercise summaries |
-| `track.py` | One canonical run rendered into all three activity formats |
+| `track.py` | One canonical run rendered into all four activity formats |
 
-`test_formats.py` parses the *same run* from GPX, TCX and KMZ and asserts that
-distance, moving time, pace zones and GAP agree, so a parser cannot drift away
-from the shared `Activity` model.
+`test_formats.py` parses the *same run* from GPX, TCX, KMZ and FIT and asserts
+that distance, moving time, pace zones and GAP agree, so a parser cannot drift
+away from the shared `Activity` model.
 
 To try the app on synthetic data in a fresh clone:
 

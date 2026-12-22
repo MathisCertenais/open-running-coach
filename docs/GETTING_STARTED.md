@@ -16,7 +16,8 @@ once.
 
 Put your activity files in `data/running/` and press **↻** (top right).
 
-- **Garmin** → export TCX or GPX.
+- **Garmin** → export FIT, TCX or GPX.
+- **Coros, Wahoo, Polar** → export FIT.
 - **OpenTracks** → KMZ.
 
 ### Exporting from Strava
@@ -24,12 +25,13 @@ Put your activity files in `data/running/` and press **↻** (top right).
 Strava has **no automatic export**: do it again when you want to update your
 runs. Open **strava.com** in a browser (not the mobile app):
 
-- **One run**: open it, menu "…", then **Export GPX**. Drop the file in the app.
+- **One run**: open it, menu "…", then **Export GPX** (or **Export original**
+  for a FIT file). Drop the file in the app.
 - **Your whole history**: **Settings → My Account → "Download or Delete Your
   Account"**, then request the download. Strava emails you a link. The archive
   keeps each activity in its original format — `.gpx`, `.gpx.gz`, `.tcx.gz`,
-  often `.fit.gz` — so drop the ZIP in the app as it is: it imports the formats
-  it supports and tells you what it skipped.
+  often `.fit.gz` — so drop the ZIP in the app as it is: it imports GPX, TCX,
+  KMZ and FIT files and tells you what it skipped.
 
 Help page:
 <https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data>

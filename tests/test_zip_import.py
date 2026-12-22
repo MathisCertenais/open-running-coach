@@ -16,6 +16,7 @@ import pytest
 from app import config, uploads
 from app.config import IDENTITY_HEADER
 from tests.asgi_client import request
+from tests.fixtures.make_fit import fit_bytes
 from tests.fixtures.make_gpx import gpx_text
 from tests.fixtures.make_tcx import tcx_text
 from tests.fixtures.track import build_run
@@ -248,18 +249,47 @@ def test_row3_a_run_without_gps_is_skipped_and_the_good_run_imported(tmp_path):
     assert sorted(path.name for path in tmp_path.iterdir()) == ["good.gpx"]
 
 
-def test_row4_only_fit_files_are_reported_as_unsupported(tmp_path):
-    archive = zip_bytes({"1.fit.gz": b"fit1", "2.fit.gz": b"fit2"})
+def test_row4_fit_members_are_imported_and_gz_members_stored_unzipped(tmp_path):
+    second = build_run(start=datetime(2026, 4, 13, 7, 30, tzinfo=timezone.utc))
+    archive = zip_bytes(
+        {"1.fit": fit_bytes(build_run()), "2.fit.gz": gz(fit_bytes(second))}
+    )
 
     stored = store(tmp_path, archive)
 
-    assert stored["imported"] == 0
-    assert stored["skipped_fit"] == 2
-    assert stored["filenames"] == []
-    assert list(tmp_path.iterdir()) == []
-    message = uploads.running_upload_summary(stored, "fr")
-    assert "2 fichiers FIT ignorés" in message
-    assert "pas encore pris en charge" in message
+    assert stored["imported"] == 2
+    assert stored["filenames"] == ["1.fit", "2.fit"]
+    assert "skipped_fit" not in stored
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["1.fit", "2.fit"]
+    assert uploads.validate_file("running", tmp_path / "1.fit")
+
+
+def test_a_corrupt_fit_member_is_skipped_and_counted(tmp_path):
+    archive = zip_bytes(
+        {"good.fit": fit_bytes(build_run()), "bad.fit.gz": gz(b"not a fit file")}
+    )
+
+    stored = store(tmp_path, archive)
+
+    assert stored["filenames"] == ["good.fit"]
+    assert stored["skipped_unreadable"] == 1
+    assert stored["skipped_unreadable_names"] == ["bad.fit"]
+
+
+def test_a_fit_without_gps_is_skipped_like_a_treadmill_run(tmp_path):
+    archive = zip_bytes(
+        {
+            "good.fit": fit_bytes(build_run()),
+            "treadmill.fit": fit_bytes(build_run(), with_gps=False),
+        }
+    )
+
+    stored = store(tmp_path, archive)
+
+    assert stored["imported"] == 1
+    assert stored["filenames"] == ["good.fit"]
+    assert stored["skipped_no_gps"] == 1
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["good.fit"]
 
 
 def test_a_tcx_gz_member_is_imported_unzipped(tmp_path):
@@ -325,7 +355,6 @@ def test_summary_is_one_short_bilingual_sentence():
     stored = {
         "imported": 42,
         "duplicates": 3,
-        "skipped_fit": 5,
         "skipped_no_gps": 1,
         "skipped_unreadable": 0,
     }
@@ -334,11 +363,10 @@ def test_summary_is_one_short_bilingual_sentence():
     french = uploads.running_upload_summary(stored, "fr")
 
     assert "42 runs imported" in english
-    assert "5 FIT files skipped" in english
+    assert "3 already present" in english
     assert "1 without GPS" in english
     assert "42 courses importées" in french
     assert "3 déjà présentes" in french
-    assert "5 fichiers FIT ignorés (format pas encore pris en charge)" in french
     assert "1 sans GPS" in french
     assert len(english) < 200
     assert len(french) < 200
@@ -358,11 +386,12 @@ def test_upload_endpoint_reports_counts_and_a_second_import_is_duplicate(
     second_run = gpx_text(
         build_run(start=datetime(2026, 4, 13, 7, 30, tzinfo=timezone.utc))
     ).encode("utf-8")
+    fit_run = build_run(start=datetime(2026, 4, 14, 7, 30, tzinfo=timezone.utc))
     archive = zip_bytes(
         {
             "1.gpx": gpx_bytes(),
             "2.gpx.gz": gz(second_run),
-            "3.fit.gz": b"fit",
+            "3.fit.gz": gz(fit_bytes(fit_run)),
         }
     )
     first = request(
@@ -373,13 +402,13 @@ def test_upload_endpoint_reports_counts_and_a_second_import_is_duplicate(
     )
     assert first.status_code == 200, first.text
     body = first.json()
-    assert body["imported"] == 2
-    assert body["skipped_fit"] == 1
-    assert "2 courses importées" in body["summary"]
-    assert "1 fichier FIT ignoré" in body["summary"]
+    assert body["imported"] == 3
+    assert "skipped_fit" not in body
+    assert "3 courses importées" in body["summary"]
+    assert "FIT" not in body["summary"]
     assert len(body["summary"]) < 200
     activities = request("GET", "/api/activities").json()["activities"]
-    assert len(activities) == 2
+    assert len(activities) == 3
 
     second = request(
         "POST",
@@ -389,8 +418,8 @@ def test_upload_endpoint_reports_counts_and_a_second_import_is_duplicate(
     )
     assert second.status_code == 200, second.text
     assert second.json()["imported"] == 0
-    assert second.json()["duplicates"] == 2
-    assert len(request("GET", "/api/activities").json()["activities"]) == 2
+    assert second.json()["duplicates"] == 3
+    assert len(request("GET", "/api/activities").json()["activities"]) == 3
 
 
 def test_too_large_upload_message_tells_the_runner_what_to_do(monkeypatch, tmp_path):

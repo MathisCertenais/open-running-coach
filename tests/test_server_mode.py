@@ -10,11 +10,12 @@ from __future__ import annotations
 import html
 import io
 import json
+import re
 import zipfile
 
 import pytest
 
-from app import tenancy
+from app import config, tenancy
 from app.config import IDENTITY_HEADER
 from app.tenancy import workspace_for, workspace_id
 from tests.asgi_client import request
@@ -359,7 +360,12 @@ def test_the_index_states_the_local_mode(local_mode):
     html = request("GET", "/").text
 
     assert 'data-mode="local"' in html
-    assert 'accept=".kmz,.gpx,.gpx.gz,.tcx,.tcx.gz,.zip"' in html
+    # The running file picker accepts exactly the formats the backend imports.
+    match = re.search(r'id="file-running"[^>]*\baccept="([^"]+)"', html)
+    assert match is not None
+    assert set(match.group(1).split(",")) == set(
+        config.UPLOAD_ALLOWED_EXTENSIONS["running"]
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -1,8 +1,9 @@
-"""Cross-format tests: the same run, exported by three different tools.
+"""Cross-format tests: the same run, exported by four different tools.
 
-GPX (Strava shape), TCX (Garmin shape) and KMZ (OpenTracks shape) carry the same
-positions, timestamps and speeds, so every statistic must agree. This is the
-test that catches a parser drifting away from the shared ``Activity`` model.
+GPX (Strava shape), TCX (Garmin shape), KMZ (OpenTracks shape) and FIT (watch
+shape) carry the same positions, timestamps and speeds, so every statistic must
+agree. This is the test that catches a parser drifting away from the shared
+``Activity`` model.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import pytest
 from app.activity import compute_stats
 from app.analysis import compute_gap, compute_pace_zones
 from app.parsers import parse_file
+from tests.fixtures.make_fit import write_fit
 from tests.fixtures.make_gpx import gpx_text, write_gpx
 from tests.fixtures.make_kmz import write_kmz
 from tests.fixtures.make_tcx import write_tcx
@@ -29,6 +31,7 @@ def parsed(tmp_path_factory):
         "gpx": parse_file(write_gpx(directory / "run.gpx", run)),
         "tcx": parse_file(write_tcx(directory / "run.tcx", run)),
         "kmz": parse_file(write_kmz(directory / "run.kmz", run, mark_idle=False)),
+        "fit": parse_file(write_fit(directory / "run.fit", run)),
     }
 
 
@@ -36,7 +39,10 @@ def test_every_format_parses(parsed):
     for name, activity in parsed.items():
         assert activity is not None, name
         assert len(activity.points) == EXPECTED_POINTS, name
-        assert len(activity.segments) == EXPECTED_SEGMENTS, name
+    for name in ("gpx", "tcx", "kmz"):
+        assert len(parsed[name].segments) == EXPECTED_SEGMENTS, name
+    # FIT records carry no lap boundaries in this reader: one segment.
+    assert [len(segment) for segment in parsed["fit"].segments] == [EXPECTED_POINTS]
 
 
 def test_activity_type_is_running_in_every_format(parsed):
@@ -85,6 +91,7 @@ def test_gap_agrees_across_formats(parsed):
 def test_heart_rate_is_read_only_where_the_format_has_it(parsed):
     assert any(p.hr is not None for p in parsed["gpx"].points)
     assert any(p.hr is not None for p in parsed["tcx"].points)
+    assert any(p.hr is not None for p in parsed["fit"].points)
     # OpenTracks exports omit heart rate entirely: see the data-quirk contract.
     assert all(p.hr is None for p in parsed["kmz"].points)
 
@@ -93,6 +100,7 @@ def test_speed_is_absent_from_gpx_and_derived_from_positions(parsed):
     assert all(p.speed is None for p in parsed["gpx"].points)
     assert all(p.speed is not None for p in parsed["kmz"].points)
     assert all(p.speed is not None for p in parsed["tcx"].points)
+    assert all(p.speed is not None for p in parsed["fit"].points)
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,6 @@
 """Shared data model and XML helpers for all activity parsers.
 
-Every parser (KMZ, GPX, TCX, future FIT) returns an :class:`Activity`, so the
+Every parser (KMZ, GPX, TCX, FIT) returns an :class:`Activity`, so the
 rest of the app is format-agnostic.
 """
 

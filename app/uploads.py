@@ -7,10 +7,9 @@ The contract is deliberately strict: a file must belong to a known category,
 carry an extension that category's importer understands, be smaller than
 `UPLOAD_MAX_BYTES`, and be **parsed successfully by the real importer** before it
 replaces anything on disk. A running ZIP is unpacked first: GPX, TCX, KMZ and
-gzip-compressed GPX/TCX entries are read, FIT files are counted as unsupported,
-and unreadable or GPS-less activity members are skipped and counted while
-security problems (unsafe paths, duplicate names, caps, unreadable archive)
-reject the whole archive.
+FIT entries, plain or gzip-compressed, are read, and unreadable or GPS-less
+activity members are skipped and counted while security problems (unsafe paths,
+duplicate names, caps, unreadable archive) reject the whole archive.
 
 User-facing rejection messages are available in English (default) and French
 (``lang="fr"``, ADR-0011); the tests pin the English wording.
@@ -40,9 +39,8 @@ from .scan import fingerprint_activity
 
 # Activity formats accepted inside a running archive (gzip variants decompress
 # to their plain extension before validation and storage).
-_RUNNING_ACTIVITY_EXTENSIONS = (".gpx", ".tcx", ".kmz")
-_GZIP_ACTIVITY_SUFFIXES = (".gpx.gz", ".tcx.gz")
-_FIT_SUFFIXES = (".fit", ".fit.gz")
+_RUNNING_ACTIVITY_EXTENSIONS = (".gpx", ".tcx", ".kmz", ".fit")
+_GZIP_ACTIVITY_SUFFIXES = (".gpx.gz", ".tcx.gz", ".fit.gz")
 _COPY_CHUNK_BYTES = 64 * 1024
 
 _MESSAGES: dict[str, dict[str, str]] = {
@@ -56,7 +54,7 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "archive_unreadable": "The archive could not be read",
         "archive_too_many_files": "The archive has more than {limit} files",
         "archive_too_large": "The archive expands beyond the import limit",
-        "archive_no_activities": "The archive contains no GPX, TCX or KMZ files",
+        "archive_no_activities": "The archive contains no GPX, TCX, KMZ or FIT files",
         "archive_duplicate_names": "The archive contains two files with the same name",
         "empty_file": "Empty file",
         "file_too_large": (
@@ -67,7 +65,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
             "The file was not recognised as {hint}. Accepted extensions: {accepted}."
         ),
         "hint_running": (
-            "an OpenTracks KMZ, a GPX, a Garmin TCX activity file, or a ZIP of them"
+            "an OpenTracks KMZ, a GPX, a Garmin TCX activity file, a FIT activity "
+            "file, or a ZIP of them"
         ),
         "hint_nutrition": "a nutrition export with daily rows: meals, steps or weight",
         "hint_workout": "a workout export with dated sessions",
@@ -82,7 +81,9 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "archive_unreadable": "L'archive n'a pas pu être lue",
         "archive_too_many_files": "L'archive contient plus de {limit} fichiers",
         "archive_too_large": "L'archive dépasse la limite d'import",
-        "archive_no_activities": "L'archive ne contient aucun fichier GPX, TCX ou KMZ",
+        "archive_no_activities": (
+            "L'archive ne contient aucun fichier GPX, TCX, KMZ ou FIT"
+        ),
         "archive_duplicate_names": "L'archive contient deux fichiers du même nom",
         "empty_file": "Fichier vide",
         "file_too_large": (
@@ -94,8 +95,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
             "Extensions acceptées : {accepted}."
         ),
         "hint_running": (
-            "une activité OpenTracks KMZ, un GPX, un fichier d'activité Garmin TCX "
-            "ou un ZIP de ceux-ci"
+            "une activité OpenTracks KMZ, un GPX, un fichier d'activité Garmin TCX, "
+            "un fichier d'activité FIT ou un ZIP de ceux-ci"
         ),
         "hint_nutrition": (
             "un export nutrition avec des lignes quotidiennes : repas, pas ou poids"
@@ -110,8 +111,6 @@ _RUNNING_SUMMARY: dict[str, dict[str, str]] = {
         "imported_other": "{n} runs imported",
         "duplicates_one": "{n} already present",
         "duplicates_other": "{n} already present",
-        "fit_one": "{n} FIT file skipped (format not supported yet)",
-        "fit_other": "{n} FIT files skipped (format not supported yet)",
         "no_gps_one": "{n} without GPS",
         "no_gps_other": "{n} without GPS",
         "unreadable_one": "{n} unreadable file",
@@ -123,8 +122,6 @@ _RUNNING_SUMMARY: dict[str, dict[str, str]] = {
         "imported_other": "{n} courses importées",
         "duplicates_one": "{n} déjà présente",
         "duplicates_other": "{n} déjà présentes",
-        "fit_one": "{n} fichier FIT ignoré (format pas encore pris en charge)",
-        "fit_other": "{n} fichiers FIT ignorés (format pas encore pris en charge)",
         "no_gps_one": "{n} sans GPS",
         "no_gps_other": "{n} sans GPS",
         "unreadable_one": "{n} fichier illisible",
@@ -358,8 +355,6 @@ def _copy_gzip_member(
 
 def _activity_member_kind(filename: str) -> str | None:
     lower = filename.lower()
-    if lower.endswith(_FIT_SUFFIXES):
-        return "fit"
     if lower.endswith(_GZIP_ACTIVITY_SUFFIXES):
         return "gzip"
     if Path(filename).suffix.lower() in _RUNNING_ACTIVITY_EXTENSIONS:
@@ -389,7 +384,6 @@ def _running_result(
     imported: int = 0,
     duplicates: int = 0,
     skipped_no_gps: int = 0,
-    skipped_fit: int = 0,
     skipped_unreadable: int = 0,
     skipped_unreadable_names: list[str] | None = None,
     filenames: list[str] | None = None,
@@ -406,7 +400,6 @@ def _running_result(
         "imported": imported,
         "duplicates": duplicates,
         "skipped_no_gps": skipped_no_gps,
-        "skipped_fit": skipped_fit,
         "skipped_unreadable": skipped_unreadable,
         "skipped_unreadable_names": (skipped_unreadable_names or [])[:5],
     }
@@ -420,8 +413,8 @@ def _extract_running_zip(
     Security problems reject the whole archive before anything reaches the data
     folder: unsafe paths, duplicate activity names, entry and expanded-size
     caps, an unreadable archive. A single activity member that cannot be parsed
-    or has no usable GPS is skipped and counted; FIT files are counted as
-    unsupported rather than rejecting the archive.
+    or has no usable GPS is skipped and counted rather than rejecting the
+    archive.
     """
     try:
         archive = zipfile.ZipFile(io.BytesIO(body))
@@ -465,18 +458,16 @@ def _extract_running_zip(
                 _msg(lang, "archive_too_many_files", limit=UPLOAD_ZIP_MAX_ENTRIES),
             )
 
-        read_members = [
-            (info, output_name, kind)
-            for info, output_name, kind in activity_members
-            if kind != "fit"
-        ]
-        names = [output_name for _, output_name, _ in read_members]
+        names = [output_name for _, output_name, _ in activity_members]
         if len({filename.lower() for filename in names}) != len(names):
             raise UploadError(400, _msg(lang, "archive_duplicate_names"))
-        if sum(info.file_size for info, _, _ in read_members) > UPLOAD_ZIP_MAX_BYTES:
+        if (
+            sum(info.file_size for info, _, _ in activity_members)
+            > UPLOAD_ZIP_MAX_BYTES
+        ):
             raise UploadError(400, _msg(lang, "archive_too_large"))
 
-        duplicates = skipped_no_gps = skipped_fit = skipped_unreadable = 0
+        duplicates = skipped_no_gps = skipped_unreadable = 0
         unreadable_names: list[str] = []
         seen = _existing_fingerprints(target_dir)
         accepted: list[tuple[Path, str]] = []
@@ -485,9 +476,6 @@ def _extract_running_zip(
             probe = Path(probe_dir)
             expanded = 0
             for info, output_name, kind in activity_members:
-                if kind == "fit":
-                    skipped_fit += 1
-                    continue
                 extracted = probe / output_name
                 try:
                     if kind == "gzip":
@@ -544,7 +532,6 @@ def _extract_running_zip(
         imported=len(accepted),
         duplicates=duplicates,
         skipped_no_gps=skipped_no_gps,
-        skipped_fit=skipped_fit,
         skipped_unreadable=skipped_unreadable,
         skipped_unreadable_names=unreadable_names,
         filenames=stored_names,
@@ -611,7 +598,6 @@ def _running_summary(stored: dict, lang: str = "en") -> str:
 
     add(int(stored.get("imported") or 0), "imported")
     add(int(stored.get("duplicates") or 0), "duplicates")
-    add(int(stored.get("skipped_fit") or 0), "fit")
     add(int(stored.get("skipped_no_gps") or 0), "no_gps")
     add(int(stored.get("skipped_unreadable") or 0), "unreadable")
     if not parts:

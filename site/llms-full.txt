@@ -1,0 +1,1565 @@
+# Coach Running — full text (FR + EN)
+
+> Generated from the HTML pages by site/tools/build_llms.py. Each page is
+> reproduced in its own language; its language code and canonical URL
+> precede the text.
+
+Site: https://running.mathiscertenais.com/ · Source: https://github.com/MathisCertenais/open-running-coach
+
+---
+
+## fr · Coach Running (français)
+
+- Language: fr
+- URL: https://running.mathiscertenais.com/
+- Title: Coach Running — analyse de course à pied open source
+- Last updated: 2026-12-22
+
+# Tu enregistres chacune de tes courses. Et tu ne sais toujours pas si tu en fais trop.
+
+Pour les coureurs qui enregistrent tout
+
+Coach Running lit les fichiers de ta montre — OpenTracks, Strava, Garmin — calcule les indicateurs que la littérature utilise vraiment, et te dit quoi faire pour ta prochaine course.
+
+[Rejoindre le programme pilote](https://running.mathiscertenais.com/pilote) [Voir le code (AGPL-3.0)](https://github.com/MathisCertenais/open-running-coach)
+
+- KMZ · GPX · TCX · FIT
+
+- 9 références publiées
+
+- 0 compte requis en local
+
+Le problème
+
+## Le problème n'est pas le manque de données. C'est le manque de réponses.
+
+Strava te montre une carte. Garmin te montre un widget. OpenTracks t'enregistre une trace. Aucun ne répond aux questions qui comptent vraiment :
+
+- Est-ce que je monte trop vite ?
+
+- Est-ce que j'augmente trop vite ?
+
+- Est-ce que je m'entraîne assez polarisé ?
+
+- Quel est mon niveau réel, et quel temps viser ?
+
+- Que faire les huit prochaines semaines ?
+
+Alors les fichiers s'empilent. 25 courses, 169 km, 16 h 55 de course en dix semaines — et zéro compréhension. Un fichier GPS n'est pas une réponse. C'est un relevé très précis de quelque chose que tu n'as pas encore compris.
+
+Un coach ? 100 € par mois, et il n'est pas là après chaque course. Un chatbot ? Il n'a pas tes chiffres. Il invente.
+
+L'histoire
+
+## Tout a commencé par un genou qui ne suivait pas.
+
+Mathis est coureur amateur. Il commence comme tout le monde : il lace ses chaussures et il sort. Jusqu'au mur des 10 km : la douleur. Un kinésithérapeute, des exercices, une radio, une échographie, un médecin du sport, et enfin un diagnostic — un **syndrome fémoro-patellaire**.
+
+Il se met alors à enregistrer ses courses avec OpenTracks, un tracker open source. Mais les fichiers s'accumulent, et il n'a ni le temps ni les compétences pour les analyser. C'est là qu'il construit Coach Running : un coach virtuel qui calcule ses propres indicateurs — VO2max, distribution d'intensité, charge d'entraînement, douleurs que tu as notées — à partir de ses propres données.
+
+Aujourd'hui, il arrive chez son kiné avec un rapport d'une page : dix semaines de courses, 168,8 km, 4 013 m de dénivelé, la charge chronique, la charge aiguë, la forme, la douleur ressentie séance par séance. *« Le kiné et moi, on lit le même fichier. »*
+
+[Lire l'histoire complète : comment un genou a donné naissance à un coach virtuel open source →](https://mathiscertenais.com/fr/insights/ai-lab-virtual-running-coach/)
+
+Le système
+
+## Trois étapes. Aucune boîte noire.
+
+### Importe ce que tu as déjà.
+
+Dépose tes fichiers KMZ (OpenTracks), GPX (Strava), TCX (Garmin) ou FIT (Coros, Wahoo, Polar), ou une archive ZIP. Les doublons entre deux sources sont détectés et fusionnés. En local, rien ne part sur un serveur.
+
+### Laisse l'app lire tes chiffres.
+
+Charge d'entraînement et ACWR, forme et fatigue (CTL/ATL/TSB), distribution 80/20, VO2max et temps prédits, RPE, douleur, splits, allures ajustées au dénivelé. Chaque indicateur est expliqué : sa formule, ce qu'il mesure, quoi en faire.
+
+### Agis.
+
+Un plan périodisé jusqu'à ta course — semaines, séances, zones d'allure, affûtage — un check-in de 30 secondes après chaque course, et un rapport d'une page à donner à ton kiné ou à ton coach.
+
+À l'écran
+
+## Regarde à quoi ressemble un entraînement lisible.
+
+Fais défiler pour voir les autres écrans →
+
+Les métriques
+
+## Les indicateurs qui comptent, et ton coach pour les lire.
+
+### Évolution de la charge — ACWR
+
+Montes-tu trop vite ? Le rapport entre tes 7 derniers jours de charge et les 28 jours précédents. La zone 0,8–1,3 est débattue et ce n'est pas un score de risque de blessure : il décrit à quelle vitesse ta charge change.
+
+### Ton coach IA — il lit tes chiffres, et te répond comme un coach.
+
+Demande-lui pourquoi ta charge a bondi, si tu es prêt pour un 10 km, ou de revoir ta semaine : il répond à partir de tes chiffres. En local seulement : il reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Désactivé sur la version hébergée.
+
+### Fitness, fatigue, forme — CTL/ATL/TSB
+
+Construis-tu une condition, ou brûles-tu du carburant ? Tu vois la tendance des semaines, pas seulement la dernière course.
+
+### Distribution d'intensité — 80/10/10
+
+Es-tu polarisé, ou coincé dans la zone grise ? Le temps passé dans chaque intensité, comparé à la cible.
+
+### VO2max & prédictions de course
+
+Ton plafond aérobie et tes temps réalistes, du 400 m au marathon — et la comparaison avec ce que tu as réellement couru.
+
+### RPE & check-in de 30 secondes
+
+Comment c'était vraiment — au-delà de l'allure. Effort ressenti, sommeil, stress, jambes, douleur localisée.
+
+### Splits, laps & GAP
+
+Le détail derrière chaque course : kilomètres, segments, efforts record, et allure corrigée du dénivelé.
+
+Minetti, 2002
+
+Pourquoi c'est fiable
+
+## Des formules publiées, pas des scores maison.
+
+Chaque métrique de Coach Running vient de la littérature. Pas de « score de préparation » inventé dans une nuit blanche : des modèles connus, cités, et recalculés sur tes données.
+
+- Banister EW, Calvert TW, Savage MV, Bach T (1975). A systems model of training for athletic performance.
+
+- Morton RH, Fitz-Clarke JR, Banister EW (1990). Modeling human performance in running.
+
+- Foster C, et al. (2001). A new approach to monitoring exercise training.
+
+- Gabbett TJ (2016). The training–injury prevention paradox.
+
+- Seiler S (2010). What is best practice for training intensity and duration distribution?
+
+- Daniels J. Daniels' Running Formula (VDOT).
+
+- Coggan A. Training and Racing with a Power Meter (CTL/ATL/TSB).
+
+- Riegel PS (1981). Athletic records and human endurance.
+
+- Minetti AE, et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes.
+
+Corrélation n'est pas causalité : les signaux sont à discuter avec un professionnel de santé, pas un diagnostic.
+
+Chaque terme est défini dans le [lexique](https://running.mathiscertenais.com/lexique) ; les guides détaillent l'[ACWR](https://running.mathiscertenais.com/guides/acwr), l'[export depuis Strava](https://running.mathiscertenais.com/guides/exporter-strava) et l'[auto-hébergement](https://running.mathiscertenais.com/guides/auto-heberger).
+
+Le périmètre
+
+## Ce que c'est / Ce que ce n'est pas
+
+### Ce que c'est
+
+- Coach Running est un outil open source d'analyse d'entraînement pour coureurs. Il lit tes fichiers d'activité (KMZ, GPX, TCX, FIT) et en tire la charge, l'évolution de la charge (ACWR), la forme (CTL/ATL/TSB), la distribution d'intensité, la VO2max, des prédictions de course et un plan d'entraînement.
+
+- Il tourne sur ta machine, sans compte, ou sur un petit serveur hébergé, sur invitation.
+
+- Son code est publié sous AGPL-3.0, et chaque indicateur nomme le modèle publié qu'il applique.
+
+### Ce que ce n'est pas
+
+- **Pas un dispositif médical.** Il ne diagnostique, ne traite ni ne prévient aucune blessure ; une douleur se discute avec un professionnel de santé.
+
+- **Pas un score de risque.** L'ACWR décrit la vitesse à laquelle ta charge change ; la zone 0,8–1,3 est débattue, et l'app l'affiche comme une évolution de charge, pas comme un risque de blessure.
+
+- **Pas un réseau social.** Pas de fil, pas de kudos, pas de publicité, pas de mesure d'audience, pas de revente.
+
+- **Pas de télémétrie.** En mode local, rien ne quitte ta machine.
+
+- **Pas une synchro Strava automatique.** Tu exportes tes fichiers depuis Strava et tu les importes ; Coach Running n'envoie jamais rien vers Strava.
+
+Confidentialité par conception
+
+## Ta montre enregistre. Ton téléphone transporte. Où vont tes données ?
+
+Tu peux utiliser Coach Running de deux façons. Voici ce qui est vrai dans chacune.
+
+### Sur ta machine
+
+- Version locale : rien ne part sur un serveur — ni cloud, ni télémétrie, ni rapport de plantage.
+
+- Aucun compte à créer.
+
+- L'app lit tes fichiers dans un dossier et écrit une base SQLite à côté.
+
+- Le coach IA est optionnel : il reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS.
+
+- Export complet de tes données et suppression immédiate.
+
+- Licence AGPL-3.0 : le code est public, auditable, et le restera.
+
+### Version hébergée (pilote)
+
+- Sur invitation, avec une connexion par code envoyé par email.
+
+- Tes fichiers, tes notes et tes données sont stockés sur le serveur chiffré (LUKS) de l'administrateur : un Mac mini chez lui, en France.
+
+- L'administrateur a accès à la machine et peut donc techniquement lire tes données.
+
+- Le coach IA est désactivé.
+
+- Export complet et suppression dans l'application.
+
+- Sur ton téléphone, l'application s'installe depuis le navigateur, sans magasin d'applications.
+
+- [Lire la notice : ce qui est enregistré, qui peut le lire, comment tout supprimer](https://running.mathiscertenais.com/confidentialite).
+
+Auto-hébergement
+
+## Auto-hébergement en 3 commandes
+
+Coach Running est libre et open source (AGPL-3.0). La variante hébergée tourne dans Docker derrière un tunnel Cloudflare et Access ; la variante locale demande Python et aucun compte.
+
+```
+git clone https://github.com/MathisCertenais/open-running-coach.git && cd open-running-coach
+printf 'TUNNEL_TOKEN=%s\n' 'TON_TOKEN_TUNNEL' > .env && chmod 600 .env
+docker compose up -d --build
+```
+
+`TON_TOKEN_TUNNEL` est le jeton d'un tunnel Cloudflare nommé. L'app ne publie aucun port : le conteneur du tunnel est la seule entrée. Étapes complètes, dossiers de données et sauvegardes : [auto-héberger Coach Running](https://running.mathiscertenais.com/guides/auto-heberger).
+
+L'offre
+
+## Programme pilote — accès gratuit, places limitées.
+
+Coach Running est déjà entre les mains de trois coureurs. Le programme pilote ouvre quelques places, sur candidature.
+
+- Ton entraînement analysé : tes fichiers importés, tes métriques, ton plan, ton rapport d'une page à montrer à ton kiné ou à ton coach.
+
+- Un échange direct avec l'auteur pour orienter la suite de l'outil.
+
+- Tes données restent les tiennes : export et suppression dans l'application.
+
+Ce que nous demandons : ton usage réel, et ton retour honnête.
+
+[Candidater au programme pilote](https://running.mathiscertenais.com/pilote) Version hébergée : tes fichiers et tes notes sont stockés sur le serveur chiffré de l'administrateur, en France, qui peut techniquement les lire. [Lire la notice d'information sur tes données](https://running.mathiscertenais.com/confidentialite).
+
+Questions fréquentes
+
+## Avant de courir.
+
+**C'est gratuit ?**
+
+Le code de Coach Running est ouvert et gratuit (AGPL-3.0) : tu peux l'installer et l'utiliser dès maintenant avec tes propres fichiers. Le programme pilote est gratuit lui aussi — ce sont les places qui sont limitées.
+
+**Quelles montres ou applications sont compatibles ?**
+
+Tout ce qui exporte en GPX, TCX, FIT ou KMZ : Garmin, Coros, Wahoo, Strava, OpenTracks, et la plupart des applications de suivi de course. Tu peux aussi déposer une archive ZIP de plusieurs fichiers.
+
+**Et l'intelligence artificielle ?**
+
+Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Elle est désactivée sur la version hébergée. Tu peux ne jamais l'activer.
+
+**Que deviennent mes données ?**
+
+En local, elles restent sur ta machine : pas de compte, pas de cloud, pas de télémétrie. Dans la version hébergée, elles sont stockées sur le serveur chiffré de l'administrateur, en France, qui peut techniquement les lire. Tu peux tout exporter et tout supprimer dans les deux cas. [Notice d'information sur tes données](https://running.mathiscertenais.com/confidentialite).
+
+**Est-ce un dispositif médical ?**
+
+Non. Coach Running est un outil d'entraînement. Il met en évidence des tendances et des signaux ; il ne diagnostique pas une blessure. Ce qu'il montre se discute avec un professionnel de santé.
+
+## Arrête de deviner. Regarde ce que disent tes dix dernières semaines.
+
+Importe tes fichiers, ouvre le coaching et crée ton plan.
+
+[Rejoindre le programme pilote](https://running.mathiscertenais.com/pilote) [Voir le code source](https://github.com/MathisCertenais/open-running-coach)
+
+---
+
+## en · Coach Running (English)
+
+- Language: en
+- URL: https://running.mathiscertenais.com/en/
+- Title: Coach Running — open-source running analysis & plans
+- Last updated: 2026-12-22
+
+# You record every run. And you still don't know whether you are doing too much.
+
+For runners who record everything
+
+Coach Running reads your watch files — OpenTracks, Strava, Garmin — computes the metrics the literature actually uses, and tells you what to do for your next race.
+
+[Join the pilot programme](https://running.mathiscertenais.com/en/pilot) [View the code (AGPL-3.0)](https://github.com/MathisCertenais/open-running-coach)
+
+- KMZ · GPX · TCX · FIT
+
+- 9 published references
+
+- 0 accounts required locally
+
+The problem
+
+## The problem isn't a lack of data. It's a lack of answers.
+
+Strava shows you a map. Garmin shows you a widget. OpenTracks records a track. None of them answers the questions that really matter:
+
+- Am I building up too fast?
+
+- Am I increasing too fast?
+
+- Am I training polarised enough?
+
+- What is my real level, and what time should I aim for?
+
+- What should I do over the next eight weeks?
+
+So the files pile up. 25 runs, 169 km, 16 h 55 of running in ten weeks — and zero understanding. A GPS file isn't an answer. It's a very precise record of something you haven't understood yet.
+
+A coach? €100 a month, and they're not there after every run. A chatbot? It doesn't have your numbers. It makes them up.
+
+The story
+
+## It all started with a knee that couldn't keep up.
+
+Mathis is an amateur runner. He starts like everyone else: he laces up and goes out. Then comes the 10 km wall: pain. A physiotherapist, exercises, an X-ray, an ultrasound, a sports doctor, and finally a diagnosis — a **patellofemoral pain syndrome**.
+
+He then starts recording his runs with OpenTracks, an open-source tracker. But the files pile up, and he has neither the time nor the skills to analyse them. So he builds Coach Running: a virtual coach that computes his own metrics — VO2max, intensity distribution, training load, the pain you logged — from his own data.
+
+Today he turns up at his physiotherapist's with a one-page report: ten weeks of runs, 168.8 km, 4,013 m of elevation gain, chronic load, acute load, form, and the pain felt session by session. *"The physio and I read the same file."*
+
+[Read the full story: how a knee gave birth to an open-source virtual coach →](https://mathiscertenais.com/fr/insights/ai-lab-virtual-running-coach/)
+
+The system
+
+## Three steps. No black box.
+
+### Import what you already have.
+
+Drop your KMZ (OpenTracks), GPX (Strava), TCX (Garmin) or FIT (Coros, Wahoo, Polar) files, or a ZIP archive. Duplicates between two sources are detected and merged. In local mode, nothing is sent to a server.
+
+### Let the app read your numbers.
+
+Training load and ACWR, form and fatigue (CTL/ATL/TSB), 80/20 distribution, VO2max and predicted times, RPE, pain, splits, grade-adjusted pace. Every metric is explained: its formula, what it measures, what to do with it.
+
+### Act.
+
+A periodised plan up to your race — weeks, sessions, pace zones, taper — a 30-second check-in after each run, and a one-page report to give to your physiotherapist or your coach.
+
+On screen
+
+## See what a readable training log looks like.
+
+Scroll to see the other screens →
+
+The metrics
+
+## The metrics that matter, and your coach to read them.
+
+### Load change — ACWR
+
+Are you ramping up too fast? The ratio of your last 7 days of load to the 28 days before them. The 0.8–1.3 zone is debated and this is not an injury-risk score: it describes how fast your load is changing.
+
+### Your AI coach — it reads your numbers and answers like a coach.
+
+Ask it why your load jumped, whether you are ready for a 10 km, or to review your week: it answers from your numbers. Local only: it receives your metrics and the text of your notes, never your GPS track. Disabled on the hosted version.
+
+### Fitness, fatigue, form — CTL/ATL/TSB
+
+Are you building fitness, or burning fuel? You see the trend over weeks, not just the last run.
+
+### Intensity distribution — 80/10/10
+
+Are you polarised, or stuck in the grey zone? Time spent at each intensity, compared with the target.
+
+### VO2max & race predictions
+
+Your aerobic ceiling and your realistic times, from 400 m to the marathon — and the comparison with what you actually ran.
+
+### RPE & 30-second check-in
+
+How it really felt — beyond pace. Perceived effort, sleep, stress, legs, localised pain.
+
+### Splits, laps & GAP
+
+The detail behind every run: kilometres, segments, record efforts, and pace corrected for elevation.
+
+Minetti, 2002
+
+Why it's reliable
+
+## Published formulas, not home-made scores.
+
+Every Coach Running metric comes from the literature. No "readiness score" invented in a sleepless night: known, cited models, recomputed on your data.
+
+- Banister EW, Calvert TW, Savage MV, Bach T (1975). A systems model of training for athletic performance.
+
+- Morton RH, Fitz-Clarke JR, Banister EW (1990). Modeling human performance in running.
+
+- Foster C, et al. (2001). A new approach to monitoring exercise training.
+
+- Gabbett TJ (2016). The training–injury prevention paradox.
+
+- Seiler S (2010). What is best practice for training intensity and duration distribution?
+
+- Daniels J. Daniels' Running Formula (VDOT).
+
+- Coggan A. Training and Racing with a Power Meter (CTL/ATL/TSB).
+
+- Riegel PS (1981). Athletic records and human endurance.
+
+- Minetti AE, et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes.
+
+Correlation is not causation: these signals are to be discussed with a health professional, not a diagnosis.
+
+Every term is defined in the [glossary](https://running.mathiscertenais.com/en/glossary); the guides cover [ACWR](https://running.mathiscertenais.com/en/guides/acwr), [exporting from Strava](https://running.mathiscertenais.com/en/guides/export-strava) and [self-hosting](https://running.mathiscertenais.com/en/guides/self-host).
+
+Scope
+
+## What it is / What it is not
+
+### What it is
+
+- Coach Running is an open-source training analysis tool for runners. It reads your activity files (KMZ, GPX, TCX, FIT) and turns them into load, load change (ACWR), form (CTL/ATL/TSB), intensity distribution, VO2max, race predictions and a training plan.
+
+- It runs on your machine, with no account, or on a small hosted server by invitation.
+
+- Its code is published under AGPL-3.0, and every metric names the published model behind it.
+
+### What it is not
+
+- **Not a medical device.** It does not diagnose, treat or prevent an injury; pain belongs with a health professional.
+
+- **Not a risk score.** ACWR describes how fast your training load is changing; the 0.8–1.3 zone is debated, and the app shows it as load change, not as an injury risk.
+
+- **Not a social network.** No feed, no kudos, no ads, no audience measurement, no resale.
+
+- **Not telemetry.** In local mode, nothing leaves your machine.
+
+- **Not an automatic Strava sync.** You export your files from Strava and import them; Coach Running never posts to Strava.
+
+Privacy by design
+
+## Your watch records. Your phone carries. Where does your data go?
+
+You can use Coach Running in two ways. Here is what is true in each.
+
+### On your machine
+
+- Local version: nothing is sent to a server — no cloud, no telemetry, no crash report.
+
+- No account to create.
+
+- The app reads your files in a folder and writes a SQLite database next to them.
+
+- The AI coach is optional: it receives your metrics and the text of your notes, never your GPS track.
+
+- Full export of your data and immediate deletion.
+
+- AGPL-3.0 licence: the code is public, auditable, and stays that way.
+
+### Hosted version (pilot)
+
+- By invitation, with sign-in by a code sent by email.
+
+- Your files, notes and data are stored on the administrator's encrypted server (LUKS): a Mac mini at his home, in France.
+
+- The administrator has access to the machine and can therefore technically read your data.
+
+- The AI coach is disabled.
+
+- Full export and deletion from inside the app.
+
+- On your phone, the app installs from the browser, with no app store.
+
+- [Read the notice: what is recorded, who can read it, how to delete everything](https://running.mathiscertenais.com/en/privacy).
+
+Self-hosting
+
+## Self-hosting in three commands
+
+Coach Running is free and open source (AGPL-3.0). The hosted variant runs in Docker behind a Cloudflare Tunnel and Access; the local variant needs Python and no account.
+
+```
+git clone https://github.com/MathisCertenais/open-running-coach.git && cd open-running-coach
+printf 'TUNNEL_TOKEN=%s\n' 'YOUR_TUNNEL_TOKEN' > .env && chmod 600 .env
+docker compose up -d --build
+```
+
+`YOUR_TUNNEL_TOKEN` is the token of a named Cloudflare Tunnel. The app publishes no port: the tunnel sidecar is the only way in. Full steps, data folders and backups: [Self-host Coach Running](https://running.mathiscertenais.com/en/guides/self-host).
+
+The offer
+
+## Pilot programme — free access, limited places.
+
+Coach Running is already in the hands of three runners. The pilot programme opens a few places, by application.
+
+- Your training analysed: your files imported, your metrics, your plan, your one-page report to show your physiotherapist or your coach.
+
+- A direct conversation with the author to steer where the tool goes next.
+
+- Your data stays yours: export and deletion in the app.
+
+What we ask: your real use, and your honest feedback.
+
+[Apply to the pilot programme](https://running.mathiscertenais.com/en/pilot) Hosted version: your files and notes are stored on the administrator's encrypted server, in France, who can technically read them. [Read the information notice on your data](https://running.mathiscertenais.com/en/privacy).
+
+Frequently asked questions
+
+## Before you run.
+
+**Is it free?**
+
+Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. The pilot programme is free too — places are what is limited.
+
+**Which watches or apps are compatible?**
+
+Anything that exports GPX, TCX, FIT or KMZ: Garmin, Coros, Wahoo, Strava, OpenTracks, and most running tracking apps. You can also drop a ZIP archive of several files.
+
+**What about artificial intelligence?**
+
+It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. It is disabled on the hosted version. You never have to enable it.
+
+**What happens to my data?**
+
+Locally, it stays on your machine: no account, no cloud, no telemetry. In the hosted version, it is stored on the administrator's encrypted server, in France, who can technically read it. You can export everything and delete everything in both cases. [Information notice on your data](https://running.mathiscertenais.com/en/privacy).
+
+**Is this a medical device?**
+
+No. Coach Running is a training tool. It highlights trends and signals; it does not diagnose an injury. What it shows is to be discussed with a health professional.
+
+## Stop guessing. Look at what your last ten weeks say.
+
+Import your files, open Coaching and create your plan.
+
+[Join the pilot programme](https://running.mathiscertenais.com/en/pilot) [View the source code](https://github.com/MathisCertenais/open-running-coach)
+
+---
+
+## fr · ACWR course à pied : ratio 7 j / 28 j
+
+- Language: fr
+- URL: https://running.mathiscertenais.com/guides/acwr
+- Title: ACWR course à pied : ratio 7 j / 28 j — Coach Running
+- Last updated: 2026-12-22
+
+# ACWR en course à pied : ce que le ratio 7 jours / 28 jours dit vraiment
+
+Guide · Les métriques
+
+L'ACWR (acute:chronic workload ratio) est le rapport entre ta charge des 7 derniers jours et la moyenne glissante de ta charge quotidienne sur 28 jours. Dans Coach Running, il décrit la vitesse à laquelle ta charge change — ce n'est pas une prédiction de blessure. La zone 0,8–1,3 dite « sweet spot » est débattue, et les données en course à pied ne permettent pas d'en faire un score de risque.
+
+## Comment Coach Running le calcule
+
+Coach Running construit une série de charge quotidienne à partir de tes fichiers de course, puis divise deux moyennes.
+
+- **Charge aiguë** : la charge moyenne des 7 derniers jours.
+
+- **Base** : la charge moyenne des 28 jours qui précèdent ces 7 jours, semaine aiguë exclue volontairement — l'inclure mettrait une partie du numérateur dans le dénominateur, le couplage critiqué par Lolli et al. (2019).
+
+- **Ratio** : charge aiguë ÷ base.
+
+La charge quotidienne ne vient que de tes courses :
+
+1. **La charge session-RPE** quand tu notes ton effort : ressenti × temps en mouvement (Foster et al., 2001), convertie dans l'unité des autres sources. Dès que 8 courses portent un RPE et une charge d'allure, la médiane de leur rapport s'applique ; avant, un ratio fixe de 2,2.
+
+1. **La charge cardiaque** quand le fichier contient une fréquence cardiaque exploitable : le temps dans cinq zones cardiaques, pondéré de 1 à 5.
+
+1. **La charge basée sur l'allure** sinon : le temps dans six zones d'allure, pondéré de 1 à 6, zones rapides comptant davantage.
+
+Le ratio apparaît quand 35 jours d'historique existent. Après plus de 7 jours sans activité enregistrée, il est masqué et remplacé par **Après une pause** — une pause n'est pas une baisse d'entraînement.
+
+## Les quatre bandes
+
+Les quatre bandes de l'évolution de la charge RatioBande moins de 0,8En baisse 0,8 à 1,3Stable 1,3 à 1,5En hausse 1,5 et plusForte hausse
+
+Les bandes décrivent la direction du changement — sous ta base, proche, nettement au-dessus, très au-dessus — pas ton état. Le « sweet spot » publié s'arrête à 1,3 et la « danger zone » publiée commence à 1,5 (Gabbett, 2016) ; la bande 1,3–1,5 se situe entre les deux, et Gabbett ne lui attache aucune estimation de risque — Coach Running non plus.
+
+## Ce que tu vois dans l'app
+
+Ouvre **Coaching → Évolution de la charge** : le ratio du moment, les deux moyennes qui le composent (aiguë 7 jours, chronique 28 jours) et son évolution. **Comment est-ce calculé ?** rappelle la formule, et une carte d'analyse dit ce qu'une forte hausse signifie — ta charge sur 7 jours en multiple des 28 jours précédents — et que cela décrit le changement, pas un risque de blessure.
+
+## Les limites, honnêtement
+
+- **Pas validé chez les coureurs.** La littérature est dominée par les sports collectifs, et Gabbett (2016) écrit que ses recommandations devraient être appliquées aux sports individuels « avec prudence ».
+
+- **Les cohortes de coureurs vont dans l'autre sens.** Chez 435 coureurs amateurs, un ACWR plus élevé allait avec une probabilité de blessure plus *faible* (Nakaoka et al., 2021).
+
+- **La règle des 30 % est fragile.** Les coureurs ayant augmenté leur distance hebdomadaire de plus de 30 % avaient plus de blessures liées à la distance, avec un intervalle de confiance qui franchit 1 ; les auteurs qualifient l'étude d'exploratoire (Nielsen et al., 2014). Une revue conclut que les données sont « très limitées » (Damsted et al., 2018).
+
+- **Le ratio est critiqué.** Remplacer la charge chronique réelle par des nombres aléatoires reproduisait la même association (Impellizzeri et al., 2021).
+
+- **Le calendrier compte.** Une sortie longue qui glisse hors de la fenêtre de 7 jours déplace le ratio sans changement d'entraînement ; lis les deux moyennes à côté du ratio, jamais le ratio seul.
+
+## Que faire d'une forte hausse
+
+Une forte hausse invite à regarder, pas à conclure.
+
+1. Compare les valeurs absolues : 1,5 avec 150 contre 100 n'est pas 1,5 avec 1 500 contre 1 000.
+
+1. Vérifie si le changement est dans ton entraînement ou tes relevés : une course sortie de la fenêtre, un retour de pause, une autre façon de noter ton effort.
+
+1. Si la charge a vraiment monté, tiens la semaine stable ; les plans de Coach Running progressent d'environ 10 % par semaine, avec une semaine allégée tous les quatre semaines.
+
+1. Ne le lis pas comme une prévision de blessure ; une douleur se discute avec un professionnel de santé.
+
+1. Lis-le à côté de ta forme, de ton sommeil et du ressenti de tes sorties.
+
+## Sources
+
+- Damsted C, Glad S, Nielsen RO, Sørensen H, Malisoux L. Is there evidence for an association between changes in training load and running-related injuries? A systematic review. *Int J Sports Phys Ther.* 2018;13(6):931–942. doi:10.26603/ijspt20180931
+
+- Foster C, Florhaug JA, Franklin J, Gottschall L, Hrovatin LA, Parker S, Doleshal P, Dodge C. A new approach to monitoring exercise training. *J Strength Cond Res.* 2001;15(1):109–115. doi:10.1519/00124278-200102000-00019
+
+- Gabbett TJ. The training-injury prevention paradox: should athletes be training smarter and harder? *Br J Sports Med.* 2016;50(5):273–280. doi:10.1136/bjsports-2015-095788
+
+- Impellizzeri FM, Woodcock S, Coutts AJ, Fanchini M, McCall A, Vigotsky AD. What role do chronic workloads play in the acute to chronic workload ratio? Time to dismiss ACWR and its underlying theory. *Sports Med.* 2021;51(4):581–592. doi:10.1007/s40279-020-01378-6
+
+- Lolli L, Batterham AM, Hawkins R, Kelly DM, Strudwick AJ, Thorpe RT, Gregson W, Atkinson G. Mathematical coupling causes spurious correlation within the conventional acute-to-chronic workload ratio calculations. *Br J Sports Med.* 2019;53(15):921–922. doi:10.1136/bjsports-2017-098110
+
+- Nakaoka G, Barboza SD, Verhagen E, van Mechelen W, Hespanhol L. The association between the acute:chronic workload ratio and running-related injuries in Dutch runners: a prospective cohort study. *Sports Med.* 2021;51(11):2437–2447. doi:10.1007/s40279-021-01483-0
+
+- Nielsen RO, Parner ET, Nohr EA, Sørensen H, Lind M, Rasmussen S. Excessive progression in weekly running distance and risk of running-related injuries: an association which varies according to type of injury. *J Orthop Sports Phys Ther.* 2014;44(10):739–747. doi:10.2519/jospt.2014.5164
+
+[Définition courte dans le lexique : évolution de la charge →](https://running.mathiscertenais.com/lexique#evolution-de-la-charge)
+
+[Guide suivant : exporter tes activités Strava vers Coach Running →](https://running.mathiscertenais.com/guides/exporter-strava)
+
+[← Retour à l'accueil](https://running.mathiscertenais.com/)
+
+---
+
+## fr · Exporter Strava en GPX ou ZIP
+
+- Language: fr
+- URL: https://running.mathiscertenais.com/guides/exporter-strava
+- Title: Exporter Strava en GPX ou ZIP — Coach Running
+- Last updated: 2026-12-22
+
+# Exporter tes activités Strava et les importer dans Coach Running
+
+Guide · Importer
+
+Strava n'a pas d'export automatique : tu exportes depuis strava.com dans un navigateur, pas depuis l'app mobile, puis tu importes le fichier dans Coach Running. Une activité s'exporte en GPX depuis son menu « … », tout ton historique se demande en ZIP dans tes paramètres Strava. Coach Running lit les deux.
+
+## Exporter une activité
+
+1. Ouvre **strava.com** dans un navigateur, pas dans l'app mobile, et ouvre l'activité.
+
+1. Ouvre le menu **« … »**.
+
+1. Choisis **Exporter en GPX**. Pour le fichier d'origine, choisis **Exporter l'original** (souvent un fichier FIT).
+
+1. Dépose le fichier téléchargé dans l'écran **Importer** de Coach Running, zone des activités de course — ou place-le dans `data/running/` et appuie sur **↻**.
+
+**Résultat :** la course apparaît dans **Activités** avec sa carte, ses splits et ses zones d'allure. Si la même course est déjà là depuis une autre source, Coach Running la signale comme déjà présente au lieu de l'importer deux fois.
+
+## Exporter tout ton historique
+
+1. Sur strava.com, ouvre **Settings → My Account → « Download or Delete Your Account »**.
+
+1. Demande le téléchargement. Strava t'envoie un lien par email quand l'archive est prête.
+
+1. Télécharge le ZIP et dépose-le tel quel dans l'écran **Importer** — ou dans `data/running/`, puis appuie sur **↻**.
+
+**Résultat :** Coach Running importe les activités trouvées et affiche une ligne par issue, par exemple « 12 courses importées. 3 déjà présentes. 1 fichier illisible. »
+
+## Ce que contient l'archive
+
+Le ZIP contient un dossier `activities` avec chaque activité dans le format dans lequel elle a été envoyée : `.gpx`, `.gpx.gz`, `.tcx.gz`, et souvent `.fit.gz` — pas un `.gpx` par activité. Le reste de l'archive (photos, fichiers CSV, autres dossiers) est ignoré à l'import.
+
+## Comment Coach Running l'importe
+
+- **Le gzip est lu.** Les `.gpx.gz`, `.tcx.gz` et `.fit.gz` sont décompressés et stockés décompressés.
+
+- **Le FIT est pris en charge.** Garmin, Coros, Wahoo, Polar et les originaux Strava passent dans le même import que GPX, TCX et KMZ.
+
+- **Les doublons sont comptés, pas importés.** Une course déjà présente dans ton dossier est reconnue par une empreinte (premier et dernier horodatage GPS plus distance) et signalée comme « déjà présente ».
+
+- **Les fichiers illisibles sont ignorés et comptés.** Un fichier corrompu ou tronqué est listé comme fichier illisible, et le reste de l'archive est quand même importé.
+
+- **Les fichiers sans GPS sont ignorés et comptés.** Une activité de tapis sans point de trace ne peut pas être dessinée.
+
+- **Les imports sont idempotents.** Réimporter un fichier inchangé n'importe rien de nouveau.
+
+- **Si l'archive est trop volumineuse**, l'import la refuse : décompresse-la et importe seulement le dossier `activities`, en plusieurs ZIP.
+
+## Mettre à jour plus tard
+
+Il n'y a pas d'export automatique chez Strava : synchroniser veut dire exporter de nouveau et importer de nouveau — retélécharger le ZIP ou exporter les nouvelles activités. Les courses déjà importées sont reconnues et comptées comme déjà présentes, donc rien n'est dupliqué.
+
+## Confidentialité
+
+Ton propre export Strava contient ton tracé complet, y compris le départ et l'arrivée que Strava cache aux autres. En mode local, les fichiers restent sur ta machine ; dans la version hébergée, ils sont stockés dans ton espace, comme décrit dans la [notice](https://running.mathiscertenais.com/confidentialite).
+
+## Source
+
+- Strava Help Center — [How do I export my Strava data?](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data)
+
+[Comprendre ce que devient ta charge : le guide de l'ACWR →](https://running.mathiscertenais.com/guides/acwr)
+
+[Guide suivant : auto-héberger Coach Running →](https://running.mathiscertenais.com/guides/auto-heberger)
+
+[← Retour à l'accueil](https://running.mathiscertenais.com/)
+
+---
+
+## fr · Auto-héberger Coach Running — mode local, Docker
+
+- Language: fr
+- URL: https://running.mathiscertenais.com/guides/auto-heberger
+- Title: Auto-héberger Coach Running — mode local, Docker
+- Last updated: 2026-12-22
+
+# Auto-héberger Coach Running : mode local et mode serveur Docker
+
+Guide · Installer
+
+Coach Running est une application open source d'analyse de course à pied : FastAPI et SQLite, Python 3.12 dans l'image Docker, et deux dépendances d'exécution seulement, `fastapi` et `uvicorn`. Elle tourne de deux façons : en **mode local**, un utilisateur sur une machine, sans compte ni télémétrie, ou en **mode serveur hébergé**, un espace par adresse email invitée derrière Cloudflare Tunnel et Access.
+
+## Mode local : une commande
+
+```
+git clone https://github.com/MathisCertenais/open-running-coach.git
+cd open-running-coach
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py
+```
+
+**Résultat :** l'app écoute sur `http://127.0.0.1:8000`. Dépose tes fichiers dans `data/running/` et appuie sur **↻**, ou passe par l'écran **Importer**. Aucun compte à créer, rien ne quitte la machine, aucune télémétrie n'est collectée.
+
+## Mode hébergé : trois commandes
+
+```
+git clone https://github.com/MathisCertenais/open-running-coach.git && cd open-running-coach
+printf 'TUNNEL_TOKEN=%s\n' 'TON_TOKEN_TUNNEL' > .env && chmod 600 .env
+docker compose up -d --build
+```
+
+**Résultat :** `docker compose ps` montre les services `app` et `tunnel` en marche. `TON_TOKEN_TUNNEL` est le jeton d'un tunnel Cloudflare nommé, trouvé dans le tableau de bord Cloudflare Zero Trust.
+
+`compose.yaml` fixe ce que tu devrais sinon configurer à la main :
+
+- `COACH_MODE=server`, `COACH_DATA_ROOT=/data` et `IDENTITY_HEADER=Cf-Access-Authenticated-User-Email` sur le service `app`.
+
+- Aucun port publié : le conteneur `cloudflared` est la seule entrée.
+
+- Un volume nommé `coach-data` monté sur `/data`, un utilisateur non root et un système de fichiers racine en lecture seule.
+
+Cloudflare doit router un nom d'hôte public vers `http://app:8000` et le protéger par une politique Access (code à usage unique par email) listant les adresses invitées. Le jeton du tunnel est secret : il vit dans `.env` (mode 600), jamais dans git ni dans l'image.
+
+Chaque adresse vérifiée obtient son propre espace, `data/users/<sha256(email)>`, avec son `coach.db` et ses dossiers `data/`. Le mode serveur désactive le coach IA, le registre de modèles, la synchronisation wger et la documentation d'API ; l'export du compte, la suppression et le partage avec un coach n'existent qu'en mode serveur. Le fichier compose exige `TUNNEL_TOKEN` même si tu ne veux que le service `app`, et l'image est construite pour le mode serveur : pour un seul utilisateur, le mode local est plus simple.
+
+## Dossiers de données
+
+Les trois dossiers de données de Coach Running DossierContenu `data/running/`fichiers d'activité KMZ, GPX, TCX, FIT, ou archives ZIP `data/nutrition/`exports nutrition (macros du jour, poids, pas) `data/workout/`exports de renforcement, mobilité et cross-training
+
+Les imports sont idempotents : un fichier inchangé n'est jamais importé deux fois. En mode serveur, les trois dossiers vivent dans chaque espace.
+
+## Formats pris en charge
+
+KMZ (OpenTracks), GPX, TCX et FIT (Garmin, Coros, Wahoo, Polar, originaux Strava), plus les archives ZIP ; les variantes gzip d'une archive sont lues. Chaque fichier est analysé avant de remplacer quoi que ce soit, et les fichiers illisibles ou sans GPS sont ignorés et comptés.
+
+## Sauvegardes et exports
+
+- **Mode local** : copie `coach.db` et le dossier `data/`. L'application de bureau packagée garde les deux dans `~/CoachRunning/`.
+
+- **Mode hébergé** : *Télécharger toutes mes données* renvoie tout l'espace en un ZIP, contenant `coach.db` et les fichiers de données ; le volume nommé `coach-data` contient tous les espaces.
+
+- **Rapport** : une page pour un coach ou un kinésithérapeute, téléchargeable en Markdown ou imprimable en PDF.
+
+## Configuration
+
+Variables d'environnement de Coach Running VariableRôle `COACH_MODE``local` (défaut) ou `server` `COACH_DATA_ROOT`racine des données ; `/data` dans le conteneur `IDENTITY_HEADER`en-tête portant l'email vérifié ; `Cf-Access-Authenticated-User-Email` par défaut `COACH_TIMEZONE`zone IANA pour les jours locaux, ex. `Europe/Paris` ; par défaut la zone de la machine en local, `Europe/Paris` en serveur `TUNNEL_TOKEN`lu par le service `tunnel` depuis `.env`
+
+## Coach IA optionnel : en local seulement
+
+Le coach conversationnel est optionnel et jamais requis : l'app fonctionne entièrement hors ligne. Configure les modèles dans `models.json` et les clés dans `.env` ou l'environnement, ou utilise un point de terminaison Ollama local. Seules les métriques dérivées et le texte de tes notes sont envoyées — jamais ton tracé GPS. Le coach IA est désactivé en mode serveur.
+
+## Licence et confidentialité
+
+Coach Running est publié sous **AGPL-3.0** : tu peux l'utiliser, l'étudier, le modifier et le redistribuer, à condition que les œuvres dérivées restent sous la même licence. Le mode local stocke tout sur ta machine et ne collecte rien. L'installation hébergée de référence stocke les données de chaque utilisateur dans un répertoire chiffré (disque LUKS) et s'appuie sur la [notice de confidentialité](https://running.mathiscertenais.com/confidentialite) publiée avec l'application.
+
+## Sources
+
+- Dépôt Coach Running — [README.md](https://github.com/MathisCertenais/open-running-coach#readme) : sections Installation, Run et mode hébergé.
+
+- Dépôt Coach Running — [compose.yaml](https://github.com/MathisCertenais/open-running-coach/blob/main/compose.yaml) : services `app` et `tunnel`, aucun port publié.
+
+- Dépôt Coach Running — ADR-0012, [docs/adr/0012-hosted-topology.md](https://github.com/MathisCertenais/open-running-coach/blob/main/docs/adr/0012-hosted-topology.md) : topologie hébergée (Cloudflare, Pages, Tunnel, Access).
+
+## Pour aller plus loin
+
+- [Exporter ses activités Strava](https://running.mathiscertenais.com/guides/exporter-strava)
+
+- [Ce que dit vraiment l'ACWR](https://running.mathiscertenais.com/guides/acwr)
+
+- [Lexique du coach running](https://running.mathiscertenais.com/lexique)
+
+[← Retour à l'accueil](https://running.mathiscertenais.com/)
+
+---
+
+## en · ACWR running: 7-day vs 28-day load
+
+- Language: en
+- URL: https://running.mathiscertenais.com/en/guides/acwr
+- Title: ACWR running: 7-day vs 28-day load — Coach Running
+- Last updated: 2026-12-22
+
+# ACWR in running: what the 7-day / 28-day load ratio really says
+
+Guide · The metrics
+
+The acute:chronic workload ratio (ACWR) is the ratio of your acute load over the last 7 days to a chronic rolling average of your daily load over 28 days. In Coach Running it describes how fast your training load is changing — it is not an injury predictor. The 0.8–1.3 range often called a "sweet spot" is debated, and the running evidence does not support it as a risk score.
+
+## How Coach Running computes it
+
+Coach Running builds one daily training-load series from your running files, then divides two averages.
+
+- **Acute load**: mean daily load over the last 7 days.
+
+- **Baseline**: mean daily load over the 28 days before those 7, which excludes the acute week on purpose — including it makes the denominator partly the numerator, the coupling criticised by Lolli et al. (2019).
+
+- **Ratio**: acute load ÷ baseline.
+
+Daily load comes from your runs only:
+
+1. **Session-RPE load** when you log an effort: rating × moving time in minutes (Foster et al., 2001), converted to the other sources' unit. Once 8 runs carry an RPE and a pace load, their median ratio is used; before that, a fixed 2.2 applies, so one logged RPE does not jump the curve.
+
+1. **Heart-rate load** when the file has usable heart-rate samples: time in five heart-rate zones, weighted 1 to 5.
+
+1. **Pace-based load** otherwise: time in six pace zones, weighted 1 to 6, faster zones counting more.
+
+The ratio appears once 35 days of history exist. After more than 7 days without an activity it is withheld as **After a break** — a pause is not a decrease in training.
+
+## The four bands
+
+The four load-change bands RatioBand below 0.8Ramping down 0.8 to 1.3Steady 1.3 to 1.5Ramping up 1.5 and aboveSharp increase
+
+Bands describe the direction of the change — below your baseline, close to it, clearly above it, far above it — not your condition. The published "sweet spot" ends at 1.3 and the published "danger zone" starts at 1.5 (Gabbett, 2016); the 1.3–1.5 band sits between them, and Gabbett attaches no risk estimate to it — neither does Coach Running.
+
+## What you see in the app
+
+Open **Coaching → Load change**: the current ratio, the two averages behind it (acute 7 days, chronic 28 days) and the ratio over time. **How is this computed?** restates the formula, and an insight card says what a sharp increase means — your 7-day load as a multiple of the previous 28 days, and that this describes the change, not an injury risk.
+
+## The limits, honestly
+
+- **Not validated in runners.** The literature is dominated by team sports, and Gabbett (2016) wrote that applying his recommendations to individual-sport athletes "should be performed with caution".
+
+- **Running cohorts point the other way.** In 435 recreational runners, a higher ACWR went with a *lower* injury probability (Nakaoka et al., 2021).
+
+- **The 30% rule is weak.** Runners who raised weekly distance by more than 30% had more distance-related injuries, with a confidence interval crossing one; the authors call the study exploratory (Nielsen et al., 2014). A review found "very limited evidence" for a sudden load change and running-related injury (Damsted et al., 2018).
+
+- **The ratio is criticised.** Replacing the real chronic load with random numbers reproduced the same association (Impellizzeri et al., 2021).
+
+- **Calendar effects are real.** A long run slipping outside the 7-day window moves the ratio with no change in training; read the two averages next to the ratio, never the ratio alone.
+
+## What to do with a sharp increase
+
+A sharp increase is a prompt to look, not a verdict.
+
+1. Compare absolute values: 1.5 from 150 against 100 is not 1.5 from 1,500 against 1,000.
+
+1. Check whether the change is in your training or your records: a run out of the window, a return from a break, a change in how you log effort.
+
+1. If training really rose, hold the week steady; Coach Running's plans progress by about 10% per week, with a deload every fourth week.
+
+1. Do not read it as an injury forecast; pain belongs with a health professional.
+
+1. Read it next to form, sleep and how the runs felt.
+
+## References
+
+- Damsted C, Glad S, Nielsen RO, Sørensen H, Malisoux L. Is there evidence for an association between changes in training load and running-related injuries? A systematic review. *Int J Sports Phys Ther.* 2018;13(6):931–942. doi:10.26603/ijspt20180931
+
+- Foster C, Florhaug JA, Franklin J, Gottschall L, Hrovatin LA, Parker S, Doleshal P, Dodge C. A new approach to monitoring exercise training. *J Strength Cond Res.* 2001;15(1):109–115. doi:10.1519/00124278-200102000-00019
+
+- Gabbett TJ. The training-injury prevention paradox: should athletes be training smarter and harder? *Br J Sports Med.* 2016;50(5):273–280. doi:10.1136/bjsports-2015-095788
+
+- Impellizzeri FM, Woodcock S, Coutts AJ, Fanchini M, McCall A, Vigotsky AD. What role do chronic workloads play in the acute to chronic workload ratio? Time to dismiss ACWR and its underlying theory. *Sports Med.* 2021;51(4):581–592. doi:10.1007/s40279-020-01378-6
+
+- Lolli L, Batterham AM, Hawkins R, Kelly DM, Strudwick AJ, Thorpe RT, Gregson W, Atkinson G. Mathematical coupling causes spurious correlation within the conventional acute-to-chronic workload ratio calculations. *Br J Sports Med.* 2019;53(15):921–922. doi:10.1136/bjsports-2017-098110
+
+- Nakaoka G, Barboza SD, Verhagen E, van Mechelen W, Hespanhol L. The association between the acute:chronic workload ratio and running-related injuries in Dutch runners: a prospective cohort study. *Sports Med.* 2021;51(11):2437–2447. doi:10.1007/s40279-021-01483-0
+
+- Nielsen RO, Parner ET, Nohr EA, Sørensen H, Lind M, Rasmussen S. Excessive progression in weekly running distance and risk of running-related injuries: an association which varies according to type of injury. *J Orthop Sports Phys Ther.* 2014;44(10):739–747. doi:10.2519/jospt.2014.5164
+
+[Short definition in the glossary: load change →](https://running.mathiscertenais.com/en/glossary#load-change)
+
+[Next guide: export your Strava runs to Coach Running →](https://running.mathiscertenais.com/en/guides/export-strava)
+
+[← Back to home](https://running.mathiscertenais.com/en/)
+
+---
+
+## en · Export Strava in GPX or ZIP
+
+- Language: en
+- URL: https://running.mathiscertenais.com/en/guides/export-strava
+- Title: Export Strava in GPX or ZIP — Coach Running
+- Last updated: 2026-12-22
+
+# Export Strava to Coach Running: GPX for one run, ZIP for your history
+
+Guide · Import
+
+Strava has no automatic export: you export from strava.com in a browser, not from the mobile app, then import the file into Coach Running. Export one activity as GPX from its "…" menu, or request your whole history as a ZIP in your Strava settings. Coach Running reads both.
+
+## Export one activity
+
+1. Open **strava.com** in a browser, not the mobile app, and open the activity.
+
+1. Open the **"…"** menu.
+
+1. Choose **Export GPX**. For the original file, choose **Export original** (often a FIT file).
+
+1. Drop the downloaded file into Coach Running's **Import** view, in the running activities zone — or put it in `data/running/` and press **↻**.
+
+**Result:** the run appears in **Activities** with its map, splits and pace zones. If the same run is already there from another source, Coach Running reports it as already present instead of importing it twice.
+
+## Export your whole history
+
+1. On strava.com, open **Settings → My Account → "Download or Delete Your Account"**.
+
+1. Request the download. Strava emails you a link when the archive is ready.
+
+1. Download the ZIP and drop it, unchanged, into the **Import** view — or into `data/running/`, then press **↻**.
+
+**Result:** Coach Running imports the activities it finds and prints one line per outcome, for example "12 runs imported. 3 already present. 1 unreadable file."
+
+## What the archive contains
+
+The ZIP holds an `activities` folder with each activity in the format it was uploaded in: `.gpx`, `.gpx.gz`, `.tcx.gz`, and often `.fit.gz` — not one `.gpx` per activity. The rest of the archive (photos, CSV files, other folders) is ignored on import.
+
+## How Coach Running imports it
+
+- **Gzip is read.** `.gpx.gz`, `.tcx.gz` and `.fit.gz` are decompressed and stored unzipped.
+
+- **FIT is supported.** Garmin, Coros, Wahoo, Polar and Strava originals are read in the same import as GPX, TCX and KMZ.
+
+- **Duplicates are counted, not imported.** A run already in your folder is recognised by a fingerprint (first and last GPS timestamps plus distance) and reported as "already present".
+
+- **Unreadable files are skipped and counted.** A corrupt or truncated file is listed as an unreadable file, and the rest of the archive is still imported.
+
+- **Files without GPS are skipped and counted.** A treadmill activity with no track point cannot be drawn.
+
+- **Imports are idempotent.** Re-importing an unchanged file imports nothing new.
+
+- **If the archive is too large**, the import refuses it: unzip it and import only the activities folder, in several ZIP files.
+
+## Updating later
+
+There is no automatic export in Strava, so sync means exporting again and importing again: re-download the ZIP or export the new activities. Runs already imported are recognised and counted as already present, so nothing is duplicated.
+
+## Privacy
+
+Your own Strava export contains your full track, including the start and finish that Strava hides from other people. In local mode the files stay on your machine; in the hosted version they are stored in your workspace, as described in the [privacy notice](https://running.mathiscertenais.com/en/privacy).
+
+## Source
+
+- Strava Help Center — [How do I export my Strava data?](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data)
+
+[Understand what your load becomes: the ACWR guide →](https://running.mathiscertenais.com/en/guides/acwr)
+
+[Next guide: self-host Coach Running →](https://running.mathiscertenais.com/en/guides/self-host)
+
+[← Back to home](https://running.mathiscertenais.com/en/)
+
+---
+
+## en · Self-host Coach Running — local or Docker server
+
+- Language: en
+- URL: https://running.mathiscertenais.com/en/guides/self-host
+- Title: Self-host Coach Running — local or Docker server
+- Last updated: 2026-12-22
+
+# Self-host Coach Running: local mode and Docker server mode
+
+Guide · Install
+
+Coach Running is an open-source running analysis app: FastAPI and SQLite, Python 3.12 in the container image, and only two runtime dependencies, `fastapi` and `uvicorn`. It runs in two ways: **local mode**, one user on one machine with no account and no telemetry, or **hosted server mode**, one workspace per invited email behind Cloudflare Tunnel and Access.
+
+## Local mode: one command
+
+```
+git clone https://github.com/MathisCertenais/open-running-coach.git
+cd open-running-coach
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py
+```
+
+**Result:** the app listens on `http://127.0.0.1:8000`. Drop your files in `data/running/` and press **↻**, or use the **Import** view. There is no account to create, nothing leaves the machine, and no telemetry is collected.
+
+## Hosted mode: three commands
+
+```
+git clone https://github.com/MathisCertenais/open-running-coach.git && cd open-running-coach
+printf 'TUNNEL_TOKEN=%s\n' 'YOUR_TUNNEL_TOKEN' > .env && chmod 600 .env
+docker compose up -d --build
+```
+
+**Result:** `docker compose ps` shows the `app` and `tunnel` services running. `YOUR_TUNNEL_TOKEN` is the token of a named Cloudflare Tunnel, found in the Cloudflare Zero Trust dashboard.
+
+`compose.yaml` sets what you would otherwise configure by hand:
+
+- `COACH_MODE=server`, `COACH_DATA_ROOT=/data` and `IDENTITY_HEADER=Cf-Access-Authenticated-User-Email` on the `app` service.
+
+- No published port: the `cloudflared` sidecar is the only way in.
+
+- A named volume `coach-data` mounted on `/data`, a non-root user and a read-only root filesystem.
+
+Cloudflare must route a public hostname to `http://app:8000` and protect it with an Access policy (one-time PIN by email) listing the invited addresses. The tunnel token is secret: it lives in `.env` (mode 600), never in git or in the image.
+
+Each verified email gets its own workspace, `data/users/<sha256(email)>`, holding its own `coach.db` and `data/` folders. Server mode disables the AI coach, the model registry, the wger pull and the API docs; the account export, deletion and coach roster sharing exist only in server mode. The compose file requires `TUNNEL_TOKEN` even if you only want the app service, and the image is built for server mode: for a single user, local mode is simpler.
+
+## Data folders
+
+The three Coach Running data folders FolderContent `data/running/`KMZ, GPX, TCX, FIT activity files, or ZIP archives of them `data/nutrition/`nutrition exports (daily macros, weight, steps) `data/workout/`strength, mobility and cross-training exports
+
+Imports are idempotent: an unchanged file is never imported twice. In server mode the same three folders live inside each workspace.
+
+## Supported formats
+
+KMZ (OpenTracks), GPX, TCX and FIT (Garmin, Coros, Wahoo, Polar, Strava originals), plus ZIP archives; gzip variants inside an archive are read. Files are parsed before they replace anything, and unreadable or GPS-less files are skipped and counted.
+
+## Backups and exports
+
+- **Local mode**: copy `coach.db` and the `data/` folder. The packaged desktop app keeps both in `~/CoachRunning/`.
+
+- **Hosted mode**: *Download all my data* returns the whole workspace as one ZIP, containing `coach.db` and the data files; the named volume `coach-data` holds every workspace.
+
+- **Report**: a one-page summary for a coach or physiotherapist, downloadable as Markdown or printed to PDF.
+
+## Configuration
+
+Coach Running environment variables VariableRole `COACH_MODE``local` (default) or `server` `COACH_DATA_ROOT`data root; `/data` in the container `IDENTITY_HEADER`header carrying the verified email; defaults to `Cf-Access-Authenticated-User-Email` `COACH_TIMEZONE`IANA zone for local days, e.g. `Europe/Paris`; defaults to the machine zone in local mode and `Europe/Paris` in server mode `TUNNEL_TOKEN`read by the `tunnel` service from `.env`
+
+## Optional AI coach: local mode only
+
+The conversational coach is opt-in and never required: the app works fully offline. Configure models in `models.json` and keys in `.env` or the environment, or use a local Ollama endpoint. Only derived metrics and the text of your notes are sent — never your GPS track. The AI coach is disabled in server mode.
+
+## Licence and privacy
+
+Coach Running is released under **AGPL-3.0**: you may use, study, modify and redistribute it, provided derivative works stay under the same licence. Local mode stores everything on your machine and collects nothing. The reference hosted setup stores each user's data in an encrypted directory (LUKS disk) and relies on the [privacy notice](https://running.mathiscertenais.com/en/privacy) published with the app.
+
+## References
+
+- Coach Running repository — [README.md](https://github.com/MathisCertenais/open-running-coach#readme): Installation, Run and hosted mode sections.
+
+- Coach Running repository — [compose.yaml](https://github.com/MathisCertenais/open-running-coach/blob/main/compose.yaml): `app` and `tunnel` services, no published port.
+
+- Coach Running repository — ADR-0012, [docs/adr/0012-hosted-topology.md](https://github.com/MathisCertenais/open-running-coach/blob/main/docs/adr/0012-hosted-topology.md): hosted topology (Cloudflare, Pages, Tunnel, Access).
+
+## Next steps
+
+- [Export Strava to Coach Running](https://running.mathiscertenais.com/en/guides/export-strava)
+
+- [What ACWR really says](https://running.mathiscertenais.com/en/guides/acwr)
+
+- [Running coaching glossary](https://running.mathiscertenais.com/en/glossary)
+
+[← Back to home](https://running.mathiscertenais.com/en/)
+
+---
+
+## fr · Lexique running : 21 termes
+
+- Language: fr
+- URL: https://running.mathiscertenais.com/lexique
+- Title: Lexique running : 21 termes — Coach Running
+- Last updated: 2026-12-22
+
+# Lexique du coach running : les termes de l'entraînement expliqués
+
+Lexique
+
+Ce lexique définit, en une ou deux phrases chacun, les termes que Coach Running emploie à l'écran, dans ses calculs et dans sa documentation.
+
+## Enregistrement et course
+
+**Activité**
+
+Une course enregistrée, lue depuis un fichier. Une séance est une unité d'entraînement planifiée, pas une course enregistrée.
+
+**Tour**
+
+Le nom affiché d'une portion continue de points de trace dans une activité, délimitée par un départ et un arrêt manuels. Un split est une tranche de distance fixe calculée après coup, en général un kilomètre.
+
+**Temps en mouvement**
+
+La durée pendant laquelle tu te déplaçais réellement, pauses et trous anormalement longs exclus. Le temps écoulé est la durée totale, pauses comprises.
+
+**Meilleur effort**
+
+Le temps le plus rapide contenu dans une activité sur l'une des distances de référence (400 m, 1 km, 1 mile, 5 km, 10 km, semi-marathon, marathon), où qu'il se situe dans l'activité, mesuré en temps en mouvement.
+
+## Intensité
+
+**Zone d'allure**
+
+Une des six zones d'allure, de la récupération (Z1) au sprint (Z6), utilisée pour classer le temps passé à une intensité donnée sans fréquence cardiaque.
+
+**GAP (allure ajustée au dénivelé)**
+
+Une allure recalculée en effort équivalent sur le plat, pour comparer une sortie vallonnée à une sortie plate.
+
+**Distribution d'intensité (80/20)**
+
+La répartition du temps d'entraînement entre trois groupes de zones — facile (Z1–Z2), modérée (Z3) et intense (Z4–Z6) — comparée à la cible 80 % facile, 10 % modéré, 10 % intense.
+
+## Charge et forme
+
+**Charge d'entraînement (TL)**
+
+Un nombre unique par jour, exprimant le stress d'entraînement contenu dans cette journée, comparable d'un jour et d'une semaine à l'autre.
+
+**Charge basée sur l'allure**
+
+Charge dérivée automatiquement du temps passé dans chaque zone d'allure, pondérée pour que les zones rapides comptent davantage. Elle sert quand aucun RPE n'est noté et qu'aucune fréquence cardiaque exploitable n'existe.
+
+**Charge basée sur la fréquence cardiaque**
+
+Charge dérivée automatiquement du temps passé dans chaque zone cardiaque, pondérée pour que les zones dures comptent davantage. Elle sert quand aucun RPE n'est noté et que l'activité contient une fréquence cardiaque exploitable.
+
+**Charge session-RPE**
+
+Charge dérivée de ton ressenti d'effort multiplié par la durée de la séance, exprimée en unités de charge d'allure. Elle sert dès qu'un RPE est noté, et passe avant les deux autres sources pour cette activité.
+
+**Calibration RPE–allure**
+
+La conversion propre à chaque athlète qui exprime la charge session-RPE en unités de charge d'allure. Dès que huit courses portent les deux valeurs, la médiane de leur rapport charge RPE ÷ charge d'allure devient le facteur ; avant, un ratio fixe de 2,2 s'applique.
+
+**RPE (ressenti d'effort perçu)**
+
+Ton jugement de 0 à 10 sur la difficulté d'une séance, sur l'échelle CR-10 modifiée (Foster), où 0 correspond au repos.
+
+**CTL (charge chronique d'entraînement) / Condition**
+
+Une moyenne lente de la charge quotidienne, qui représente la condition construite. Elle monte lentement et redescend lentement.
+
+**ATL (charge aiguë d'entraînement) / Fatigue**
+
+Une moyenne rapide de la charge quotidienne, qui représente la fatigue récente. Elle monte et redescend vite.
+
+**TSB (balance de stress d'entraînement) / Forme**
+
+L'écart entre charge chronique et charge aiguë : positif, tu es plus frais que d'habitude, négatif, plus fatigué. C'est une conséquence de l'entraînement, pas une cible à viser.
+
+**Évolution de la charge (ACWR)**
+
+La charge récente sur 7 jours comparée aux 28 jours précédents, affichée dans l'app sous le nom **Évolution de la charge**. Elle dit à quelle vitesse ton entraînement change ; ce n'est pas un score de risque, et elle est masquée après plus d'une semaine sans activité enregistrée.
+
+**En baisse, Stable, En hausse, Forte hausse**
+
+Les quatre bandes de l'évolution de la charge : moins de 0,8, 0,8–1,3, 1,3–1,5, et 1,5 et plus. Elles décrivent la direction du changement, pas ton état.
+
+## Performance
+
+**VO2max effective**
+
+Une estimation de la capacité aérobie déduite de tes meilleurs efforts enregistrés, et non mesurée en laboratoire.
+
+## Planification
+
+**Développement, allégée, affûtage (types de semaine d'un plan)**
+
+Une semaine de développement augmente le volume vers l'objectif, une semaine allégée le réduit selon un cycle fixe — tous les quatre semaines dans un plan généré — et une semaine d'affûtage le réduit avant la course.
+
+## Partage
+
+**Partage avec un coach (grant)**
+
+Dans la version hébergée, une adresse email de coach que tu autorises, en lecture seule, à voir un résumé limité de tes indicateurs d'entraînement. Tu peux le révoquer à tout moment et chaque consultation est enregistrée ; ton tracé GPS, tes notes et le détail de tes douleurs ne sont jamais partagés.
+
+Chaque définition reprend le vocabulaire du fichier `GLOSSARY.md` du dépôt. Les formules et leurs sources sont détaillées dans les guides et dans `docs/research/`.
+
+[Lire le guide complet de l'évolution de la charge (ACWR)&nbsp;→](https://running.mathiscertenais.com/guides/acwr)
+
+[← Retour à l'accueil](https://running.mathiscertenais.com/)
+
+---
+
+## en · Running glossary: 21 terms
+
+- Language: en
+- URL: https://running.mathiscertenais.com/en/glossary
+- Title: Running glossary: 21 terms — Coach Running
+- Last updated: 2026-12-22
+
+# Running coaching glossary: the terms Coach Running uses
+
+Glossary
+
+This glossary defines, in one or two sentences each, the terms Coach Running uses on screen, in its calculations and in its documentation.
+
+## Recording and running
+
+**Activity**
+
+One recorded run, read from one file. A session is a planned training unit, not a recorded run.
+
+**Lap**
+
+The user-facing name for a contiguous run of track points inside an activity, delimited by a manual start/stop. A split is a fixed-distance slice computed after the fact, usually one kilometre.
+
+**Moving Time**
+
+Elapsed time during which you were actually travelling, excluding pauses and implausibly long gaps between points. Elapsed time is the full wall-clock duration, pauses included.
+
+**Best Effort**
+
+The fastest time an activity contains over one of the reference distances (400 m, 1 km, 1 mile, 5 km, 10 km, half marathon, marathon), wherever it occurs in the activity and measured in moving time.
+
+## Intensity
+
+**Pace Zone**
+
+One of six pace bands, from recovery (Z1) to sprint (Z6), used to classify time spent at a given intensity without heart rate.
+
+**GAP (Grade-Adjusted Pace)**
+
+A pace recalculated to the equivalent flat-ground effort, so a hilly run can be compared with a flat one.
+
+**Intensity Distribution (80/20)**
+
+The split of training time across three zone groups — easy (Z1–Z2), moderate (Z3) and hard (Z4–Z6) — compared with the target of 80% easy, 10% moderate, 10% hard.
+
+## Load and form
+
+**Training Load (TL)**
+
+A single number for one day expressing how much training stress that day contains, comparable across days and weeks.
+
+**Pace-Based Load**
+
+Training load derived automatically from the time spent in each pace zone, weighted so faster zones count more. It is used when no RPE is logged and no usable heart-rate samples exist.
+
+**Heart-Rate-Based Load**
+
+Training load derived automatically from the time spent in each heart-rate zone, weighted so harder zones count more. It is used when no RPE is logged and the activity carries usable heart-rate samples.
+
+**Session-RPE Load**
+
+Training load derived from your rating of perceived exertion multiplied by the session duration, expressed in pace-load units. It is used whenever an RPE is logged, and preferred over the other two sources for that activity.
+
+**RPE–Pace Calibration**
+
+The per-athlete conversion that expresses session-RPE load in pace-load units. Once at least eight runs carry both values, the median of their RPE load ÷ pace load is the factor; before that, a fixed ratio of 2.2 applies.
+
+**RPE (Rating of Perceived Exertion)**
+
+Your 0–10 judgement of how hard a session felt, on the modified CR-10 (Foster) scale, where 0 is rest.
+
+**CTL (Chronic Training Load) / Fitness**
+
+A slow-moving average of daily training load, representing the fitness you have built. It rises slowly and decays slowly.
+
+**ATL (Acute Training Load) / Fatigue**
+
+A fast-moving average of daily training load, representing recent fatigue. It rises and falls quickly.
+
+**TSB (Training Stress Balance) / Form**
+
+The gap between chronic and acute load: positive means fresher than usual, negative means more fatigued than usual. It is a consequence of training, not a target to train for.
+
+**Load Change (ACWR)**
+
+Recent load over 7 days compared with the 28 days before it, shown in the app as **Load change** (FR: **Évolution de la charge**). It says how fast your training is changing; it is not a risk score, and it is withheld after more than a week without a recorded activity.
+
+**Ramping Down, Steady, Ramping Up, Sharp Increase**
+
+The four load-change bands: below 0.8, 0.8–1.3, 1.3–1.5, and 1.5 and above. They describe the direction of the change, not your condition.
+
+## Performance
+
+**Effective VO2max**
+
+An estimate of aerobic capacity inferred from your recorded best efforts rather than measured in a laboratory.
+
+## Planning
+
+**Build, Deload, Taper (plan week types)**
+
+A build week raises volume towards the goal, a deload week reduces it on a fixed cycle — every fourth week in a generated plan — and a taper week reduces it before the race.
+
+## Sharing
+
+**Coach grant (Coach roster sharing)**
+
+In the hosted version, a named coach email that you allow, read-only, to see an allow-listed summary of your training metrics. You can revoke it at any time and every read is recorded; your GPS track, notes and pain detail are never shared.
+
+Every definition uses the vocabulary of the repository's `GLOSSARY.md`. Formulas and their sources are detailed in the guides and in `docs/research/`.
+
+[Read the full guide to load change (ACWR)&nbsp;→](https://running.mathiscertenais.com/en/guides/acwr)
+
+[← Back to home](https://running.mathiscertenais.com/en/)
+
+---
+
+## fr · Programme pilote
+
+- Language: fr
+- URL: https://running.mathiscertenais.com/pilote
+- Title: Programme pilote — Coach Running
+- Last updated: 2026-12-22
+
+# Rejoindre le programme pilote de Coach Running.
+
+Programme pilote
+
+Le pilote, c'est la version hébergée de Coach Running : elle lit tes fichiers de course, calcule tes indicateurs et t'aide à préparer ta prochaine course. Elle tourne aujourd'hui pour trois coureurs invités, sur un serveur personnel en France. Quelques places s'ouvrent, gratuitement.
+
+Candidater
+
+## Dis-nous trois choses.
+
+Pour te répondre, il nous faut juste :
+
+- La montre ou l'appli que tu utilises.
+
+- Le nombre de courses par semaine.
+
+- Ton objectif.
+
+Le bouton ouvre ton application de messagerie avec ces trois questions déjà écrites. Tu n'as qu'à les compléter et à envoyer.
+
+[Écrire au pilote](mailto:mathiscertenais@gmail.com?subject=Programme%20pilote%20Coach%20Running&body=Montre%20ou%20appli%20utilis%C3%A9e%20%3A%0ACourses%20par%20semaine%20%3A%0AObjectif%20%3A%0A) [Déjà invité ? Ouvrir l'app](https://coach.mathiscertenais.com)
+
+**Réponse sous quelques jours. Gratuit.** S'il reste une place, tu reçois une invitation par email, puis tu te connectes avec un code envoyé par email, sans mot de passe.
+
+Ton application de messagerie ne s'ouvre pas ? Écris à [mathiscertenais@gmail.com](mailto:mathiscertenais@gmail.com).
+
+La version hébergée stocke tes fichiers et tes notes sur le serveur chiffré (LUKS) de l'administrateur, un Mac mini personnel chez lui, en France. L'administrateur peut techniquement les lire. [Notice d'information sur tes données](https://running.mathiscertenais.com/confidentialite).
+
+[← Retour à l'accueil](https://running.mathiscertenais.com/)
+
+---
+
+## en · Pilot programme
+
+- Language: en
+- URL: https://running.mathiscertenais.com/en/pilot
+- Title: Pilot programme — Coach Running
+- Last updated: 2026-12-22
+
+# Join the Coach Running pilot programme.
+
+Pilot programme
+
+The pilot is the hosted version of Coach Running: it reads your running files, computes your metrics and helps you prepare your next race. It runs today for three invited runners, on a personal server in France. A few places are opening, free of charge.
+
+Apply
+
+## Tell us three things.
+
+To answer you, we just need:
+
+- The watch or app you use.
+
+- How many runs per week.
+
+- Your goal.
+
+The button opens your mail app with these three questions already written. You just fill them in and send.
+
+[Email the pilot](mailto:mathiscertenais@gmail.com?subject=Programme%20pilote%20Coach%20Running&body=Montre%20ou%20appli%20utilis%C3%A9e%20%3A%0ACourses%20par%20semaine%20%3A%0AObjectif%20%3A%0A) [Already invited? Open the app](https://coach.mathiscertenais.com)
+
+**Reply within a few days. Free.** If a place is left, you receive an invitation by email, then you sign in with a code sent by email, no password.
+
+Your mail app doesn't open? Write to [mathiscertenais@gmail.com](mailto:mathiscertenais@gmail.com).
+
+The hosted version stores your files and notes on the administrator's encrypted server (LUKS), a personal Mac mini at his home, in France. The administrator can technically read them. [Information notice on your data](https://running.mathiscertenais.com/en/privacy).
+
+[← Back to home](https://running.mathiscertenais.com/en/)
+
+---
+
+## fr · Confidentialité
+
+- Language: fr
+- URL: https://running.mathiscertenais.com/confidentialite
+- Title: Confidentialité — Coach Running
+- Last updated: 2026-12-22
+
+# Information sur le traitement de tes données
+
+Version hébergée · pilote
+
+Ce service héberge tes données de course sur une machine personnelle. Il est réservé à trois personnes, sur invitation. Voici ce qui est enregistré, où, qui peut le voir, et comment tout supprimer.
+
+## Qui est responsable
+
+Mathis Certenais, qui administre le serveur. Contact : la page de contact — [https://mathiscertenais.com/fr/contact/](https://mathiscertenais.com/fr/contact/).
+
+## Ce qui est enregistré
+
+- Tes fichiers d'activité (KMZ, GPX, TCX, ZIP) : trace GPS, horodatage, distance, dénivelé, et fréquence cardiaque ou cadence lorsqu'elles existent.
+
+- Ce que tu saisis dans l'application : notes, ressenti d'effort, douleurs et blessures, poids, chaussures, objectifs, séances, compléments.
+
+- Ton adresse email, pour te connecter.
+
+- Les partages avec un coach que tu accordes : l'adresse email du coach que tu désignes, la version du texte de consentement acceptée, la date du partage, et le journal des consultations (date de la dernière lecture et nombre de lectures par jour).
+
+Les informations de douleur et de blessure sont des **données de santé** au sens de l'article 9 du RGPD. Le service les traite avec le même soin que le reste.
+
+## Pourquoi
+
+Te montrer tes propres statistiques et ton rapport et, seulement si tu le décides, partager certains indicateurs avec un coach que tu désignes. Il n'y a ni publicité, ni mesure d'audience, ni revente, ni partage avec un tiers.
+
+## Base légale
+
+Ton **consentement explicite** (articles 6-1-a et 9-2-a du RGPD), donné par écrit avant la création de ton compte. Le partage avec un coach repose sur un consentement supplémentaire, donné dans l'application au moment où tu ajoutes ce coach.
+
+Tu peux le retirer à tout moment. Retirer le partage avec un coach le coupe immédiatement, sans supprimer ton compte ; retirer le reste supprime ton compte et tes données.
+
+## Où c'est stocké
+
+Sur un disque chiffré (LUKS), dans un répertoire qui t'est propre. Le service tourne sur un Mac mini personnel de l'administrateur, hébergé chez lui. Ton répertoire est désigné par une empreinte de ton email, jamais par ton adresse en clair. Tu ne vois que ton répertoire ; les autres utilisateurs ne voient que le leur.
+
+## Qui peut y accéder
+
+- Toi, depuis ton compte.
+
+- Les coachs à qui tu as accordé un partage actif, pour les seuls indicateurs décrits dans « Si tu partages avec un coach ». Chaque consultation est enregistrée.
+
+- L'administrateur du serveur, qui a un accès physique et administrateur à la machine. Ce n'est pas un accès « au cas où » : c'est une capacité technique, et tu dois le savoir avant de déposer tes données.
+
+Aucun autre utilisateur n'a accès à tes données.
+
+## Si tu partages avec un coach
+
+Tu peux donner à une personne nommée, qui se connecte ici avec sa propre adresse, un accès en lecture seule à une partie de tes données : charge, forme, variation de charge, part d'endurance facile, les alertes qui en découlent (forte hausse de charge, douleur récurrente), date de ta dernière sortie, nombre de sorties et distance sur les sept derniers jours ; le détail de tes dix dernières sorties (date, distance, durée, allure moyenne, effort perçu) ; et, si tu l'as accepté par une case séparée, un indicateur de douleur sans détail (oui/non et nombre de signalements sur les 14 derniers jours). Ton tracé GPS, tes notes, ton poids, ta nutrition, le détail de tes check-ins (sommeil, stress, jambes), le détail de tes douleurs et tes verdicts de blessure restent privés.
+
+Les données ne quittent pas le serveur : le coach les consulte ici, avec son propre compte, et rien n'est copié dans son espace. Chaque consultation est enregistrée et tu vois à quelle date elle a eu lieu, ainsi que le nombre de lectures. Tu peux révoquer l'accès à tout moment ; il prend fin immédiatement. Ta révocation retire ton consentement au partage sans supprimer ton compte. Le responsable du traitement de tes données reste l'administrateur du serveur.
+
+## Ce qui sort de la machine
+
+- **Cloudflare** transporte le trafic chiffré et vérifie ton identité par un code envoyé par email.
+
+- **OpenStreetMap** reçoit l'adresse IP de ton navigateur et la zone de carte affichée, quand une carte s'affiche.
+
+- Le coach que tu as désigné lit tes indicateurs partagés ici même, avec son compte ; rien n'est copié ailleurs.
+
+- Rien d'autre. Le coach par intelligence artificielle et la synchronisation wger sont désactivés sur ce serveur.
+
+## Combien de temps
+
+- Ton compte et tes données : jusqu'à ce que tu les supprimes.
+
+- Les partages accordés, le consentement et le journal des consultations : avec ton compte, jusqu'à sa suppression. Un partage révoqué est conservé, avec sa date de révocation, jusqu'à la suppression de ton compte.
+
+- Les sauvegardes chiffrées, lorsqu'elles existent : 30 jours, puis elles sont remplacées.
+
+- Ta session de connexion : 24 heures.
+
+## Tes droits
+
+Accéder à tes données, les corriger, les exporter, les supprimer, et retirer un partage. L'application le permet directement : le rapport est téléchargeable, la liste de tes partages et leur journal de lecture sont visibles dans ton profil, un partage se révoque en un geste, et la suppression du compte est immédiate. Tu peux aussi écrire via la [page de contact](https://mathiscertenais.com/fr/contact/).
+
+## Supprimer
+
+La suppression efface ton répertoire immédiatement. Lorsque des sauvegardes existent, il peut y subsister 30 jours au maximum, sans être accessible depuis le service.
+
+**Attention : supprimer tes données ne révoque pas ton accès.** L'authentification est gérée par le tunnel, pas par l'application. Pour fermer l'accès, l'administrateur retire ton adresse de la politique d'accès ; demande-le en même temps si tu veux les deux. Sans cela, ta prochaine connexion recrée un espace vide.
+
+Tu peux aussi télécharger l'intégralité de tes données (base et fichiers) en une archive ZIP avant de supprimer.
+
+## Ce que tu acceptes
+
+En créant un compte, tu confirmes avoir lu cette page et consentir au traitement décrit ci-dessus, y compris pour les données de santé que tu choisis de saisir.
+
+[← Retour à l'accueil](https://running.mathiscertenais.com/)
+
+---
+
+## en · Privacy
+
+- Language: en
+- URL: https://running.mathiscertenais.com/en/privacy
+- Title: Privacy — Coach Running
+- Last updated: 2026-12-22
+
+# Information on how your data is processed
+
+Hosted version · pilot
+
+This service hosts your running data on a personal machine. It is reserved for three people, by invitation. Here is what is recorded, where, who can see it, and how to delete everything.
+
+## Who is responsible
+
+Mathis Certenais, who administers the server. Contact: the contact page — [https://mathiscertenais.com/fr/contact/](https://mathiscertenais.com/fr/contact/).
+
+## What is recorded
+
+- Your activity files (KMZ, GPX, TCX, ZIP): GPS track, timestamps, distance, elevation, and heart rate or cadence where they exist.
+
+- What you enter in the application: notes, perceived effort, pain and injuries, weight, shoes, goals, sessions, supplements.
+
+- Your email address, to sign you in.
+
+- The sharing with a coach that you grant: the email address of the coach you name, the version of the consent text accepted, the date of the sharing, and the access log (date of the last read and number of reads per day).
+
+Pain and injury information is **health data** within the meaning of article 9 of the GDPR. The service treats it with the same care as the rest.
+
+## Why
+
+To show you your own statistics and your report and, only if you decide so, to share certain metrics with a coach you name. There is no advertising, no audience measurement, no resale, no sharing with a third party.
+
+## Legal basis
+
+Your **explicit consent** (articles 6-1-a and 9-2-a of the GDPR), given in writing before your account is created. Sharing with a coach relies on an additional consent, given in the application at the moment you add that coach.
+
+You can withdraw it at any time. Withdrawing the sharing with a coach stops it immediately, without deleting your account; withdrawing the rest deletes your account and your data.
+
+## Where it is stored
+
+On an encrypted disk (LUKS), in a directory of your own. The service runs on a personal Mac mini of the administrator, hosted at his home. Your directory is designated by a fingerprint of your email, never by your address in clear text. You see only your directory; other users see only theirs.
+
+## Who can access it
+
+- You, from your account.
+
+- The coaches to whom you have granted an active sharing, for the only metrics described in "If you share with a coach". Every read is recorded.
+
+- The server administrator, who has physical and administrator access to the machine. This is not a "just in case" access: it is a technical capability, and you must know it before depositing your data.
+
+No other user has access to your data.
+
+## If you share with a coach
+
+You can give a named person, who signs in here with their own address, read-only access to part of your data: load, form, load change, easy-endurance share, the alerts that follow from them (sharp increase in load, recurring pain), the date of your last run, the number of runs and the distance over the last seven days; the detail of your last ten runs (date, distance, duration, average pace, perceived effort); and, if you accepted it with a separate checkbox, a pain indicator without detail (yes/no and number of reports over the last 14 days). Your GPS track, your notes, your weight, your nutrition, the detail of your check-ins (sleep, stress, legs), the detail of your pain and your injury verdicts remain private.
+
+The data does not leave the server: the coach reads it here, with their own account, and nothing is copied into their space. Every read is recorded and you see on what date it took place, as well as the number of reads. You can revoke access at any time; it ends immediately. Your revocation withdraws your consent to the sharing without deleting your account. The controller of your data remains the administrator of the server.
+
+## What leaves the machine
+
+- **Cloudflare** carries the encrypted traffic and verifies your identity with a code sent by email.
+
+- **OpenStreetMap** receives your browser's IP address and the map area displayed, when a map is shown.
+
+- The coach you named reads your shared metrics right here, with their account; nothing is copied elsewhere.
+
+- Nothing else. The artificial-intelligence coach and the wger synchronisation are disabled on this server.
+
+## How long
+
+- Your account and your data: until you delete them.
+
+- The grants given, the consent and the access log: with your account, until its deletion. A revoked sharing is kept, with its revocation date, until your account is deleted.
+
+- The encrypted backups, where they exist: 30 days, then they are replaced.
+
+- Your sign-in session: 24 hours.
+
+## Your rights
+
+To access your data, correct it, export it, delete it, and withdraw a sharing. The application allows it directly: the report is downloadable, the list of your sharings and their read log are visible in your profile, a sharing is revoked in one gesture, and account deletion is immediate. You can also write via the [contact page](https://mathiscertenais.com/fr/contact/).
+
+## Deleting
+
+Deletion erases your directory immediately. Where backups exist, data may remain there for at most 30 days, without being accessible from the service.
+
+**Careful: deleting your data does not revoke your access.** Authentication is managed by the tunnel, not by the application. To close the access, the administrator removes your address from the access policy; ask for it at the same time if you want both. Without that, your next sign-in creates an empty space again.
+
+You can also download all of your data (database and files) as a ZIP archive before deleting.
+
+## What you accept
+
+By creating an account, you confirm that you have read this page and consent to the processing described above, including for the health data you choose to enter.
+
+[← Back to home](https://running.mathiscertenais.com/en/)

@@ -1,21 +1,101 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://running.mathiscertenais.com/</loc>
     <lastmod>2026-12-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/en/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/"/>
   </url>
   <url>
     <loc>https://running.mathiscertenais.com/pilote</loc>
     <lastmod>2026-12-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/pilote"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/pilot"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/pilote"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/en/pilot</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/pilote"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/pilot"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/pilote"/>
   </url>
   <url>
     <loc>https://running.mathiscertenais.com/confidentialite</loc>
     <lastmod>2026-12-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/confidentialite"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/confidentialite"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/en/privacy</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/confidentialite"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/confidentialite"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/lexique</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/lexique"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/glossary"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/lexique"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/en/glossary</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/lexique"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/glossary"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/lexique"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/guides/acwr</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/guides/acwr"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/guides/acwr"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/guides/acwr"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/en/guides/acwr</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/guides/acwr"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/guides/acwr"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/guides/acwr"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/guides/exporter-strava</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/guides/exporter-strava"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/guides/export-strava"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/guides/exporter-strava"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/en/guides/export-strava</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/guides/exporter-strava"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/guides/export-strava"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/guides/exporter-strava"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/guides/auto-heberger</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/guides/auto-heberger"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/guides/self-host"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/guides/auto-heberger"/>
+  </url>
+  <url>
+    <loc>https://running.mathiscertenais.com/en/guides/self-host</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/guides/auto-heberger"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/guides/self-host"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/guides/auto-heberger"/>
   </url>
 </urlset>

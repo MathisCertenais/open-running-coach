@@ -1,0 +1,42 @@
+# Coach Running
+
+> Coach Running is a free, open-source (AGPL-3.0) running analysis and
+> coaching app. It reads KMZ, GPX, TCX or FIT files, computes training load,
+> ACWR, CTL/ATL/TSB, 80/20 intensity distribution, VO2max and race
+> predictions, then builds a periodised race plan. The site is bilingual:
+> French pages live at the root, English pages under /en/.
+
+## Product
+
+- [Coach Running (français)](https://running.mathiscertenais.com/): Coach Running lit tes fichiers KMZ, GPX, TCX et FIT, calcule ACWR, charge, forme et VO2max, et construit ton plan de course à pied. Open source, AGPL-3.0.
+- [Coach Running (English)](https://running.mathiscertenais.com/en/): Coach Running reads your KMZ, GPX, TCX and FIT files, computes ACWR, training load, form and VO2max, and builds your training plan. Open source, AGPL-3.0.
+
+## Guides
+
+- [ACWR course à pied : ratio 7 j / 28 j](https://running.mathiscertenais.com/guides/acwr): L'ACWR compare 7 jours de charge d'entraînement à une base de 28 jours. Comment Coach Running le calcule, les quatre bandes, et pourquoi ce n'est pas un risque.
+- [Exporter Strava en GPX ou ZIP](https://running.mathiscertenais.com/guides/exporter-strava): Exporter une course ou tout ton historique Strava (GPX, ZIP), l'importer dans Coach Running, et savoir ce que contient l'archive et ce qui est ignoré.
+- [Auto-héberger Coach Running — mode local, Docker](https://running.mathiscertenais.com/guides/auto-heberger): Installer Coach Running en local, ou l'héberger avec Docker, Cloudflare Tunnel et Access. Dossiers de données, sauvegardes, variables, licence AGPL-3.0.
+- [ACWR running: 7-day vs 28-day load](https://running.mathiscertenais.com/en/guides/acwr): ACWR compares 7 days of training load with a 28-day baseline. How Coach Running computes it from your runs, the four bands, and why it is not a risk score.
+- [Export Strava in GPX or ZIP](https://running.mathiscertenais.com/en/guides/export-strava): Export one Strava activity or your whole history (GPX, ZIP), import it into Coach Running, and see what the archive contains and what is skipped on import.
+- [Self-host Coach Running — local or Docker server](https://running.mathiscertenais.com/en/guides/self-host): Run Coach Running locally in one command, or host it with Docker, Cloudflare Tunnel and Access. Data folders, backups, environment variables, AGPL-3.0 licence.
+
+## Glossary
+
+- [Lexique running : 21 termes](https://running.mathiscertenais.com/lexique): ACWR, CTL, ATL, TSB, GAP, RPE, VDOT, VO2max effective : le lexique des termes que Coach Running utilise au quotidien, définis simplement et sans jargon.
+- [Running glossary: 21 terms](https://running.mathiscertenais.com/en/glossary): ACWR, CTL, ATL, TSB, GAP, RPE, VDOT, effective VO2max: the glossary of the training terms Coach Running uses, each defined plainly and without jargon.
+
+## Pilot
+
+- [Programme pilote](https://running.mathiscertenais.com/pilote): Rejoindre le programme pilote de Coach Running : la version hébergée, sur invitation. Dis-nous ta montre, tes courses par semaine et ton objectif. Gratuit.
+- [Pilot programme](https://running.mathiscertenais.com/en/pilot): Join the Coach Running pilot programme: the hosted app, by invitation. Tell us your watch or app, your runs per week and your goal. Free, reply in days.
+
+## Privacy
+
+- [Confidentialité](https://running.mathiscertenais.com/confidentialite): Ce qui est enregistré par Coach Running en version hébergée, où c'est stocké, qui peut le voir, combien de temps, et comment supprimer toutes tes données.
+- [Privacy](https://running.mathiscertenais.com/en/privacy): What the hosted Coach Running records, where it is stored, who can read it, how long it is kept, and how to delete all your data from the app in one go.
+
+## Source code
+
+- [open-running-coach on GitHub](https://github.com/MathisCertenais/open-running-coach): source code under AGPL-3.0, README, ADRs and research notes.
+- [AGPL-3.0 licence](https://www.gnu.org/licenses/agpl-3.0.html): the licence the application and this site's content ship under.
+- [Full text of every page](https://running.mathiscertenais.com/llms-full.txt): plain Markdown of the French and English pages, with their canonical URLs.

@@ -78,6 +78,12 @@ def is_server_mode() -> bool:
     return COACH_MODE == "server"
 
 
+# IANA time zone used to group activities by local day (app/dates.py). Empty
+# means the default: the machine's zone in local mode, Europe/Paris in server
+# mode. An unknown name logs a warning and falls back to that default.
+COACH_TIMEZONE = os.environ.get("COACH_TIMEZONE", "").strip()
+
+
 # Where per-identity workspaces live. The folder is unused in local mode: the
 # single workspace stays at APP_HOME so existing data keeps its exact paths.
 COACH_DATA_ROOT = Path(os.environ.get("COACH_DATA_ROOT") or APP_HOME)

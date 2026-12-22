@@ -13,7 +13,7 @@ Flags are derived, not modelled: ``sharp_increase`` from the ACWR band and
 
 from __future__ import annotations
 
-from datetime import date, timedelta, timezone
+from datetime import date, timedelta
 from typing import Any, Mapping, Sequence
 
 from . import coaching
@@ -24,6 +24,7 @@ from .config import (
     ROSTER_ACTIVITY_LIMIT,
     ROSTER_WINDOW_DAYS,
 )
+from .dates import local_date
 from .parsers import Activity
 from .store import Store
 
@@ -32,14 +33,14 @@ DEFAULT_ATHLETE_NAME = "Athlete"
 
 
 def _dated(activities: Sequence[Activity]) -> list[tuple[date, Activity]]:
-    """Activities with a start time, oldest first, paired with their UTC date."""
+    """Activities with a start time, oldest first, paired with their local date."""
     items = [
-        (activity.start_time.astimezone(timezone.utc), activity)
+        (activity.start_time, activity)
         for activity in activities
         if activity.start_time is not None
     ]
-    items.sort(key=lambda item: item[0])
-    return [(start.date(), activity) for start, activity in items]
+    items.sort(key=lambda item: item[1].start_time)
+    return [(local_date(start), activity) for start, activity in items]
 
 
 def _pain_reports_14d(

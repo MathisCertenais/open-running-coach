@@ -18,12 +18,13 @@ pure and testable without FastAPI, a database or a network.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from . import analysis, coaching, injuries
 from .activity import compute_stats
 from .config import INTENSITY_GROUPS
+from .dates import local_date, local_today
 from .parsers import Activity
 
 MAX_ROWS = 50
@@ -48,7 +49,7 @@ def _today(context: dict) -> date:
     series on one clock instead of two.
     """
     pinned = (context or {}).get("today")
-    return date.fromisoformat(pinned) if pinned else datetime.now(timezone.utc).date()
+    return date.fromisoformat(pinned) if pinned else local_today()
 
 
 def _date_arg(arguments: dict, key: str) -> Optional[date]:
@@ -69,10 +70,6 @@ def _number(value) -> Optional[float]:
         return None
 
 
-def _activity_date(activity: Activity) -> Optional[date]:
-    return activity.start_time.date() if activity.start_time else None
-
-
 def _pace(stats: dict) -> Optional[float]:
     pace = stats.get("avg_pace_s_per_km") or 0
     return round(pace, 1) if pace else None
@@ -82,7 +79,9 @@ def _row(activity: Activity, rpe: Optional[int]) -> dict:
     stats = compute_stats(activity)
     return {
         "activity_id": activity.id,
-        "date": _activity_date(activity).isoformat(),
+        "date": local_date(activity.start_time).isoformat()
+        if activity.start_time
+        else None,
         "name": activity.name,
         "type": activity.activity_type,
         "distance_km": round(stats["distance_m"] / 1000.0, 2),
@@ -112,7 +111,7 @@ def search_activities(context: dict, arguments: dict) -> dict:
 
     rows = []
     for activity in activities:
-        day = _activity_date(activity)
+        day = local_date(activity.start_time) if activity.start_time else None
         if day is None:
             continue
         if from_date and day < from_date:
@@ -159,8 +158,8 @@ def get_activity(context: dict, arguments: dict) -> dict:
 
     return {
         "activity_id": activity.id,
-        "date": _activity_date(activity).isoformat()
-        if _activity_date(activity)
+        "date": local_date(activity.start_time).isoformat()
+        if activity.start_time
         else None,
         "name": activity.name,
         "type": activity.activity_type,
@@ -201,7 +200,7 @@ def best_efforts(context: dict, arguments: dict) -> dict:
     wanted_km = _number(arguments.get("distance_km"))
     achievements: list[dict] = []
     for activity in context.get("activities") or []:
-        day = _activity_date(activity)
+        day = local_date(activity.start_time) if activity.start_time else None
         if day is None:
             continue
         for effort in analysis.compute_best_efforts(activity):
@@ -494,7 +493,8 @@ def _period_summary(context: dict, start: date, end: date) -> dict:
     activities = [
         activity
         for activity in context.get("activities") or []
-        if _activity_date(activity) and start <= _activity_date(activity) <= end
+        if activity.start_time is not None
+        and start <= local_date(activity.start_time) <= end
     ]
     rpe_map = context.get("rpe") or {}
     hr_max = context.get("hr_max")
@@ -688,7 +688,7 @@ def get_injuries(context: dict, arguments: dict) -> dict:
 
     activities = context.get("activities") or []
     dates = {
-        activity.id: activity.start_time.date().isoformat()
+        activity.id: local_date(activity.start_time).isoformat()
         for activity in activities
         if activity.start_time
     }

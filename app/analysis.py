@@ -31,6 +31,7 @@ from .config import (
     MAX_MOVING_GAP,
     PACE_ZONES,
 )
+from .dates import local_date
 from .parsers import Activity, TrackPoint
 
 
@@ -479,7 +480,7 @@ def monthly_stats(activities: list[Activity]) -> list[dict]:
     for a in activities:
         if a.start_time is None:
             continue
-        key = a.start_time.astimezone(timezone.utc).strftime("%Y-%m")
+        key = local_date(a.start_time).strftime("%Y-%m")
         m = months.setdefault(
             key,
             {

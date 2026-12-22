@@ -7,6 +7,12 @@ ENV PYTHONUNBUFFERED=1 \
     COACH_MODE=server \
     COACH_DATA_ROOT=/data
 
+# zoneinfo reads the system zone database: the slim image omits tzdata, so the
+# default server time zone (Europe/Paris) would fail to resolve (app/dates.py).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
 # A dedicated, unprivileged user. The data root is created here so that a fresh
 # named volume mounted on /data inherits this ownership from the image.
 RUN useradd --create-home --uid 10001 coach \

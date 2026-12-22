@@ -9,7 +9,7 @@ import threading
 import time
 import zipfile
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -58,6 +58,7 @@ from .config import (
     is_server_mode,
 )
 from .connectors import wger_api
+from .dates import local_date, local_today
 from .parsers import Activity
 from .tenancy import (
     Workspace,
@@ -510,24 +511,20 @@ def api_monthly() -> dict:
 # ---------------------------------------------------------------------------
 # Endpoints — goals
 # ---------------------------------------------------------------------------
-def _period_bounds(
-    period: str, now: Optional[datetime] = None
-) -> tuple[datetime, datetime]:
-    now = now or datetime.now(timezone.utc)
+def _period_bounds(period: str, now: Optional[datetime] = None) -> tuple[date, date]:
+    today = local_date(now) if now is not None else local_today()
     if period == "weekly":
-        start = (now - timedelta(days=now.weekday())).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
+        start = today - timedelta(days=today.weekday())
         end = start + timedelta(days=7)
     elif period == "yearly":
-        start = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
-        end = start.replace(year=start.year + 1)
+        start = date(today.year, 1, 1)
+        end = date(today.year + 1, 1, 1)
     else:  # monthly
-        start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        if now.month == 12:
-            end = start.replace(year=start.year + 1, month=1)
+        start = today.replace(day=1)
+        if today.month == 12:
+            end = date(today.year + 1, 1, 1)
         else:
-            end = start.replace(month=start.month + 1)
+            end = date(today.year, today.month + 1, 1)
     return start, end
 
 
@@ -546,8 +543,8 @@ def _goal_progress(goal: dict, activities: list[Activity]) -> dict:
         st = act.start_time
         if st is None:
             continue
-        st = st.astimezone(timezone.utc)
-        if start <= st < end:
+        day = local_date(st)
+        if start <= day < end:
             current += _metric_value(activity_mod.compute_stats(act), goal["metric"])
     target = goal["target"]
     return {
@@ -976,7 +973,7 @@ def api_injuries() -> dict:
     store = get_store()
     activities = _sorted_activities()
     dates = {
-        activity.id: activity.start_time.astimezone(timezone.utc).date().isoformat()
+        activity.id: local_date(activity.start_time).isoformat()
         for activity in activities
         if activity.start_time
     }
@@ -984,7 +981,7 @@ def api_injuries() -> dict:
     linked = injuries.link_sessions_to_episodes(
         episodes,
         store.list_sessions(),
-        today=datetime.now(timezone.utc).date(),
+        today=local_today(),
         verdicts=store.injury_verdicts(),
     )
     return {"episodes": episodes, **linked}
@@ -1046,9 +1043,7 @@ def _steps_7d_average(logs: list[dict], today: Optional[str] = None) -> Optional
     Only days with a recorded count are averaged (a day without a log is not a
     zero-step day), and older logs are ignored even when they hold large values.
     """
-    end = (
-        datetime.strptime(today, "%Y-%m-%d").date() if today else datetime.now().date()
-    )
+    end = datetime.strptime(today, "%Y-%m-%d").date() if today else local_today()
     start = end - timedelta(days=6)
     values: list[int] = []
     for log in logs:
@@ -1505,7 +1500,7 @@ def _report_data() -> dict:
     activities = _sorted_activities()
     rpe_map = _rpe_map()
     dates = {
-        activity.id: activity.start_time.astimezone(timezone.utc).date().isoformat()
+        activity.id: local_date(activity.start_time).isoformat()
         for activity in activities
         if activity.start_time
     }
@@ -1513,7 +1508,7 @@ def _report_data() -> dict:
     linked = injuries.link_sessions_to_episodes(
         episodes,
         store.list_sessions(),
-        today=datetime.now(timezone.utc).date(),
+        today=local_today(),
         verdicts=store.injury_verdicts(),
     )
 
@@ -1532,11 +1527,12 @@ def _report_data() -> dict:
 
     return report_mod.build(
         {
+            "generated": local_today().isoformat(),
             "profile": store.get_profile(),
             "totals": totals,
             "window": {
-                "start": min(dated).date().isoformat() if dated else None,
-                "end": max(dated).date().isoformat() if dated else None,
+                "start": local_date(min(dated)).isoformat() if dated else None,
+                "end": local_date(max(dated)).isoformat() if dated else None,
             },
             "load": current,
             "intensity": intensity,
@@ -1551,7 +1547,7 @@ def _report_data() -> dict:
 def api_export_markdown(lang: str = "en") -> PlainTextResponse:
     """Download the report as Markdown (for a coach, a physio, or an archive)."""
     text = report_mod.markdown(_report_data(), lang=report_mod.resolve_lang(lang))
-    filename = f"training-report-{datetime.now(timezone.utc).date().isoformat()}.md"
+    filename = f"training-report-{local_today().isoformat()}.md"
     return PlainTextResponse(
         text,
         media_type="text/markdown; charset=utf-8",
@@ -1867,7 +1863,7 @@ def api_roster() -> dict:
     """
     identity = _identity_or_404()
     coach_id = workspace_id(identity)
-    today = datetime.now(timezone.utc).date()
+    today = local_today()
     athletes = []
     for found in sharing_mod.iter_active_grants(coach_id):
         store = store_for(found.workspace.id)
@@ -1899,7 +1895,7 @@ def api_roster_athlete(grant_id: str) -> dict:
     if store is None:
         raise HTTPException(status_code=404, detail="Not found")
     activities = list(scan_mod.scan_activities(found.workspace).values())
-    today = datetime.now(timezone.utc).date()
+    today = local_today()
     view = roster_mod.athlete_view(activities, store, today, found.grant)
     sharing_mod.record_access(store, found.grant["id"])
     return view

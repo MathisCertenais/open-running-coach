@@ -407,8 +407,11 @@ def test_matched_runs_ignores_activities_of_different_lengths():
 # ---------------------------------------------------------------------------
 # Monthly statistics
 # ---------------------------------------------------------------------------
-def test_monthly_stats_buckets_by_utc_month():
-    # 23:30 UTC on 31 March is already April in UTC+2: the bucket must stay March.
+def test_monthly_stats_buckets_by_the_configured_timezone(monkeypatch):
+    # With COACH_TIMEZONE=UTC, 23:30 UTC on 31 March stays in March.
+    from app import config
+
+    monkeypatch.setattr(config, "COACH_TIMEZONE", "UTC")
     points = make_points(
         [(60, 3.0)], start=datetime(2026, 3, 31, 23, 30, tzinfo=timezone.utc)
     )

@@ -98,6 +98,7 @@ from .config import (
     WORKOUT_PACES,
     WORKOUT_ZONES,
 )
+from .dates import local_date, local_today
 from .parsers import Activity, TrackPoint
 
 
@@ -271,7 +272,7 @@ def _activity_date(activity: Activity) -> Optional[date]:
     st = activity.start_time
     if st is None:
         return None
-    return st.astimezone(timezone.utc).date()
+    return local_date(st)
 
 
 def daily_load_map(
@@ -279,7 +280,7 @@ def daily_load_map(
     rpe_map: dict[str, int],
     hr_max: Optional[float] = None,
 ) -> dict[date, dict]:
-    """Aggregate activities into a per-day load map (UTC date of start time).
+    """Aggregate activities into a per-day load map (local date of start time).
 
     Each bucket counts how many activities contributed load from RPE, heart
     rate or pace, so the caller can label the day without guessing.
@@ -334,14 +335,14 @@ def full_load_series(
 ) -> list[dict]:
     """Continuous daily training-load series (zero-filled), first activity → today.
 
-    ``today`` defaults to the current UTC date; pass it explicitly in tests so
-    the series never depends on the wall clock or on the local time zone.
+    ``today`` defaults to the local date; pass it explicitly in tests so the
+    series never depends on the wall clock.
     """
     daily = daily_load_map(activities, rpe_map, hr_max=hr_max)
     if not daily:
         return []
     start = min(daily)
-    today = today if today is not None else datetime.now(timezone.utc).date()
+    today = today if today is not None else local_today()
     end = max(max(daily), today)
 
     series: list[dict] = []
@@ -549,7 +550,7 @@ def load_divergence(
             {
                 "activity_id": activity.id,
                 "name": activity.name,
-                "date": activity.start_time.date().isoformat(),
+                "date": local_date(activity.start_time).isoformat(),
                 "rpe": rpe,
                 "rpe_load": payload["load"],
                 "pace_load": pace_load,
@@ -629,7 +630,7 @@ def performance_profile(activities: list[Activity]) -> dict:
         runs.append(
             {
                 **fade,
-                "date": activity.start_time.date().isoformat(),
+                "date": local_date(activity.start_time).isoformat(),
                 "name": activity.name,
                 "activity_id": activity.id,
             }
@@ -671,17 +672,15 @@ def intensity_distribution(
     ``today`` pins the end of the windows (midnight UTC) for callers that must
     stay off the wall clock, such as the coach roster; it defaults to now.
     """
-    if today is not None:
-        now = datetime(today.year, today.month, today.day, tzinfo=timezone.utc)
-    else:
-        now = datetime.now(timezone.utc)
+    if today is None:
+        today = local_today()
 
     def _window(days: int) -> dict:
-        cutoff = now - timedelta(days=days)
+        cutoff = today - timedelta(days=days)
         groups = {name: {"time_s": 0.0, "distance_m": 0.0} for name in INTENSITY_GROUPS}
         for a in activities:
             st = a.start_time
-            if st is None or st.astimezone(timezone.utc) < cutoff:
+            if st is None or local_date(st) < cutoff:
                 continue
             g = _zone_group_totals(a.points)
             for name in groups:
@@ -829,12 +828,11 @@ def vo2max_and_predictions(activities: list[Activity]) -> dict:
 # ---------------------------------------------------------------------------
 def _estimate_recent_weekly_min(activities: list[Activity]) -> Optional[float]:
     """Average weekly moving time (minutes) over the last 28 days."""
-    now = datetime.now(timezone.utc)
-    cutoff = now - timedelta(days=28)
+    cutoff = local_today() - timedelta(days=28)
     total_s = 0.0
     for a in activities:
         st = a.start_time
-        if st is None or st.astimezone(timezone.utc) < cutoff:
+        if st is None or local_date(st) < cutoff:
             continue
         total_s += compute_stats(a)["moving_time_s"]
     weeks = 4.0
@@ -957,7 +955,7 @@ def generate_plan(
     sessions_per_week = max(
         PLAN_MIN_SESSIONS, min(PLAN_MAX_SESSIONS, int(sessions_per_week))
     )
-    base_date = date.today()
+    base_date = local_today()
     if start_date:
         try:
             base_date = datetime.strptime(start_date, "%Y-%m-%d").date()
@@ -1126,7 +1124,7 @@ def _age_from_birth(
         b = datetime.strptime(str(birth_date)[:10], "%Y-%m-%d").date()
     except ValueError:
         return None
-    today = today or date.today()
+    today = today or local_today()
     age = today.year - b.year - ((today.month, today.day) < (b.month, b.day))
     return age if 0 <= age < 130 else None
 
@@ -1185,8 +1183,8 @@ def build_snapshot(
     last_28d = round(sum(loads[-28:]), 1) if loads else 0.0
 
     dated = [a.start_time for a in activities if a.start_time]
-    last_date = max(dated).date() if dated else None
-    days_since = (date.today() - last_date).days if last_date else None
+    last_date = local_date(max(dated)) if dated else None
+    days_since = (local_today() - last_date).days if last_date else None
 
     fit = fitness_series(activities, rpe_map, hr_max=hr_max)
     cur_fit = fit.get("current") or {}
@@ -1216,7 +1214,7 @@ def build_snapshot(
         fb = feedback_map.get(a.id) or {}
         recent.append(
             {
-                "date": a.start_time.date().isoformat() if a.start_time else None,
+                "date": local_date(a.start_time).isoformat() if a.start_time else None,
                 "type": a.activity_type,
                 "distance_km": round(st["distance_m"] / 1000.0, 2),
                 "moving_min": round(st["moving_time_s"] / 60.0, 1),
@@ -1260,7 +1258,7 @@ def build_snapshot(
     }
 
     # Support sessions (strength/mobility/cross/rest), rolling windows.
-    today = date.today()
+    today = local_today()
 
     def _within(session, days):
         try:
@@ -1329,7 +1327,7 @@ def build_snapshot(
         n
         for n in nutrition
         if _safe_date(n.get("date"))
-        and 0 <= (date.today() - _safe_date(n.get("date"))).days < 7
+        and 0 <= (local_today() - _safe_date(n.get("date"))).days < 7
     ]
 
     def _avg_nut(field):
@@ -1399,11 +1397,9 @@ def build_snapshot(
         )
 
     # --- new analyses: injury links, divergence, conditions -----------------
-    checked_at = date.today()
+    checked_at = local_today()
     activity_dates = {
-        a.id: a.start_time.astimezone(timezone.utc).date().isoformat()
-        for a in activities
-        if a.start_time
+        a.id: local_date(a.start_time).isoformat() for a in activities if a.start_time
     }
     episode_list = injuries.build_episodes(
         feedback_map, activity_dates, today=checked_at

@@ -10,7 +10,10 @@ file and the code disagree, the code is wrong — except for decisions recorded 
    docstrings, test names and commit messages stay English. User-facing UI
    strings and `/report` are bilingual (ADR-0011): English is the default and
    fallback, French lives only in the `fr` dictionary in `app/static/i18n.js`
-   and the French report strings.
+   and the French report strings. **French texts use "tu"** everywhere — `tu`,
+   `ton`, `tes`, and the `-e` imperative (« Dépose », « Suis »), never `vous`,
+   `votre`, `vos` or a `-ez` imperative. The showcase site and the privacy
+   notice already do; English texts keep "you".
 2. **Comments explain why, not what.** A comment restating the code is noise.
    A comment naming the paper behind a formula, or the quirk a branch works
    around, is required.

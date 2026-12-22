@@ -6,7 +6,7 @@
 
 ## Executive summary
 
-Coach Running is a privacy-first running intelligence platform. It imports your raw activity files from **Strava, Garmin and OpenTracks**, computes the metrics that actually matter — **injury risk, fitness/fatigue, 80/20 intensity, VO2max and race predictions** — and adds an **AI coach** that explains what the numbers mean and builds an action plan for your next competition.
+Coach Running is a privacy-first running intelligence platform. It imports your raw activity files from **Strava, Garmin and OpenTracks**, computes the metrics that actually matter — **load change, fitness/fatigue, 80/20 intensity, VO2max and race predictions** — and adds an **AI coach** that explains what the numbers mean and builds an action plan for your next competition.
 
 Most tools show you data. Coach Running tells you **what to do next**, grounded in your own training rather than generic advice.
 
@@ -17,7 +17,7 @@ Runners are data-rich and insight-poor:
 - **Strava** shows maps, segments and kudos.
 - **Garmin** shows device widgets.
 - **OpenTracks** records tracks.
-- None of them answers the questions that matter: *Am I at risk of injury? Am I training polarized? How fit am I, really? What should I do in the next 8 weeks for my race?*
+- None of them answers the questions that matter: *Is my load rising too fast? Am I training polarized? How fit am I, really? What should I do in the next 8 weeks for my race?*
 - A human coach is expensive and not available after every run. Generic AI chatbots don't have your data — and make things up.
 
 ## The solution
@@ -42,7 +42,7 @@ No vendor lock-in, and your files stay on your machine.
 
 | What | What it tells you | Grounded in |
 |---|---|---|
-| **Training load & ACWR** | Injury risk from sudden load spikes; the safe 0.8–1.3 "sweet spot" | Gabbett (2016) |
+| **Training load & ACWR** | How fast the training load is changing; the 0.8–1.3 zone, debated and not a risk score | Gabbett (2016) |
 | **Fitness / fatigue / form** | CTL/ATL/TSB — are you building fitness or burning out? | Banister; Coggan |
 | **80/20 intensity** | Are you polarized, or stuck in the "grey zone"? | Seiler (2010) |
 | **VO2max & race predictor** | Your aerobic ceiling and realistic race times, 400 m → marathon | Daniels (VDOT); Riegel |
@@ -53,7 +53,7 @@ Every metric is **explainable in the app**: what it means, the formula behind it
 
 ## The AI coach
 
-- **Explains your data** — "Your ACWR is 2.66 (high-risk band): here's why, and what to change this week."
+- **Explains your data** — "Your ACWR is 2.66 (sharp-increase band): here's why, and what to change this week."
 - **Answers your questions** — "Why is my 80/20 off?", "Am I ready for a 10k?"
 - **Reviews your week** — structured as Assessment → What the data says → Recommendations → Watch-outs.
 - **Plans your next competition** — periodized weeks, 80/20 sessions, +10% progression, deloads and a taper.

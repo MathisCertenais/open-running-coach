@@ -93,8 +93,9 @@ Deployment contract: `docs/adr/0010-multi-user-deployment.md` (workspaces),
   session-RPE × duration when you log an effort (Foster scale)
 - 🏋️ **Fitness / fatigue / form (CTL / ATL / TSB)**: Coggan Performance
   Management Chart with "fresh / neutral / fatigued" bands
-- ⚠️ **Injury risk (ACWR)**: Acute:Chronic Workload Ratio (Gabbett 2016) with
-  alert bands and trend
+- ⚠️ **Load change (ACWR)**: acute:chronic ratio of recent load (7 days vs the
+  28 days before, Gabbett 2016) with bands and trend. It describes how fast
+  training is changing; it is not an injury risk score
 - 🎚️ **Intensity distribution (80/10/10)**: time in easy / moderate / hard
   vs the polarised ideal (Seiler 2010): 80% easy, 10% moderate, 10% hard
 - 🫁 **VO2max & race predictor**: effective VO2max (Daniels VDOT) + race-time
@@ -229,7 +230,7 @@ open-running-coach/
 | PUT | `/api/activities/{id}/rpe` | Set/clear a run's RPE (1–10) |
 | GET | `/api/coaching/load` | Daily training-load series |
 | GET | `/api/coaching/fitness` | CTL / ATL / Form (TSB) series |
-| GET | `/api/coaching/acwr` | Injury risk (ACWR) series |
+| GET | `/api/coaching/acwr` | Load change (ACWR) series |
 | GET | `/api/coaching/intensity` | Intensity distribution (80/10/10 target) |
 | GET | `/api/coaching/vo2max` | Effective VO2max + race predictions |
 | GET/POST | `/api/coaching/plans` | List / generate a training plan |
@@ -258,10 +259,12 @@ The app reads three formats and normalises them all to the same internal model:
 
 - **KMZ** (OpenTracks) — a ZIP containing `doc.kml`; trackpoints, speed,
   heart rate, cadence, point type, segments and markers.
-- **GPX** — universal export (Strava "Download my data" gives one `.gpx` per
-  activity). Trackpoints, elevation, time, heart rate/cadence from extensions;
-  `<trkseg>` maps to segments. Strava's numeric `<type>` codes are mapped
-  (9 → running, 12 → trail running).
+- **GPX** — universal export. A Strava "Download my data" archive keeps each
+  activity in the format it was uploaded in — often `.fit.gz`, alongside
+  `.gpx`, `.gpx.gz` and `.tcx.gz` — not one `.gpx` per activity. Trackpoints,
+  elevation, time, heart rate/cadence from extensions; `<trkseg>` maps to
+  segments. Strava's numeric `<type>` codes are mapped (9 → running, 12 → trail
+  running).
 - **TCX** (Garmin) — explicit `<Lap>` elements map directly to segments;
   `<Sport>` maps to the activity type; heart rate, cadence and speed.
 

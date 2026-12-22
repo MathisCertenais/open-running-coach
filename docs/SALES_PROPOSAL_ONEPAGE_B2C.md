@@ -4,7 +4,7 @@
 
 ## The problem
 
-Runners are data-rich and insight-poor. Strava shows maps, Garmin shows widgets, OpenTracks records tracks — none tells you whether you're at injury risk, training polarized, or what to do for your next race. A human coach is expensive; generic AI chatbots don't have your data.
+Runners are data-rich and insight-poor. Strava shows maps, Garmin shows widgets, OpenTracks records tracks — none tells you whether your load is rising too fast, whether you're training polarized, or what to do for your next race. A human coach is expensive; generic AI chatbots don't have your data.
 
 ## The solution
 
@@ -13,12 +13,12 @@ A privacy-first running intelligence platform: import your raw files, get the me
 ## How it works
 
 1. **Import** — KMZ (OpenTracks), GPX (Strava), TCX (Garmin). Duplicate runs across sources are merged automatically.
-2. **Analyze** — injury risk (ACWR), fitness/fatigue/form (CTL/ATL/TSB), 80/20 intensity, VO2max and race predictions, splits/laps/GAP.
+2. **Analyze** — load change (ACWR), fitness/fatigue/form (CTL/ATL/TSB), 80/20 intensity, VO2max and race predictions, splits/laps/GAP.
 3. **Coach** — explains your numbers, answers questions, reviews your week, and builds a periodized plan to your race.
 
 ## The metrics
 
-- **Injury risk** — acute vs chronic load (ACWR), with the 0.8–1.3 sweet spot.
+- **Load change** — how fast your training load is changing (acute vs chronic load, ACWR); the 0.8–1.3 zone is debated, not a risk score.
 - **Fitness / fatigue / form** — are you building or burning out?
 - **80/20 intensity** — polarized, or stuck in the grey zone?
 - **VO2max & race predictor** — realistic times from 400 m to marathon.

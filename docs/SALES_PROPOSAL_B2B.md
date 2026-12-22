@@ -7,7 +7,7 @@
 ## Executive summary
 
 Coach Running is a running intelligence app for athletes. It reads activity
-files (KMZ, GPX, TCX), computes the metrics that matter — **injury risk (ACWR),
+files (KMZ, GPX, TCX), computes the metrics that matter — **load change (ACWR),
 fitness/fatigue/form, 80/20 intensity, pace zones, best efforts** — and shows
 them to the athlete on a phone-first interface.
 

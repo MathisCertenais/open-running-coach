@@ -140,7 +140,8 @@ _Avoid_: Warming up, provisional.
 
 **Load Change (acute:chronic ratio)**:
 Recent load (7 days) compared with the 28 days before it. It says how fast
-training is changing. It is not a risk score.
+training is changing. It is not a risk score. French UI: **Évolution de la
+charge**.
 _Avoid_: Injury risk, ACWR risk, danger score.
 
 **Ramping Down / Steady / Ramping Up / Sharp Increase**:
@@ -152,6 +153,25 @@ _Avoid_: Undertraining, sweet spot, caution, high risk.
 The state of the load-change metric once more than a week has passed without a
 recorded activity. The ratio is withheld rather than shown as a decrease.
 _Avoid_: Detraining, undertraining.
+
+### Screens
+
+The four main screens carry one name, the same in the phone tab bar, the
+computer menu, the page title, the help texts and both languages.
+
+**Today** (FR: **Aujourd'hui**):
+The home screen: training state, the next session and recent activities.
+_Avoid_: Home, Accueil, Dashboard.
+
+**Activities** (FR: **Activités**):
+The list and the detail of recorded activities.
+_Avoid_: Race history, Historique des courses, Runs.
+
+**Plan** (FR: **Plan**):
+The current training plan's week: sessions, week number and plan name.
+Creating and listing plans happens in Coaching's **Training plans** tab
+(FR: **Plans d'entraînement**), which keeps that name.
+_Avoid_: Schedule, Planning, Planner, Planificateur.
 
 ### Performance
 

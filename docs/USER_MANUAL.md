@@ -158,7 +158,8 @@ Profile.
 Open **Coaching**:
 
 - **Load & fitness** — daily load, CTL/ATL/TSB (fitness, fatigue, form).
-- **Injury risk** — ACWR (7-day vs 28-day load) with alert bands.
+- **Load change** — ACWR (7-day vs 28-day load) with bands. It describes how
+  fast load is changing; it is not an injury risk.
 - **Intensity (80/20)** — easy / moderate / hard time vs the polarised ideal
   (80% easy, 10% moderate, 10% hard).
 - **VO2max & race** — effective VO2max and predicted race times.

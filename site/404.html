@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page introuvable — Coach Running</title>
+  <title>Page introuvable · Page not found — Coach Running</title>
+  <meta name="description" content="Cette page n'existe pas ou a été déplacée. Retourne à l'accueil de Coach Running, en français ou en anglais. Page not found: the home page is one click away.">
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0e11">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -15,8 +17,15 @@
 
   <div class="topbar">
     <div class="wrap topbar-inner">
-      <a href="/confidentialite">Confidentialité</a>
-      <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a>
+      <div class="topbar-links">
+        <a href="/confidentialite">Confidentialité</a>
+        <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a>
+      </div>
+      <nav class="lang-switch" aria-label="Langue">
+        <a href="/" hreflang="fr-FR" lang="fr">FR</a>
+        <span aria-hidden="true">|</span>
+        <a href="/en/" hreflang="en" lang="en">EN</a>
+      </nav>
     </div>
   </div>
 
@@ -35,12 +44,15 @@
   <main id="contenu">
     <section class="page-head" aria-labelledby="notfound-title">
       <div class="wrap narrow">
-        <p class="eyebrow">Erreur 404</p>
-        <h1 id="notfound-title">Cette page n'existe pas.</h1>
-        <p class="lead">L'adresse est peut-être mal recopiée, ou la page a été déplacée. L'accueil de Coach Running est juste ici.</p>
+        <p class="eyebrow">Erreur 404 · Error 404</p>
+        <h1 id="notfound-title">Cette page n'existe pas. <span lang="en">This page does not exist.</span></h1>
+        <p class="lead" lang="fr">L'adresse est peut-être mal recopiée, ou la page a été déplacée. L'accueil de Coach Running est juste ici.</p>
+        <p class="lead" lang="en">The address may have been mistyped, or the page has moved. The Coach Running home is right here.</p>
         <div class="actions">
           <a class="btn btn-primary" href="/">Retour à l'accueil</a>
           <a class="btn btn-ghost" href="/#faq">Lire les questions fréquentes</a>
+          <a class="btn btn-primary" href="/en/" lang="en">Back to home (English)</a>
+          <a class="btn btn-ghost" href="/en/#faq" lang="en">Read the FAQ (English)</a>
         </div>
       </div>
     </section>
@@ -50,6 +62,7 @@
     <div class="wrap footer-inner">
       <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="/confidentialite">Confidentialité</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a></p>
       <p class="fine">Coach Running est un outil d'entraînement, pas un dispositif médical. Il ne diagnostique ni ne traite de blessure. Ce site n'utilise aucun cookie ni traceur.</p>
+      <p class="fine" lang="en">Coach Running is a training tool, not a medical device. It diagnoses and treats no injury. This site uses no cookie and no tracker.</p>
     </div>
   </footer>
 </body>

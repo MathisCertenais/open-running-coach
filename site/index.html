@@ -3,41 +3,138 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Coach Running — arrête de courir à l'aveugle</title>
-  <meta name="description" content="Coach Running lit les fichiers de ta montre — KMZ, GPX, TCX — calcule les indicateurs que la littérature utilise vraiment et construit ton plan de course. Open source, sur ta machine ou sur invitation.">
+  <title>Coach Running — analyse de course à pied open source</title>
+  <meta name="description" content="Coach Running lit tes fichiers KMZ, GPX, TCX et FIT, calcule ACWR, charge, forme et VO2max, et construit ton plan de course à pied. Open source, AGPL-3.0.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0e11">
   <link rel="canonical" href="https://running.mathiscertenais.com/">
+  <link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/">
+  <link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/">
+  <link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
+  <meta property="og:locale:alternate" content="en_US">
   <meta property="og:url" content="https://running.mathiscertenais.com/">
-  <meta property="og:title" content="Coach Running — arrête de courir à l'aveugle">
-  <meta property="og:description" content="Coach Running lit les fichiers de ta montre — KMZ, GPX, TCX — calcule les indicateurs que la littérature utilise vraiment et construit ton plan de course. Open source, sur ta machine ou sur invitation.">
-  <meta property="og:image" content="https://running.mathiscertenais.com/assets/og.webp">
+  <meta property="og:title" content="Coach Running — analyse de course à pied open source">
+  <meta property="og:description" content="Coach Running lit tes fichiers KMZ, GPX, TCX et FIT, calcule ACWR, charge, forme et VO2max, et construit ton plan de course à pied. Open source, AGPL-3.0.">
+  <meta property="og:image" content="https://running.mathiscertenais.com/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Coach Running sur téléphone : écran Aujourd'hui avec la charge, la forme et la prochaine séance.">
+  <meta property="og:image:alt" content="Aperçu de Coach Running : l'écran Aujourd'hui sur téléphone, avec la charge, la forme et la prochaine séance.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Coach Running — arrête de courir à l'aveugle">
-  <meta name="twitter:description" content="Coach Running lit les fichiers de ta montre — KMZ, GPX, TCX — calcule les indicateurs que la littérature utilise vraiment et construit ton plan de course. Open source, sur ta machine ou sur invitation.">
-  <meta name="twitter:image" content="https://running.mathiscertenais.com/assets/og.webp">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <meta name="twitter:title" content="Coach Running — analyse de course à pied open source">
+  <meta name="twitter:description" content="Coach Running lit tes fichiers KMZ, GPX, TCX et FIT, calcule ACWR, charge, forme et VO2max, et construit ton plan de course à pied. Open source, AGPL-3.0.">
+  <meta name="twitter:image" content="https://running.mathiscertenais.com/assets/og.png">
+  <meta name="twitter:image:alt" content="Aperçu de Coach Running : l'écran Aujourd'hui sur téléphone, avec la charge, la forme et la prochaine séance.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://running.mathiscertenais.com/#website",
+        "name": "Coach Running",
+        "url": "https://running.mathiscertenais.com/",
+        "inLanguage": "fr-FR",
+        "dateModified": "2026-12-22",
+        "publisher": {"@id": "https://running.mathiscertenais.com/#person"}
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://running.mathiscertenais.com/#software",
+        "name": "Coach Running",
+        "url": "https://running.mathiscertenais.com/",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Web, Android, iOS",
+        "inLanguage": ["fr-FR", "en"],
+        "isAccessibleForFree": true,
+        "dateModified": "2026-12-22",
+        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+        "author": {"@id": "https://running.mathiscertenais.com/#person"},
+        "publisher": {"@id": "https://running.mathiscertenais.com/#person"},
+        "featureList": [
+          "Import de fichiers GPX, TCX, KMZ, FIT et ZIP",
+          "Évolution de la charge (ACWR)",
+          "Condition, fatigue et forme (CTL/ATL/TSB)",
+          "Distribution d'intensité 80/10/10",
+          "VO2max efficace et prédictions de course",
+          "Plans d'entraînement périodisés",
+          "Plan d'allure le jour de la course",
+          "Partage avec un coach (roster)",
+          "Auto-hébergement"
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://running.mathiscertenais.com/#person",
+        "name": "Mathis Certenais",
+        "url": "https://mathiscertenais.com/",
+        "sameAs": [
+          "https://github.com/MathisCertenais",
+          "https://www.linkedin.com/in/mathiscertenais",
+          "https://mathiscertenais.com/"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://running.mathiscertenais.com/#faq",
+        "inLanguage": "fr-FR",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "C'est gratuit ?",
+            "acceptedAnswer": {"@type": "Answer", "text": "Le code de Coach Running est ouvert et gratuit (AGPL-3.0) : tu peux l'installer et l'utiliser dès maintenant avec tes propres fichiers. Le programme pilote est gratuit lui aussi — ce sont les places qui sont limitées."}
+          },
+          {
+            "@type": "Question",
+            "name": "Quelles montres ou applications sont compatibles ?",
+            "acceptedAnswer": {"@type": "Answer", "text": "Tout ce qui exporte en GPX, TCX, FIT ou KMZ : Garmin, Coros, Wahoo, Strava, OpenTracks, et la plupart des applications de suivi de course. Tu peux aussi déposer une archive ZIP de plusieurs fichiers."}
+          },
+          {
+            "@type": "Question",
+            "name": "Et l'intelligence artificielle ?",
+            "acceptedAnswer": {"@type": "Answer", "text": "Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Elle est désactivée sur la version hébergée. Tu peux ne jamais l'activer."}
+          },
+          {
+            "@type": "Question",
+            "name": "Que deviennent mes données ?",
+            "acceptedAnswer": {"@type": "Answer", "text": "En local, elles restent sur ta machine : pas de compte, pas de cloud, pas de télémétrie. Dans la version hébergée, elles sont stockées sur le serveur chiffré de l'administrateur, en France, qui peut techniquement les lire. Tu peux tout exporter et tout supprimer dans les deux cas. Notice d'information sur tes données."}
+          },
+          {
+            "@type": "Question",
+            "name": "Est-ce un dispositif médical ?",
+            "acceptedAnswer": {"@type": "Answer", "text": "Non. Coach Running est un outil d'entraînement. Il met en évidence des tendances et des signaux ; il ne diagnostique pas une blessure. Ce qu'il montre se discute avec un professionnel de santé."}
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body id="top">
   <a class="skip" href="#contenu">Aller au contenu</a>
 
   <div class="topbar">
     <div class="wrap topbar-inner">
-      <a href="/confidentialite">Confidentialité</a>
-      <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a>
+      <div class="topbar-links">
+        <a href="/confidentialite">Confidentialité</a>
+        <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a>
+      </div>
+      <nav class="lang-switch" aria-label="Langue">
+        <a href="/" hreflang="fr-FR" lang="fr" aria-current="page">FR</a>
+        <span aria-hidden="true">|</span>
+        <a href="/en/" hreflang="en" lang="en">EN</a>
+      </nav>
     </div>
   </div>
 
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="#top">
+      <a class="brand" href="/">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 64 64" focusable="false"><rect width="64" height="64" rx="14" fill="#fc4c02"/><path d="M10 40 C18 40 20 22 29 22 C36 22 36 42 44 42 C50 42 52 32 55 28" fill="none" stroke="#0b0e11" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
@@ -65,17 +162,17 @@
             <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">Voir le code (AGPL-3.0)</a>
           </div>
           <ul class="facts" aria-label="En bref">
-            <li>KMZ · GPX · TCX</li>
+            <li>KMZ · GPX · TCX · FIT</li>
             <li>9 références publiées</li>
             <li>0 compte requis en local</li>
           </ul>
         </div>
         <figure class="hero-shots">
           <div class="phone phone-main">
-            <img src="assets/screens/today.webp" width="780" height="1688" fetchpriority="high" alt="Écran Aujourd'hui de Coach Running sur téléphone : état d'entraînement avec charge chronique, charge aiguë et forme, part d'endurance facile, prochaine séance du plan et dernières courses.">
+            <img src="/assets/screens/today.webp" width="780" height="1688" fetchpriority="high" alt="Écran Aujourd'hui de Coach Running sur téléphone : état d'entraînement avec charge chronique, charge aiguë et forme, part d'endurance facile, prochaine séance du plan et dernières courses.">
           </div>
           <div class="phone phone-back">
-            <img src="assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running sur téléphone : répartition d'intensité 80/20 sur les 28 derniers jours, facile 76,3 %, modérée 11,6 %, intense 12,1 %, comparée à la cible 80/20.">
+            <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running sur téléphone : répartition d'intensité 80/20 sur les 28 derniers jours, facile 76,3 %, modérée 11,6 %, intense 12,1 %, comparée à la cible 80/20.">
           </div>
         </figure>
       </div>
@@ -119,7 +216,7 @@
           <li>
             <span class="step-n" aria-hidden="true">1</span>
             <h3>Importe ce que tu as déjà.</h3>
-            <p>Dépose tes fichiers KMZ (OpenTracks), GPX (Strava) ou TCX (Garmin), ou une archive ZIP. Les doublons entre deux sources sont détectés et fusionnés. En local, rien ne part sur un serveur.</p>
+            <p>Dépose tes fichiers KMZ (OpenTracks), GPX (Strava), TCX (Garmin) ou FIT (Coros, Wahoo, Polar), ou une archive ZIP. Les doublons entre deux sources sont détectés et fusionnés. En local, rien ne part sur un serveur.</p>
           </li>
           <li>
             <span class="step-n" aria-hidden="true">2</span>
@@ -143,31 +240,31 @@
         <div class="shots" role="group" aria-label="Captures de l'écran de l'application" tabindex="0">
           <figure class="shot">
             <div class="phone">
-              <img src="assets/screens/today.webp" width="780" height="1688" loading="lazy" alt="Écran Aujourd'hui de Coach Running : état d'entraînement (charge chronique, charge aiguë, forme), part d'endurance facile, prochaine séance du plan et dernières courses.">
+              <img src="/assets/screens/today.webp" width="780" height="1688" loading="lazy" alt="Écran Aujourd'hui de Coach Running : état d'entraînement (charge chronique, charge aiguë, forme), part d'endurance facile, prochaine séance du plan et dernières courses.">
             </div>
             <figcaption><strong>Aujourd'hui.</strong> Charge, forme, part facile et prochaine séance sur un seul écran.</figcaption>
           </figure>
           <figure class="shot">
             <div class="phone">
-              <img src="assets/screens/activity.webp" width="780" height="1688" loading="lazy" alt="Écran d'une course de Coach Running : carte du parcours, distance, temps en mouvement, allure moyenne, dénivelé positif et note de séance.">
+              <img src="/assets/screens/activity.webp" width="780" height="1688" loading="lazy" alt="Écran d'une course de Coach Running : carte du parcours, distance, temps en mouvement, allure moyenne, dénivelé positif et note de séance.">
             </div>
             <figcaption><strong>Une course.</strong> Carte, allure, dénivelé et notes : le détail de chaque sortie.</figcaption>
           </figure>
           <figure class="shot">
             <div class="phone">
-              <img src="assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running, onglet Intensité (80/20) : répartition facile, modérée et intense sur 28 jours comparée à la cible 80/20, avec la rubrique « Comment est-ce calculé ? ».">
+              <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running, onglet Intensité (80/20) : répartition facile, modérée et intense sur 28 jours comparée à la cible 80/20, avec la rubrique « Comment est-ce calculé ? ».">
             </div>
             <figcaption><strong>Le coaching.</strong> La répartition 80/20 comparée à la cible, et chaque calcul expliqué.</figcaption>
           </figure>
           <figure class="shot">
             <div class="phone">
-              <img src="assets/screens/import.webp" width="780" height="1688" loading="lazy" alt="Écran Importer de Coach Running : dépôt de fichiers Course à pied (KMZ, GPX, TCX, ZIP), nutrition, renforcement et mobilité.">
+              <img src="/assets/screens/import.webp" width="780" height="1688" loading="lazy" alt="Écran Importer de Coach Running : dépôt de fichiers Course à pied (KMZ, GPX, TCX, FIT, ZIP), nutrition, renforcement et mobilité.">
             </div>
-            <figcaption><strong>Importer.</strong> KMZ, GPX, TCX ou ZIP : chaque fichier va dans sa famille.</figcaption>
+            <figcaption><strong>Importer.</strong> KMZ, GPX, TCX, FIT ou ZIP : chaque fichier va dans sa famille.</figcaption>
           </figure>
           <figure class="shot">
             <div class="phone">
-              <img src="assets/screens/more.webp" width="780" height="1688" loading="lazy" alt="Écran Plus de Coach Running : ajout de courses, nutrition, statistiques, records, carte de chaleur, objectifs, profil et réglages.">
+              <img src="/assets/screens/more.webp" width="780" height="1688" loading="lazy" alt="Écran Plus de Coach Running : ajout de courses, nutrition, statistiques, records, carte de chaleur, objectifs, profil et réglages.">
             </div>
             <figcaption><strong>Plus.</strong> Nutrition, statistiques, records, carte de chaleur et réglages.</figcaption>
           </figure>
@@ -236,10 +333,38 @@
           <li>Minetti AE, et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes.</li>
         </ul>
         <p class="note">Corrélation n'est pas causalité : les signaux sont à discuter avec un professionnel de santé, pas un diagnostic.</p>
+        <p class="note">Chaque terme est défini dans le <a href="/lexique">lexique</a> ; les guides détaillent l'<a href="/guides/acwr">ACWR</a>, l'<a href="/guides/exporter-strava">export depuis Strava</a> et l'<a href="/guides/auto-heberger">auto-hébergement</a>.</p>
       </div>
     </section>
 
-    <section class="band" id="confidentialite" aria-labelledby="confidentialite-title">
+    <section class="band" id="perimetre" aria-labelledby="perimetre-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">Le périmètre</p>
+        <h2 id="perimetre-title">Ce que c'est / Ce que ce n'est pas</h2>
+        <div class="compare-grid">
+          <article class="compare-col" aria-labelledby="perimetre-est">
+            <h3 id="perimetre-est">Ce que c'est</h3>
+            <ul class="checks">
+              <li>Coach Running est un outil open source d'analyse d'entraînement pour coureurs. Il lit tes fichiers d'activité (KMZ, GPX, TCX, FIT) et en tire la charge, l'évolution de la charge (ACWR), la forme (CTL/ATL/TSB), la distribution d'intensité, la VO2max, des prédictions de course et un plan d'entraînement.</li>
+              <li>Il tourne sur ta machine, sans compte, ou sur un petit serveur hébergé, sur invitation.</li>
+              <li>Son code est publié sous AGPL-3.0, et chaque indicateur nomme le modèle publié qu'il applique.</li>
+            </ul>
+          </article>
+          <article class="compare-col limits" aria-labelledby="perimetre-nest-pas">
+            <h3 id="perimetre-nest-pas">Ce que ce n'est pas</h3>
+            <ul class="checks">
+              <li><strong>Pas un dispositif médical.</strong> Il ne diagnostique, ne traite ni ne prévient aucune blessure ; une douleur se discute avec un professionnel de santé.</li>
+              <li><strong>Pas un score de risque.</strong> L'ACWR décrit la vitesse à laquelle ta charge change ; la zone 0,8–1,3 est débattue, et l'app l'affiche comme une évolution de charge, pas comme un risque de blessure.</li>
+              <li><strong>Pas un réseau social.</strong> Pas de fil, pas de kudos, pas de publicité, pas de mesure d'audience, pas de revente.</li>
+              <li><strong>Pas de télémétrie.</strong> En mode local, rien ne quitte ta machine.</li>
+              <li><strong>Pas une synchro Strava automatique.</strong> Tu exportes tes fichiers depuis Strava et tu les importes ; Coach Running n'envoie jamais rien vers Strava.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="confidentialite" aria-labelledby="confidentialite-title">
       <div class="wrap narrow">
         <p class="eyebrow">Confidentialité par conception</p>
         <h2 id="confidentialite-title">Ta montre enregistre. Ton téléphone transporte. Où vont tes données ?</h2>
@@ -274,6 +399,18 @@
       </div>
     </section>
 
+    <section class="band" id="auto-hebergement" aria-labelledby="auto-hebergement-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">Auto-hébergement</p>
+        <h2 id="auto-hebergement-title">Auto-hébergement en 3 commandes</h2>
+        <p>Coach Running est libre et open source (AGPL-3.0). La variante hébergée tourne dans Docker derrière un tunnel Cloudflare et Access ; la variante locale demande Python et aucun compte.</p>
+        <pre class="code"><code>git clone https://github.com/MathisCertenais/open-running-coach.git &amp;&amp; cd open-running-coach
+printf 'TUNNEL_TOKEN=%s\n' 'TON_TOKEN_TUNNEL' &gt; .env &amp;&amp; chmod 600 .env
+docker compose up -d --build</code></pre>
+        <p><code>TON_TOKEN_TUNNEL</code> est le jeton d'un tunnel Cloudflare nommé. L'app ne publie aucun port : le conteneur du tunnel est la seule entrée. Étapes complètes, dossiers de données et sauvegardes : <a href="/guides/auto-heberger">auto-héberger Coach Running</a>.</p>
+      </div>
+    </section>
+
     <section id="pilote" aria-labelledby="pilote-title">
       <div class="wrap narrow">
         <div class="offer">
@@ -303,7 +440,7 @@
           </details>
           <details>
             <summary>Quelles montres ou applications sont compatibles ?</summary>
-            <p>Tout ce qui exporte en GPX, TCX ou KMZ : Garmin, Strava, OpenTracks, et la plupart des applications de suivi de course. Tu peux aussi déposer une archive ZIP de plusieurs fichiers.</p>
+            <p>Tout ce qui exporte en GPX, TCX, FIT ou KMZ : Garmin, Coros, Wahoo, Strava, OpenTracks, et la plupart des applications de suivi de course. Tu peux aussi déposer une archive ZIP de plusieurs fichiers.</p>
           </details>
           <details>
             <summary>Et l'intelligence artificielle ?</summary>
@@ -335,8 +472,10 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="/confidentialite">Confidentialité</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a></p>
+      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="/confidentialite">Confidentialité</a> · <a href="/pilote">Programme pilote</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a></p>
+      <p class="footer-links">Guides : <a href="/guides/acwr">ACWR et charge</a> · <a href="/guides/exporter-strava">Exporter de Strava</a> · <a href="/guides/auto-heberger">Auto-héberger</a> · <a href="/lexique">Lexique</a></p>
       <p class="fine">Coach Running est un outil d'entraînement, pas un dispositif médical. Il ne diagnostique ni ne traite de blessure. Ce site n'utilise aucun cookie ni traceur.</p>
+      <p class="updated">Dernière mise à jour : <time datetime="2026-12-22">22 décembre 2026</time></p>
     </div>
   </footer>
 </body>

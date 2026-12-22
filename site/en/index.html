@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coach Running — open-source running analysis &amp; plans</title>
+  <meta name="description" content="Coach Running reads your KMZ, GPX, TCX and FIT files, computes ACWR, training load, form and VO2max, and builds your training plan. Open source, AGPL-3.0.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0e11">
+  <link rel="canonical" href="https://running.mathiscertenais.com/en/">
+  <link rel="alternate" hreflang="fr-FR" href="https://running.mathiscertenais.com/">
+  <link rel="alternate" hreflang="en" href="https://running.mathiscertenais.com/en/">
+  <link rel="alternate" hreflang="x-default" href="https://running.mathiscertenais.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:url" content="https://running.mathiscertenais.com/en/">
+  <meta property="og:title" content="Coach Running — open-source running analysis &amp; plans">
+  <meta property="og:description" content="Coach Running reads your KMZ, GPX, TCX and FIT files, computes ACWR, training load, form and VO2max, and builds your training plan. Open source, AGPL-3.0.">
+  <meta property="og:image" content="https://running.mathiscertenais.com/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Coach Running preview: the Today screen on a phone, with training load, form and the next session.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Coach Running — open-source running analysis &amp; plans">
+  <meta name="twitter:description" content="Coach Running reads your KMZ, GPX, TCX and FIT files, computes ACWR, training load, form and VO2max, and builds your training plan. Open source, AGPL-3.0.">
+  <meta name="twitter:image" content="https://running.mathiscertenais.com/assets/og.png">
+  <meta name="twitter:image:alt" content="Coach Running preview: the Today screen on a phone, with training load, form and the next session.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://running.mathiscertenais.com/en/#website",
+        "name": "Coach Running",
+        "url": "https://running.mathiscertenais.com/en/",
+        "inLanguage": "en",
+        "dateModified": "2026-12-22",
+        "publisher": {"@id": "https://running.mathiscertenais.com/#person"}
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://running.mathiscertenais.com/en/#software",
+        "name": "Coach Running",
+        "url": "https://running.mathiscertenais.com/en/",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Web, Android, iOS",
+        "inLanguage": ["fr-FR", "en"],
+        "isAccessibleForFree": true,
+        "dateModified": "2026-12-22",
+        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+        "author": {"@id": "https://running.mathiscertenais.com/#person"},
+        "publisher": {"@id": "https://running.mathiscertenais.com/#person"},
+        "featureList": [
+          "Import GPX, TCX, KMZ, FIT and ZIP files",
+          "Load change (ACWR)",
+          "Fitness, fatigue and form (CTL/ATL/TSB)",
+          "80/10/10 intensity distribution",
+          "Effective VO2max and race predictions",
+          "Periodised training plans",
+          "Race-day pacing plan",
+          "Coach roster sharing",
+          "Self-hosting"
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://running.mathiscertenais.com/#person",
+        "name": "Mathis Certenais",
+        "url": "https://mathiscertenais.com/",
+        "sameAs": [
+          "https://github.com/MathisCertenais",
+          "https://www.linkedin.com/in/mathiscertenais",
+          "https://mathiscertenais.com/"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://running.mathiscertenais.com/en/#faq",
+        "inLanguage": "en",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is it free?",
+            "acceptedAnswer": {"@type": "Answer", "text": "Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. The pilot programme is free too — places are what is limited."}
+          },
+          {
+            "@type": "Question",
+            "name": "Which watches or apps are compatible?",
+            "acceptedAnswer": {"@type": "Answer", "text": "Anything that exports GPX, TCX, FIT or KMZ: Garmin, Coros, Wahoo, Strava, OpenTracks, and most running tracking apps. You can also drop a ZIP archive of several files."}
+          },
+          {
+            "@type": "Question",
+            "name": "What about artificial intelligence?",
+            "acceptedAnswer": {"@type": "Answer", "text": "It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. It is disabled on the hosted version. You never have to enable it."}
+          },
+          {
+            "@type": "Question",
+            "name": "What happens to my data?",
+            "acceptedAnswer": {"@type": "Answer", "text": "Locally, it stays on your machine: no account, no cloud, no telemetry. In the hosted version, it is stored on the administrator's encrypted server, in France, who can technically read it. You can export everything and delete everything in both cases. Information notice on your data."}
+          },
+          {
+            "@type": "Question",
+            "name": "Is this a medical device?",
+            "acceptedAnswer": {"@type": "Answer", "text": "No. Coach Running is a training tool. It highlights trends and signals; it does not diagnose an injury. What it shows is to be discussed with a health professional."}
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="topbar-links">
+        <a href="/en/privacy">Privacy</a>
+        <a href="https://coach.mathiscertenais.com">Already invited? Open the app</a>
+      </div>
+      <nav class="lang-switch" aria-label="Language">
+        <a href="/" hreflang="fr-FR" lang="fr">FR</a>
+        <span aria-hidden="true">|</span>
+        <a href="/en/" hreflang="en" lang="en" aria-current="page">EN</a>
+      </nav>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/en/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false"><rect width="64" height="64" rx="14" fill="#fc4c02"/><path d="M10 40 C18 40 20 22 29 22 C36 22 36 42 44 42 C50 42 52 32 55 28" fill="none" stroke="#0b0e11" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        Coach Running
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#problem">The problem</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#metrics">The metrics</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-small btn-primary" href="/en/pilot">Join the pilot</a>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">For runners who record everything</p>
+          <h1 id="hero-title">You record every run. And you still don't know whether you are doing too much.</h1>
+          <p class="lead">Coach Running reads your watch files — OpenTracks, Strava, Garmin — computes the metrics the literature actually uses, and tells you what to do for your next race.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="/en/pilot">Join the pilot programme</a>
+            <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">View the code (AGPL-3.0)</a>
+          </div>
+          <ul class="facts" aria-label="In short">
+            <li>KMZ · GPX · TCX · FIT</li>
+            <li>9 published references</li>
+            <li>0 accounts required locally</li>
+          </ul>
+        </div>
+        <figure class="hero-shots">
+          <div class="phone phone-main">
+            <img src="/assets/screens/today.webp" width="780" height="1688" fetchpriority="high" alt="Coach Running Today screen on a phone: training state with chronic load, acute load and form, easy-endurance share, next session of the plan and recent runs.">
+          </div>
+          <div class="phone phone-back">
+            <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Coach Running Coaching screen on a phone: 80/20 intensity distribution over the last 28 days, easy 76.3%, moderate 11.6%, hard 12.1%, compared with the 80/20 target.">
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band" id="problem" aria-labelledby="problem-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">The problem</p>
+        <h2 id="problem-title">The problem isn't a lack of data. It's a lack of answers.</h2>
+        <p class="big">Strava shows you a map. Garmin shows you a widget. OpenTracks records a track. None of them answers the questions that really matter:</p>
+        <ul class="questions">
+          <li>Am I building up too fast?</li>
+          <li>Am I increasing too fast?</li>
+          <li>Am I training polarised enough?</li>
+          <li>What is my real level, and what time should I aim for?</li>
+          <li>What should I do over the next eight weeks?</li>
+        </ul>
+        <p>So the files pile up. 25 runs, 169 km, 16 h 55 of running in ten weeks — and zero understanding. A GPS file isn't an answer. It's a very precise record of something you haven't understood yet.</p>
+        <p>A coach? €100 a month, and they're not there after every run. A chatbot? It doesn't have your numbers. It makes them up.</p>
+      </div>
+    </section>
+
+    <section id="story" aria-labelledby="story-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">The story</p>
+        <h2 id="story-title">It all started with a knee that couldn't keep up.</h2>
+        <div class="story">
+          <p>Mathis is an amateur runner. He starts like everyone else: he laces up and goes out. Then comes the 10 km wall: pain. A physiotherapist, exercises, an X-ray, an ultrasound, a sports doctor, and finally a diagnosis — a <strong>patellofemoral pain syndrome</strong>.</p>
+          <p>He then starts recording his runs with OpenTracks, an open-source tracker. But the files pile up, and he has neither the time nor the skills to analyse them. So he builds Coach Running: a virtual coach that computes his own metrics — VO2max, intensity distribution, training load, the pain you logged — from his own data.</p>
+          <p>Today he turns up at his physiotherapist's with a one-page report: ten weeks of runs, 168.8 km, 4,013 m of elevation gain, chronic load, acute load, form, and the pain felt session by session. <em>"The physio and I read the same file."</em></p>
+        </div>
+        <p class="more"><a href="https://mathiscertenais.com/fr/insights/ai-lab-virtual-running-coach/" hreflang="fr">Read the full story: how a knee gave birth to an open-source virtual coach&nbsp;→</a></p>
+      </div>
+    </section>
+
+    <section class="band" id="how-it-works" aria-labelledby="system-title">
+      <div class="wrap">
+        <p class="eyebrow">The system</p>
+        <h2 id="system-title">Three steps. No black box.</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-n" aria-hidden="true">1</span>
+            <h3>Import what you already have.</h3>
+            <p>Drop your KMZ (OpenTracks), GPX (Strava), TCX (Garmin) or FIT (Coros, Wahoo, Polar) files, or a ZIP archive. Duplicates between two sources are detected and merged. In local mode, nothing is sent to a server.</p>
+          </li>
+          <li>
+            <span class="step-n" aria-hidden="true">2</span>
+            <h3>Let the app read your numbers.</h3>
+            <p>Training load and ACWR, form and fatigue (CTL/ATL/TSB), 80/20 distribution, VO2max and predicted times, RPE, pain, splits, grade-adjusted pace. Every metric is explained: its formula, what it measures, what to do with it.</p>
+          </li>
+          <li>
+            <span class="step-n" aria-hidden="true">3</span>
+            <h3>Act.</h3>
+            <p>A periodised plan up to your race — weeks, sessions, pace zones, taper — a 30-second check-in after each run, and a one-page report to give to your physiotherapist or your coach.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="on-screen" aria-labelledby="on-screen-title">
+      <div class="wrap">
+        <p class="eyebrow">On screen</p>
+        <h2 id="on-screen-title">See what a readable training log looks like.</h2>
+        <p class="shots-hint">Scroll to see the other screens <span aria-hidden="true">→</span></p>
+        <div class="shots" role="group" aria-label="Screenshots of the app" tabindex="0">
+          <figure class="shot">
+            <div class="phone">
+              <img src="/assets/screens/today.webp" width="780" height="1688" loading="lazy" alt="Coach Running Today screen: training state (chronic load, acute load, form), easy-endurance share, next session of the plan and recent runs.">
+            </div>
+            <figcaption><strong>Today.</strong> Load, form, easy share and next session on a single screen.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="phone">
+              <img src="/assets/screens/activity.webp" width="780" height="1688" loading="lazy" alt="Coach Running activity screen: route map, distance, moving time, average pace, elevation gain and session note.">
+            </div>
+            <figcaption><strong>A run.</strong> Map, pace, elevation and notes: the detail of every run.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="phone">
+              <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Coach Running Coaching screen, Intensity (80/20) tab: easy, moderate and hard split over 28 days compared with the 80/20 target, with the &quot;How is this computed?&quot; section.">
+            </div>
+            <figcaption><strong>Coaching.</strong> The 80/20 distribution against the target, and every calculation explained.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="phone">
+              <img src="/assets/screens/import.webp" width="780" height="1688" loading="lazy" alt="Coach Running Import screen: drop zones for running files (KMZ, GPX, TCX, FIT, ZIP), nutrition, strength and mobility.">
+            </div>
+            <figcaption><strong>Import.</strong> KMZ, GPX, TCX, FIT or ZIP: each file goes to its family.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="phone">
+              <img src="/assets/screens/more.webp" width="780" height="1688" loading="lazy" alt="Coach Running More screen: add runs, nutrition, statistics, records, heatmap, goals, profile and settings.">
+            </div>
+            <figcaption><strong>More.</strong> Nutrition, statistics, records, heatmap and settings.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="metrics" aria-labelledby="metrics-title">
+      <div class="wrap">
+        <p class="eyebrow">The metrics</p>
+        <h2 id="metrics-title">The metrics that matter, and your coach to read them.</h2>
+        <div class="metrics">
+          <article class="metric">
+            <h3>Load change — ACWR</h3>
+            <p>Are you ramping up too fast? The ratio of your last 7 days of load to the 28 days before them. The 0.8–1.3 zone is debated and this is not an injury-risk score: it describes how fast your load is changing.</p>
+            <cite>Gabbett, 2016</cite>
+          </article>
+          <article class="metric metric-ai">
+            <h3>Your AI coach — it reads your numbers and answers like a coach.</h3>
+            <p>Ask it why your load jumped, whether you are ready for a 10 km, or to review your week: it answers from your numbers. Local only: it receives your metrics and the text of your notes, never your GPS track. Disabled on the hosted version.</p>
+            <cite>Optional · Ollama or your API key · local only</cite>
+          </article>
+          <article class="metric">
+            <h3>Fitness, fatigue, form — CTL/ATL/TSB</h3>
+            <p>Are you building fitness, or burning fuel? You see the trend over weeks, not just the last run.</p>
+            <cite>Banister, 1975; Coggan</cite>
+          </article>
+          <article class="metric">
+            <h3>Intensity distribution — 80/10/10</h3>
+            <p>Are you polarised, or stuck in the grey zone? Time spent at each intensity, compared with the target.</p>
+            <cite>Seiler, 2010</cite>
+          </article>
+          <article class="metric">
+            <h3>VO2max &amp; race predictions</h3>
+            <p>Your aerobic ceiling and your realistic times, from 400 m to the marathon — and the comparison with what you actually ran.</p>
+            <cite>Daniels (VDOT); Riegel, 1981</cite>
+          </article>
+          <article class="metric">
+            <h3>RPE &amp; 30-second check-in</h3>
+            <p>How it really felt — beyond pace. Perceived effort, sleep, stress, legs, localised pain.</p>
+            <cite>Foster, 2001</cite>
+          </article>
+          <article class="metric">
+            <h3>Splits, laps &amp; GAP</h3>
+            <p>The detail behind every run: kilometres, segments, record efforts, and pace corrected for elevation.</p>
+            <cite>Minetti, 2002</cite>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="why-reliable" aria-labelledby="why-reliable-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">Why it's reliable</p>
+        <h2 id="why-reliable-title">Published formulas, not home-made scores.</h2>
+        <p class="big">Every Coach Running metric comes from the literature. No "readiness score" invented in a sleepless night: known, cited models, recomputed on your data.</p>
+        <ul class="refs">
+          <li>Banister EW, Calvert TW, Savage MV, Bach T (1975). A systems model of training for athletic performance.</li>
+          <li>Morton RH, Fitz-Clarke JR, Banister EW (1990). Modeling human performance in running.</li>
+          <li>Foster C, et al. (2001). A new approach to monitoring exercise training.</li>
+          <li>Gabbett TJ (2016). The training–injury prevention paradox.</li>
+          <li>Seiler S (2010). What is best practice for training intensity and duration distribution?</li>
+          <li>Daniels J. Daniels' Running Formula (VDOT).</li>
+          <li>Coggan A. Training and Racing with a Power Meter (CTL/ATL/TSB).</li>
+          <li>Riegel PS (1981). Athletic records and human endurance.</li>
+          <li>Minetti AE, et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes.</li>
+        </ul>
+        <p class="note">Correlation is not causation: these signals are to be discussed with a health professional, not a diagnosis.</p>
+        <p class="note">Every term is defined in the <a href="/en/glossary">glossary</a>; the guides cover <a href="/en/guides/acwr">ACWR</a>, <a href="/en/guides/export-strava">exporting from Strava</a> and <a href="/en/guides/self-host">self-hosting</a>.</p>
+      </div>
+    </section>
+
+    <section class="band" id="scope" aria-labelledby="scope-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">Scope</p>
+        <h2 id="scope-title">What it is / What it is not</h2>
+        <div class="compare-grid">
+          <article class="compare-col" aria-labelledby="scope-is">
+            <h3 id="scope-is">What it is</h3>
+            <ul class="checks">
+              <li>Coach Running is an open-source training analysis tool for runners. It reads your activity files (KMZ, GPX, TCX, FIT) and turns them into load, load change (ACWR), form (CTL/ATL/TSB), intensity distribution, VO2max, race predictions and a training plan.</li>
+              <li>It runs on your machine, with no account, or on a small hosted server by invitation.</li>
+              <li>Its code is published under AGPL-3.0, and every metric names the published model behind it.</li>
+            </ul>
+          </article>
+          <article class="compare-col limits" aria-labelledby="scope-is-not">
+            <h3 id="scope-is-not">What it is not</h3>
+            <ul class="checks">
+              <li><strong>Not a medical device.</strong> It does not diagnose, treat or prevent an injury; pain belongs with a health professional.</li>
+              <li><strong>Not a risk score.</strong> ACWR describes how fast your training load is changing; the 0.8–1.3 zone is debated, and the app shows it as load change, not as an injury risk.</li>
+              <li><strong>Not a social network.</strong> No feed, no kudos, no ads, no audience measurement, no resale.</li>
+              <li><strong>Not telemetry.</strong> In local mode, nothing leaves your machine.</li>
+              <li><strong>Not an automatic Strava sync.</strong> You export your files from Strava and import them; Coach Running never posts to Strava.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">Privacy by design</p>
+        <h2 id="privacy-title">Your watch records. Your phone carries. Where does your data go?</h2>
+        <p class="big">You can use Coach Running in two ways. Here is what is true in each.</p>
+        <div class="privacy-grid">
+          <article class="privacy-col" aria-labelledby="privacy-local">
+            <h3 id="privacy-local">On your machine</h3>
+            <ul class="checks">
+              <li>Local version: nothing is sent to a server — no cloud, no telemetry, no crash report.</li>
+              <li>No account to create.</li>
+              <li>The app reads your files in a folder and writes a SQLite database next to them.</li>
+              <li>The AI coach is optional: it receives your metrics and the text of your notes, never your GPS track.</li>
+              <li>Full export of your data and immediate deletion.</li>
+              <li>AGPL-3.0 licence: the code is public, auditable, and stays that way.</li>
+            </ul>
+          </article>
+          <article class="privacy-col" aria-labelledby="privacy-hosted">
+            <h3 id="privacy-hosted">Hosted version (pilot)</h3>
+            <ul class="checks">
+              <li>By invitation, with sign-in by a code sent by email.</li>
+              <li>Your files, notes and data are stored on the administrator's encrypted server (LUKS): a Mac mini at his home, in France.</li>
+              <li>The administrator has access to the machine and can therefore technically read your data.</li>
+              <li>The AI coach is disabled.</li>
+              <li>Full export and deletion from inside the app.</li>
+            </ul>
+          </article>
+        </div>
+        <ul class="checks">
+          <li>On your phone, the app installs from the browser, with no app store.</li>
+          <li><a href="/en/privacy">Read the notice: what is recorded, who can read it, how to delete everything</a>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" id="self-hosting" aria-labelledby="self-hosting-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">Self-hosting</p>
+        <h2 id="self-hosting-title">Self-hosting in three commands</h2>
+        <p>Coach Running is free and open source (AGPL-3.0). The hosted variant runs in Docker behind a Cloudflare Tunnel and Access; the local variant needs Python and no account.</p>
+        <pre class="code"><code>git clone https://github.com/MathisCertenais/open-running-coach.git &amp;&amp; cd open-running-coach
+printf 'TUNNEL_TOKEN=%s\n' 'YOUR_TUNNEL_TOKEN' &gt; .env &amp;&amp; chmod 600 .env
+docker compose up -d --build</code></pre>
+        <p><code>YOUR_TUNNEL_TOKEN</code> is the token of a named Cloudflare Tunnel. The app publishes no port: the tunnel sidecar is the only way in. Full steps, data folders and backups: <a href="/en/guides/self-host">Self-host Coach Running</a>.</p>
+      </div>
+    </section>
+
+    <section id="pilot" aria-labelledby="pilot-title">
+      <div class="wrap narrow">
+        <div class="offer">
+          <p class="eyebrow">The offer</p>
+          <h2 id="pilot-title">Pilot programme — free access, limited places.</h2>
+          <p class="big">Coach Running is already in the hands of three runners. The pilot programme opens a few places, by application.</p>
+          <ul class="checks">
+            <li>Your training analysed: your files imported, your metrics, your plan, your one-page report to show your physiotherapist or your coach.</li>
+            <li>A direct conversation with the author to steer where the tool goes next.</li>
+            <li>Your data stays yours: export and deletion in the app.</li>
+          </ul>
+          <p>What we ask: your real use, and your honest feedback.</p>
+          <a class="btn btn-primary btn-large" href="/en/pilot">Apply to the pilot programme</a>
+          <p class="note">Hosted version: your files and notes are stored on the administrator's encrypted server, in France, who can technically read them. <a href="/en/privacy">Read the information notice on your data</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="faq" aria-labelledby="faq-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">Frequently asked questions</p>
+        <h2 id="faq-title">Before you run.</h2>
+        <div class="faq">
+          <details>
+            <summary>Is it free?</summary>
+            <p>Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. The pilot programme is free too — places are what is limited.</p>
+          </details>
+          <details>
+            <summary>Which watches or apps are compatible?</summary>
+            <p>Anything that exports GPX, TCX, FIT or KMZ: Garmin, Coros, Wahoo, Strava, OpenTracks, and most running tracking apps. You can also drop a ZIP archive of several files.</p>
+          </details>
+          <details>
+            <summary>What about artificial intelligence?</summary>
+            <p>It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. It is disabled on the hosted version. You never have to enable it.</p>
+          </details>
+          <details>
+            <summary>What happens to my data?</summary>
+            <p>Locally, it stays on your machine: no account, no cloud, no telemetry. In the hosted version, it is stored on the administrator's encrypted server, in France, who can technically read it. You can export everything and delete everything in both cases. <a href="/en/privacy">Information notice on your data</a>.</p>
+          </details>
+          <details>
+            <summary>Is this a medical device?</summary>
+            <p>No. Coach Running is a training tool. It highlights trends and signals; it does not diagnose an injury. What it shows is to be discussed with a health professional.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="final" aria-labelledby="final-title">
+      <div class="wrap narrow">
+        <h2 id="final-title">Stop guessing. Look at what your last ten weeks say.</h2>
+        <p class="big">Import your files, open Coaching and create your plan.</p>
+        <div class="actions actions-center">
+          <a class="btn btn-primary btn-large" href="/en/pilot">Join the pilot programme</a>
+          <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">View the source code</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Source code</a> (AGPL-3.0) · <a href="/en/privacy">Privacy</a> · <a href="/en/pilot">Pilot programme</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Already invited? Open the app</a></p>
+      <p class="footer-links">Guides: <a href="/en/guides/acwr">ACWR and load</a> · <a href="/en/guides/export-strava">Export from Strava</a> · <a href="/en/guides/self-host">Self-host</a> · <a href="/en/glossary">Glossary</a></p>
+      <p class="fine">Coach Running is a training tool, not a medical device. It diagnoses and treats no injury. This site uses no cookie and no tracker.</p>
+      <p class="updated">Last updated: <time datetime="2026-12-22">December 22, 2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

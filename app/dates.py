@@ -51,7 +51,7 @@ def _zone_from_system() -> tzinfo:
 
 def timezone_for_config() -> tzinfo:
     """The configured athlete time zone, with the documented default fallback."""
-    name = (config.COACH_TIMEZONE or "").strip()
+    name = (os.environ.get("COACH_TIMEZONE") or config.COACH_TIMEZONE or "").strip()
     default_kind = "Europe/Paris" if config.is_server_mode() else "system"
     key = (name, default_kind)
     cached = _ZONE_CACHE.get(key)

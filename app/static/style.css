@@ -171,6 +171,10 @@ html, body {
   outline-offset: 2px;
 }
 
+/* Hosted-only UI: local mode never shows the privacy/sign-out links or the
+   Strava privacy note. The server stamps data-mode on <html>. */
+html:not([data-mode="server"]) .server-only { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -922,24 +926,49 @@ table.data td.num, table.data th.num { text-align: right; }
   z-index: 1000;
   background: rgba(31, 41, 55, 0.55);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
+  padding: 12px;
+  overflow-y: auto;
 }
+/* The dialog is modal: the app shell behind it is inert (app.js) and the
+   header and tab bar stay hidden so nothing duplicates the dialog content. */
+body.onboarding-open .topbar,
+body.onboarding-open .m-appbar,
+body.onboarding-open .m-tabbar { display: none !important; }
+body.onboarding-open #main { visibility: hidden; }
 .onboarding-card {
   background: var(--card);
   border-radius: 16px;
-  padding: 28px 30px;
+  padding: 20px 18px;
   width: 100%;
   max-width: 420px;
+  margin: auto;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
 }
-.onboarding-logo { font-size: 42px; text-align: center; }
+.onboarding-logo { font-size: 36px; text-align: center; }
 body.onboarding-open { overflow: hidden; }
 .onboarding-card h2 { margin: 6px 0 6px; text-align: center; font-size: 22px; }
-.onboarding-card > p { text-align: center; font-size: 13px; margin: 0 0 18px; }
+.onboarding-card > p { text-align: center; font-size: 13px; line-height: 18px; margin: 0 0 10px; }
 .onboarding-card code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.onboarding-why { font-size: 12px; line-height: 16px; }
+.onboarding-privacy { font-size: 12px; line-height: 16px; margin: 2px 0 0; }
+.onboarding-privacy a { color: var(--color-accent); text-decoration: underline; }
 .onboarding-error { color: var(--danger); font-size: 13px; margin: 0; }
+.onboarding .goal-form { gap: 10px; }
+.onboarding .goal-form input,
+.onboarding .goal-form select,
+.onboarding .goal-form .btn { min-height: var(--touch-min); }
+.onboarding .goal-form input,
+.onboarding .goal-form select { width: 100%; }
+.onboarding .goal-form input:focus-visible,
+.onboarding .goal-form select:focus-visible,
+.onboarding .goal-form .btn:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 400px) {
+  .onboarding { padding: 8px; }
+  .onboarding-card { padding: 16px 14px; }
+}
 
 /* ----- Profile ----- */
 .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 8px 24px 24px; }

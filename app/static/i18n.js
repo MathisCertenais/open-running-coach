@@ -15,7 +15,7 @@ const I18N_DICT = {
     "a11y.skip": "Skip to main content",
     "a11y.theme_toggle": "Switch to dark theme",
     "a11y.theme_title": "Switch theme",
-    "a11y.reload_title": "Re-read the data/ folder",
+    "a11y.reload_title": "Reload your data",
     "a11y.reload_label": "Reload data",
     "a11y.back": "Back",
     "a11y.add_activity": "Import a file",
@@ -804,7 +804,7 @@ const I18N_DICT = {
     "roster.rpe": "RPE {value}",
 
     "export.title": "Export for a coach or physiotherapist",
-    "export.sub": "One page: totals, load, intensity distribution, injury episodes with the days before them, recent strength sessions and shoe mileage. Generated locally; nothing is uploaded.",
+    "export.sub": "One page: totals, load, intensity distribution, injury episodes with the days before them, recent strength sessions and shoe mileage. Generated on demand; nothing is uploaded.",
     "export.download_markdown": "Download Markdown",
     "export.print_pdf": "Print / Save as PDF",
 
@@ -869,14 +869,27 @@ const I18N_DICT = {
     "share.part_ok_one": "{count} imported",
     "share.part_ok_other": "{count} imported",
     "share.part_failed_one": "{count} rejected",
-    "share.part_failed_other": "{count} rejected"
+    "share.part_failed_other": "{count} rejected",
+
+    "onboarding.lead_server": "Create your athlete profile to get started. It is stored on this private server, in a space only for you.",
+    "onboarding.birth_label": "Birth date (optional)",
+    "onboarding.height_label": "Height (cm) (optional)",
+    "onboarding.why": "Birth date and height are used for heart-rate zones and BMI.",
+    "onboarding.privacy": "By creating your profile, you agree to the <a href=\"/privacy\">privacy notice</a>.",
+    "profile.privacy_link": "Privacy notice",
+    "profile.sign_out": "Sign out",
+    "import.sub_server": "Drop files into the matching zone, or use its button to choose them. Each zone only accepts the formats its importer understands, so a file cannot land somewhere nothing will read it. A file with the same name replaces the previous one.",
+    "import.running.hint_server": "Stored in your private space.",
+    "import.nutrition.hint_server": "Stored in your private space.",
+    "import.workout.hint_server": "Stored in your private space.",
+    "fuel.sub_server": "Optional daily check-in: hydration, energy, fueling and supplements. You can also import from OpenNutriTracker (export ZIP) or workout exports — then reload. Never medical advice.",
   },
 
   fr: {
     "a11y.skip": "Aller au contenu principal",
     "a11y.theme_toggle": "Passer au thème sombre",
     "a11y.theme_title": "Changer de thème",
-    "a11y.reload_title": "Relire le dossier data/",
+    "a11y.reload_title": "Recharger tes données",
     "a11y.reload_label": "Recharger les données",
     "a11y.back": "Retour",
     "a11y.add_activity": "Importer un fichier",
@@ -1665,7 +1678,7 @@ const I18N_DICT = {
     "roster.rpe": "RPE {value}",
 
     "export.title": "Export pour un coach ou un kinésithérapeute",
-    "export.sub": "Une page : totaux, charge, répartition de l'intensité, épisodes de douleur avec les jours précédents, séances de renforcement récentes et kilométrage des chaussures. Généré localement ; rien n'est envoyé.",
+    "export.sub": "Une page : totaux, charge, répartition de l'intensité, épisodes de douleur avec les jours précédents, séances de renforcement récentes et kilométrage des chaussures. Généré à la demande ; rien n'est envoyé.",
     "export.download_markdown": "Télécharger le Markdown",
     "export.print_pdf": "Imprimer / Enregistrer en PDF",
 
@@ -1730,7 +1743,21 @@ const I18N_DICT = {
     "share.part_ok_one": "{count} importé",
     "share.part_ok_other": "{count} importés",
     "share.part_failed_one": "{count} refusé",
-    "share.part_failed_other": "{count} refusés"
+    "share.part_failed_other": "{count} refusés",
+
+    "onboarding.lead_server": "Crée ton profil d'athlète pour commencer. Il est enregistré sur ce serveur privé, dans un espace qui n'appartient qu'à toi.",
+    "onboarding.birth_label": "Date de naissance (facultative)",
+    "onboarding.height_label": "Taille (cm) (facultative)",
+    "onboarding.why": "La date de naissance et la taille servent aux zones cardiaques et à l'IMC.",
+    "onboarding.privacy": "En créant ton profil, tu acceptes la <a href=\"/privacy\">notice de confidentialité</a>.",
+    "profile.privacy_link": "Notice de confidentialité",
+    "profile.sign_out": "Se déconnecter",
+    "import.sub_server": "Dépose des fichiers dans la zone correspondante, ou utilise son bouton pour les choisir. Chaque zone n'accepte que les formats que son importateur comprend, pour qu'un fichier ne finisse pas là où rien ne le lira. Un fichier de même nom remplace le précédent.",
+    "import.running.hint_server": "Stocké dans ton espace privé.",
+    "import.nutrition.hint_server": "Stocké dans ton espace privé.",
+    "import.workout.hint_server": "Stocké dans ton espace privé.",
+    "fuel.sub_server": "Suivi quotidien facultatif : hydratation, énergie, nutrition et compléments. Tu peux aussi importer depuis OpenNutriTracker (ZIP d'export) ou des exports de séances — puis recharge. Jamais un avis médical.",
+
   }
 };
 

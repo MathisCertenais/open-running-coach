@@ -74,6 +74,20 @@ const SERVER_MODE = document.documentElement.dataset.mode === "server";
 
 function applyMode() {
   if (!SERVER_MODE) return;
+  // The hosted app never talks about local folders or coach.db: swap the
+  // storage hints for their server-mode wording (the local dictionary stays
+  // the local-mode text).
+  const setServerCopy = (selector, html) => {
+    const el = $(selector);
+    if (el) el.innerHTML = html;
+  };
+  setServerCopy("#onboarding-lead", t("onboarding.lead_server"));
+  setServerCopy(".import-desk-head .view-sub", t("import.sub_server"));
+  setServerCopy(".fuel-lead", t("fuel.sub_server"));
+  setServerCopy(".fuel-desk-head .view-sub", t("fuel.sub_server"));
+  setServerCopy("#drop-running-hint", t("import.running.hint_server"));
+  setServerCopy("#drop-nutrition-hint", t("import.nutrition.hint_server"));
+  setServerCopy("#drop-workout-hint", t("import.workout.hint_server"));
   document.querySelectorAll('#coaching-tabs [data-ctab="coach"]').forEach((tab) => {
     tab.remove();
   });
@@ -3218,15 +3232,72 @@ function renderTodayRuns() {
 
 /* --------------------- Athlete onboarding ------------------------- */
 
+const ONBOARDING_BACKGROUND = [".topbar", ".m-appbar", "#main", ".m-tabbar"];
+
+// The app shell behind the first-run dialog is inert and hidden from
+// assistive tech while the dialog is open (WCAG modal semantics).
+function setOnboardingBackground(inert) {
+  for (const selector of ONBOARDING_BACKGROUND) {
+    const el = $(selector);
+    if (!el) continue;
+    if (inert) {
+      el.setAttribute("inert", "");
+      el.setAttribute("aria-hidden", "true");
+    } else {
+      el.removeAttribute("inert");
+      el.removeAttribute("aria-hidden");
+    }
+  }
+}
+
+function onboardingFocusables() {
+  const dialog = $("#onboarding");
+  if (!dialog) return [];
+  return [...dialog.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )].filter((el) => el.offsetParent !== null || el === document.activeElement);
+}
+
+// Keep Tab and Shift+Tab inside the dialog while it is open.
+function trapOnboardingFocus(event) {
+  if (event.key !== "Tab") return;
+  const dialog = $("#onboarding");
+  if (!dialog || dialog.classList.contains("hidden")) return;
+  const items = onboardingFocusables();
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (!dialog.contains(active)) {
+    event.preventDefault();
+    first.focus();
+    return;
+  }
+  if (event.shiftKey && active === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function showOnboarding() {
-  $("#onboarding").classList.remove("hidden");
+  const dialog = $("#onboarding");
+  if (!dialog) return;
+  dialog.classList.remove("hidden");
   document.body.classList.add("onboarding-open");
-  setTimeout(() => { const el = $("#onboard-name"); if (el) el.focus(); }, 60);
+  setOnboardingBackground(true);
+  document.addEventListener("keydown", trapOnboardingFocus);
+  setTimeout(() => { const el = $("#onboard-name"); if (el) el.focus({ preventScroll: true }); }, 60);
 }
 
 function hideOnboarding() {
-  $("#onboarding").classList.add("hidden");
+  const dialog = $("#onboarding");
+  if (dialog) dialog.classList.add("hidden");
   document.body.classList.remove("onboarding-open");
+  document.removeEventListener("keydown", trapOnboardingFocus);
+  setOnboardingBackground(false);
 }
 
 async function submitOnboarding(e) {
@@ -3247,7 +3318,8 @@ async function submitOnboarding(e) {
     hideOnboarding();
     await loadShoes();
     await loadActivities();
-    switchView("activities");
+    // The next useful step after creating the profile is importing runs.
+    switchView("import");
   } catch (ex) {
     err.textContent = t("onboarding.err_save");
     err.classList.remove("hidden");

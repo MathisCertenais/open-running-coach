@@ -41,23 +41,25 @@
   <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
 
   <!-- ================= First-run onboarding ================= -->
-  <div id="onboarding" class="onboarding hidden">
+  <div id="onboarding" class="onboarding hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" aria-describedby="onboarding-lead">
     <div class="onboarding-card">
-      <div class="onboarding-logo">🏃</div>
-      <h2 data-i18n="onboarding.title">Welcome to Coach Running</h2>
-      <p class="muted" data-i18n-html="onboarding.lead">Create your athlete profile to get started. It is stored locally in <code>coach.db</code> and you won't be asked again.</p>
+      <div class="onboarding-logo" aria-hidden="true">🏃</div>
+      <h2 id="onboarding-title" data-i18n="onboarding.title">Welcome to Coach Running</h2>
+      <p class="muted" id="onboarding-lead" data-i18n-html="onboarding.lead">Create your athlete profile to get started. It is stored on this private server, in a space only for you.</p>
+      <p class="muted onboarding-why" data-i18n="onboarding.why">Birth date and height are used for heart-rate zones and BMI.</p>
       <form id="onboarding-form" class="goal-form">
         <label><span data-i18n="common.name">Name</span>
           <input type="text" id="onboard-name" required placeholder="Your name" autocomplete="name" data-i18n-attr="placeholder:common.placeholder.your_name" />
         </label>
-        <label><span data-i18n="common.birth_date">Birth date</span>
-          <input type="date" id="onboard-birth" required />
+        <label><span data-i18n="onboarding.birth_label">Birth date (optional)</span>
+          <input type="date" id="onboard-birth" />
         </label>
-        <label><span data-i18n="common.height_cm">Height (cm)</span>
-          <input type="number" id="onboard-height" min="50" max="250" step="1" required placeholder="e.g. 178" data-i18n-attr="placeholder:common.placeholder.example_178" />
+        <label><span data-i18n="onboarding.height_label">Height (cm) (optional)</span>
+          <input type="number" id="onboard-height" min="50" max="250" step="1" placeholder="e.g. 178" data-i18n-attr="placeholder:common.placeholder.example_178" />
         </label>
         <button type="submit" class="btn" data-i18n="onboarding.submit">Create athlete</button>
-        <p class="onboarding-error hidden" id="onboarding-error"></p>
+        <p class="onboarding-privacy server-only" data-i18n-html="onboarding.privacy">By creating your profile, you agree to the <a href="/privacy">privacy notice</a>.</p>
+        <p class="onboarding-error hidden" id="onboarding-error" role="alert"></p>
       </form>
     </div>
   </div>
@@ -117,7 +119,7 @@
       </div>
       <div class="control-group control-group--reload">
         <span class="m-control-label" data-i18n="more.data">Data</span>
-        <button class="btn-icon" id="reload-btn" type="button" title="Re-read the data/ folder" aria-label="Reload data" data-i18n-attr="title:a11y.reload_title;aria-label:a11y.reload_label">
+        <button class="btn-icon" id="reload-btn" type="button" title="Reload your data" aria-label="Reload data" data-i18n-attr="title:a11y.reload_title;aria-label:a11y.reload_label">
           <span class="btn-icon-glyph" aria-hidden="true">↻</span>
           <svg class="m-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
           <span class="m-row-label" data-i18n="a11y.reload_label">Reload data</span>
@@ -476,12 +478,12 @@
         </button>
         <span class="fuel-mhead-title" data-i18n="nav.fuel">Fuel</span>
       </header>
-      <p class="fuel-lead" data-i18n-html="fuel.sub">Optional daily check-in: hydration, energy, fueling and supplements. You can also import from OpenNutriTracker (export ZIP in <code>data/nutrition/</code>) or workout exports in <code>data/workout/</code> — then reload. Never medical advice.</p>
+      <p class="fuel-lead" data-i18n-html="fuel.sub">Optional daily check-in: hydration, energy, fueling and supplements. You can also import from OpenNutriTracker (export ZIP) or workout exports — then reload. Never medical advice.</p>
 
       <!-- Desktop heading; the mobile detail header replaces it on phones. -->
       <div class="view-head fuel-desk-head">
         <h2 id="fuel-title" data-i18n="fuel.title">Fuel &amp; recovery</h2>
-        <p class="view-sub" data-i18n-html="fuel.sub">Optional daily check-in: hydration, energy, fueling and supplements. You can also import from OpenNutriTracker (export ZIP in <code>data/nutrition/</code>) or workout exports in <code>data/workout/</code> — then reload. Never medical advice.</p>
+        <p class="view-sub" data-i18n-html="fuel.sub">Optional daily check-in: hydration, energy, fueling and supplements. You can also import from OpenNutriTracker (export ZIP) or workout exports — then reload. Never medical advice.</p>
       </div>
       <div class="fuel-grid">
         <section class="panel fuel-card" aria-labelledby="fuel-checkin-title">
@@ -694,7 +696,7 @@
           <p class="panel-sub" data-i18n="export.sub">
             One page: totals, load, intensity distribution, injury episodes with
             the days before them, recent strength sessions and shoe mileage.
-            Generated locally; nothing is uploaded.
+            Generated on demand; nothing is uploaded.
           </p>
           <div class="export-actions">
             <a class="btn" id="export-markdown-link" href="/api/export/markdown" data-i18n="export.download_markdown">Download Markdown</a>
@@ -741,6 +743,10 @@
             <button type="submit" class="btn ghost danger" id="account-delete" disabled data-i18n="account.delete_button">Delete my data</button>
           </form>
           <p class="panel-sub" id="account-status" role="status" aria-live="polite"></p>
+          <div class="export-actions profile-account-links">
+            <a class="btn ghost" href="/privacy" data-i18n="profile.privacy_link">Privacy notice</a>
+            <a class="btn ghost" href="/cdn-cgi/access/logout" data-i18n="profile.sign_out">Sign out</a>
+          </div>
         </section>
       </div>
     </div>
@@ -832,9 +838,9 @@
         <h2 data-i18n="import.title">Import data</h2>
         <p class="view-sub" data-i18n-html="import.sub">
           Drop files into the matching zone, or use its button to choose them.
-          Each folder only accepts the formats its importer understands, so a
-          file cannot land somewhere nothing will read it. Files are written to
-          <code>data/</code>; a file with the same name is replaced.
+          Each zone only accepts the formats its importer understands, so a
+          file cannot land somewhere nothing will read it. A file with the same
+          name replaces the previous one.
         </p>
       </div>
 
@@ -863,7 +869,7 @@
             <button type="button" class="import-pick-btn import-pick-btn--primary" aria-describedby="drop-running-hint" data-i18n="import.choose_files" data-i18n-attr="aria-label:import.running.choose">Choose files</button>
           </div>
           <input type="file" class="sr-only" id="file-running" multiple accept=".kmz,.gpx,.gpx.gz,.tcx,.tcx.gz,.zip" tabindex="-1" aria-label="Choose running files" data-i18n-attr="aria-label:import.running.choose" />
-          <p class="drop-hint" id="drop-running-hint" data-i18n-html="import.running.hint">Stored in <code>data/running/</code></p>
+           <p class="drop-hint" id="drop-running-hint" data-i18n-html="import.running.hint">Stored in your private space.</p>
           <div class="drop-status" id="status-running" role="status" aria-live="polite"></div>
         </article>
 
@@ -882,7 +888,7 @@
             <span class="drop-text" data-i18n="import.nutrition.drop">Drag a nutrition export here, or choose it</span>
           </div>
           <input type="file" class="sr-only" id="file-nutrition" multiple accept=".csv,.json,.zip" tabindex="-1" aria-label="Choose a nutrition file" data-i18n-attr="aria-label:import.nutrition.choose" />
-          <p class="drop-hint" id="drop-nutrition-hint" data-i18n-html="import.nutrition.hint">Stored in <code>data/nutrition/</code></p>
+          <p class="drop-hint" id="drop-nutrition-hint" data-i18n-html="import.nutrition.hint">Stored in your private space.</p>
           <div class="drop-status" id="status-nutrition" role="status" aria-live="polite"></div>
         </article>
 
@@ -901,7 +907,7 @@
             <span class="drop-text" data-i18n="import.workout.drop">Drag a workout export here, or choose it</span>
           </div>
           <input type="file" class="sr-only" id="file-workout" multiple accept=".csv,.json" tabindex="-1" aria-label="Choose a workout file" data-i18n-attr="aria-label:import.workout.choose" />
-          <p class="drop-hint" id="drop-workout-hint" data-i18n-html="import.workout.hint">Stored in <code>data/workout/</code></p>
+          <p class="drop-hint" id="drop-workout-hint" data-i18n-html="import.workout.hint">Stored in your private space.</p>
           <div class="drop-status" id="status-workout" role="status" aria-live="polite"></div>
         </article>
 

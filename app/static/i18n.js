@@ -170,6 +170,7 @@ const I18N_DICT = {
 
     "map.start": "Start",
     "map.finish": "Finish",
+    "map.start_finish": "Start / Finish",
     "map.marker": "Marker",
     "map.speed": "Speed",
 
@@ -180,6 +181,7 @@ const I18N_DICT = {
     "splits.best": "Best · {pace}",
     "splits.best_tag": "Best",
     "splits.avg": "Avg · {pace}",
+    "splits.partial_tag": "partial",
 
     "laps.empty": "No segment (lap) detected on this run.",
     "laps.aria": "Laps",
@@ -1076,6 +1078,7 @@ const I18N_DICT = {
 
     "map.start": "Départ",
     "map.finish": "Arrivée",
+    "map.start_finish": "Départ / Arrivée",
     "map.marker": "Repère",
     "map.speed": "Vitesse",
 
@@ -1086,6 +1089,7 @@ const I18N_DICT = {
     "splits.best": "Meilleur · {pace}",
     "splits.best_tag": "Meilleur",
     "splits.avg": "Moy. · {pace}",
+    "splits.partial_tag": "partiel",
 
     "laps.empty": "Aucun segment (tour) détecté sur cette course.",
     "laps.aria": "Tours",

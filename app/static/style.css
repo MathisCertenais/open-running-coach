@@ -535,6 +535,7 @@ table.data td.num, table.data th.num { text-align: right; }
 }
 .marker-start span { background: var(--success); }
 .marker-end span { background: var(--danger); }
+.marker-start.marker-end span { background: var(--color-accent); color: var(--color-on-accent); }
 
 /* ----- RPE ----- */
 .rpe-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-right: auto; }
@@ -1002,7 +1003,15 @@ body.onboarding-open { overflow: hidden; }
 .shoe-actions .muted { margin-right: auto; font-size: 12px; }
 
 /* ----- Shoe selector in the activity detail ----- */
-.shoe-select-wrap { margin-left: auto; }
+.shoe-select-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 20px;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.shoe-select-wrap + .notes-panel { border-top: 0; }
 .shoe-label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .shoe-label select { border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 13px; color: var(--text); }
 .shoe-label select:focus { outline: none; border-color: var(--orange); }
@@ -2586,8 +2595,7 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
     grid-template-columns: 44px minmax(0, 1fr);
     grid-template-areas:
       "back title"
-      "back date"
-      "back shoe";
+      "back date";
     align-items: center;
     column-gap: 12px;
     row-gap: 2px;
@@ -2640,10 +2648,11 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
     text-overflow: ellipsis;
   }
   #view-activities .shoe-select-wrap {
-    grid-area: shoe;
-    margin: 6px 0 0;
-    justify-self: start;
-    align-self: center;
+    justify-content: flex-start;
+    margin: 12px 16px 0;
+    padding: 0;
+    background: transparent;
+    border-top: 0;
   }
   #view-activities .shoe-label { gap: 4px; font-size: 13px; }
   #view-activities .shoe-label select {

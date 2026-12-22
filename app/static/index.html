@@ -273,11 +273,6 @@
               <span class="not-counted-note hidden" id="d-not-counted" data-i18n="activities.not_counted">Not counted in your running statistics</span>
               <h2 id="d-title" tabindex="-1"></h2>
               <span class="detail-date" id="d-date"></span>
-              <div class="shoe-select-wrap">
-                <label class="shoe-label"><span aria-hidden="true">👟</span>
-                  <select id="shoe-select" aria-label="Shoes" data-i18n-attr="aria-label:shoes.title"><option value="" data-i18n="activities.no_shoe">No shoe</option></select>
-                </label>
-              </div>
             </div>
             <div class="detail-stats" id="d-stats"></div>
           </div>
@@ -289,20 +284,6 @@
             <h3 id="m-stats-title" class="sr-only" data-i18n="activities.key_stats">Key statistics</h3>
             <div class="m-stats-grid" id="m-stats-grid"></div>
           </section>
-
-          <div class="notes-panel" id="notes-panel">
-            <div class="notes-head">
-              <button class="collapse-btn" id="notes-toggle" type="button" title="Collapse / expand" aria-label="Collapse notes" aria-expanded="true" aria-controls="notes-panel" data-i18n-attr="title:notes.toggle_title;aria-label:notes.collapse">▾</button>
-              <h3 data-i18n="notes.title">Notes</h3>
-              <span class="notes-status" id="notes-status" role="status" aria-live="polite"></span>
-            </div>
-            <div class="notes-body">
-              <textarea id="note-input" rows="2" placeholder="Add a note to this run (feeling, conditions, goal…)" data-i18n-attr="placeholder:notes.placeholder"></textarea>
-              <div class="notes-actions">
-                <button class="btn" id="save-note-btn" data-i18n="notes.save">Save note</button>
-              </div>
-            </div>
-          </div>
 
           <div class="analysis-panel">
             <div class="tabs-scroll" data-tabs-scroll>
@@ -321,6 +302,26 @@
               </button>
             </div>
             <div class="tab-body" id="analysis-tab-body" role="tabpanel" tabindex="0"></div>
+          </div>
+
+          <div class="shoe-select-wrap">
+            <label class="shoe-label"><span aria-hidden="true">👟</span>
+              <select id="shoe-select" aria-label="Shoes" data-i18n-attr="aria-label:shoes.title"><option value="" data-i18n="activities.no_shoe">No shoe</option></select>
+            </label>
+          </div>
+
+          <div class="notes-panel" id="notes-panel">
+            <div class="notes-head">
+              <button class="collapse-btn" id="notes-toggle" type="button" title="Collapse / expand" aria-label="Collapse notes" aria-expanded="true" aria-controls="notes-panel" data-i18n-attr="title:notes.toggle_title;aria-label:notes.collapse">▾</button>
+              <h3 data-i18n="notes.title">Notes</h3>
+              <span class="notes-status" id="notes-status" role="status" aria-live="polite"></span>
+            </div>
+            <div class="notes-body">
+              <textarea id="note-input" rows="2" placeholder="Add a note to this run (feeling, conditions, goal…)" data-i18n-attr="placeholder:notes.placeholder"></textarea>
+              <div class="notes-actions">
+                <button class="btn" id="save-note-btn" data-i18n="notes.save">Save note</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

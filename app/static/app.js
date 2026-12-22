@@ -727,10 +727,20 @@ function drawTrack(detail) {
   }
 
   const start = vp[0], end = vp[vp.length - 1];
-  const startIcon = L.divIcon({ className: "marker-start", html: `<span>${esc(t("map.start"))}</span>`, iconSize: [0, 0] });
-  const endIcon = L.divIcon({ className: "marker-end", html: `<span>${esc(t("map.finish"))}</span>`, iconSize: [0, 0] });
-  L.marker([start.lat, start.lon], { icon: startIcon }).addTo(group);
-  L.marker([end.lat, end.lon], { icon: endIcon }).addTo(group);
+  if (haversineMeters(start.lat, start.lon, end.lat, end.lon) < 30) {
+    // A loop returns to its start: one pill instead of two stacked markers.
+    const loopIcon = L.divIcon({
+      className: "marker-start marker-end",
+      html: `<span>${esc(t("map.start_finish"))}</span>`,
+      iconSize: [0, 0],
+    });
+    L.marker([start.lat, start.lon], { icon: loopIcon }).addTo(group);
+  } else {
+    const startIcon = L.divIcon({ className: "marker-start", html: `<span>${esc(t("map.start"))}</span>`, iconSize: [0, 0] });
+    const endIcon = L.divIcon({ className: "marker-end", html: `<span>${esc(t("map.finish"))}</span>`, iconSize: [0, 0] });
+    L.marker([start.lat, start.lon], { icon: startIcon }).addTo(group);
+    L.marker([end.lat, end.lon], { icon: endIcon }).addTo(group);
+  }
 
   for (const m of detail.markers || []) {
     if (m.lat == null || m.lon == null) continue;
@@ -880,7 +890,14 @@ function renderTab() {
 
 function renderSplits(splits) {
   if (!splits.length) return `<p class="empty-note">${esc(t("splits.empty"))}</p>`;
-  const paces = splits.map((s) => s.pace_s_per_km).filter((p) => p != null && p > 0);
+  // The trailing slice of a run rarely covers a full kilometre: keep it out
+  // of best/fastest/slowest comparisons and label it with its real distance.
+  const partialIndex = splits.length > 1 && (splits[splits.length - 1].distance_m || 0) < 950
+    ? splits.length - 1
+    : -1;
+  const isPartial = (i) => i === partialIndex;
+  const counted = splits.filter((s, i) => !isPartial(i) && s.pace_s_per_km != null && s.pace_s_per_km > 0);
+  const paces = counted.map((s) => s.pace_s_per_km);
   const hasPaces = paces.length > 0;
   const fastest = hasPaces ? Math.min(...paces) : null;
   const slowest = hasPaces ? Math.max(...paces) : null;
@@ -888,17 +905,35 @@ function renderSplits(splits) {
   const totalDist = splits.reduce((sum, s) => sum + (s.distance_m || 0), 0);
   const totalTime = splits.reduce((sum, s) => sum + (s.moving_time_s || 0), 0);
   const avgPace = totalDist > 0 ? (totalTime / totalDist) * 1000 : null;
+  // A minimum 30 s/km range centred on the average keeps a steady run's bars
+  // close in height instead of stretching a 4 s/km gap across the full plot.
+  const MIN_SPLIT_RANGE = 30;
+  let low = fastest;
+  let high = slowest;
+  if (hasPaces) {
+    const mid = avgPace != null ? avgPace : (fastest + slowest) / 2;
+    low = Math.min(fastest, mid - MIN_SPLIT_RANGE / 2);
+    high = Math.max(slowest, mid + MIN_SPLIT_RANGE / 2);
+    if (high - low < MIN_SPLIT_RANGE) {
+      const pad = (MIN_SPLIT_RANGE - (high - low)) / 2;
+      low -= pad;
+      high += pad;
+    }
+  }
   // Faster pace = taller bar: the plot reads like the Stitch splits chart.
   const barPct = (pace) => {
     if (!hasPaces || pace == null || pace <= 0) return 25;
-    if (span <= 0) return 62.5;
-    return 25 + 75 * ((slowest - pace) / span);
+    const clamped = Math.min(high, Math.max(low, pace));
+    return 25 + 75 * ((high - clamped) / (high - low));
   };
-  const isBest = (s) => hasPaces && span > 0 && s.pace_s_per_km === fastest;
-  const bars = splits.map((s) =>
-    `<div class="split-bar-col"><div class="split-bar${isBest(s) ? " is-best" : ""}" style="height:${barPct(s.pace_s_per_km).toFixed(1)}%"></div></div>`).join("");
-  const labels = splits.map((s) =>
-    `<span class="split-label${isBest(s) ? " is-best" : ""}">${s.index}</span>`).join("");
+  const isBest = (s, i) => !isPartial(i) && hasPaces && span > 0 && s.pace_s_per_km === fastest;
+  const splitLabel = (s, i) => isPartial(i)
+    ? fmtNumber((s.distance_m || 0) / 1000, 2)
+    : String(s.index);
+  const bars = splits.map((s, i) =>
+    `<div class="split-bar-col"><div class="split-bar${isBest(s, i) ? " is-best" : ""}" style="height:${barPct(s.pace_s_per_km).toFixed(1)}%"></div></div>`).join("");
+  const labels = splits.map((s, i) =>
+    `<span class="split-label${isBest(s, i) ? " is-best" : ""}">${esc(splitLabel(s, i))}</span>`).join("");
   const avgLine = hasPaces && avgPace != null
     ? `<div class="splits-avg" style="bottom:${barPct(avgPace).toFixed(1)}%"><span>${esc(t("splits.avg", { pace: fmtPaceShort(avgPace) }))}</span></div>`
     : "";
@@ -913,9 +948,9 @@ function renderSplits(splits) {
       </div>
       <div class="splits-labels">${labels}</div>
     </div>` : "";
-  const rows = splits.map((s) => `
-    <tr${isBest(s) ? ' class="is-best"' : ""}>
-      <td class="num">${s.index}${isBest(s) ? ` <span class="sr-only">(${esc(t("splits.best_tag"))})</span>` : ""}</td>
+  const rows = splits.map((s, i) => `
+    <tr${isBest(s, i) ? ' class="is-best"' : ""}>
+      <td class="num">${esc(splitLabel(s, i))}${isPartial(i) ? ` <span class="sr-only">(${esc(t("splits.partial_tag"))})</span>` : ""}${isBest(s, i) ? ` <span class="sr-only">(${esc(t("splits.best_tag"))})</span>` : ""}</td>
       <td class="num">${fmtDistance(s.distance_m)}</td>
       <td class="num">${fmtDuration(s.moving_time_s)}</td>
       <td class="num">${fmtPaceShort(s.pace_s_per_km)}</td>

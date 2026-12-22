@@ -120,7 +120,7 @@ not jump the load curve.
 _Avoid_: RPE factor, scale, multiplier.
 
 **RPE (Rating of Perceived Exertion)**:
-The athlete's 1–10 judgement of how hard a session felt, on the Foster scale.
+The athlete's 0–10 judgement of how hard a session felt, on the modified CR-10 (Foster) scale, where 0 is rest.
 _Avoid_: Effort, intensity rating.
 
 **CTL (Chronic Training Load) / Fitness**:

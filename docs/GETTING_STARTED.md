@@ -41,12 +41,12 @@ Help page:
 
 ## 4. Your home dashboard
 
-The **Home** page gives you the essentials in order:
+The **Today** page gives you the essentials in order:
 
-1. **Coaching** — all your KPIs in one column and the AI coach in the other.
-2. **Schedule** — this week's sessions.
-3. **Race history** — your runs and best efforts.
-4. **Stats & profile** — volume, weight and goals.
+1. **Today** — your key numbers and what to do next.
+2. **Coaching** — training load, fitness, load change, intensity, VO2max and plans.
+3. **Plan** — this week's sessions.
+4. **Activities** — your runs and best efforts.
 
 ## 5. Log your day (Fuel)
 

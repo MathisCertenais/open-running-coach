@@ -41,9 +41,9 @@ never attributes mileage to a pair you did not choose, and an explicit
 assignment on an activity always wins. Turning it on applies to the runs
 already on disk that have no shoe, so a fresh import is attributed in one go.
 
-## 4. Planner (strength, mobility, rest)
+## 4. Plan (strength, mobility, rest)
 
-- Open **Planner** to see the week: runs from your files + support sessions.
+- Open **Plan** to see the week: runs from your files + support sessions.
 - **＋ Log session**: pick a date, kind (strength / mobility / cross-training /
   rest / physio / other), duration, RPE, focus areas (glutes, shoulders,
   triceps, calves…), notes, and status.
@@ -64,7 +64,7 @@ Bulgarian split squat
 
 The part before `|` is the exercise name and is the only required bit. The
 detail accepts `sets x reps`, a `kg` weight, or a duration in `min`/`s`.
-Exercises are shown under the session in the Planner, with the muscle groups
+Exercises are shown under the session in the Plan, with the muscle groups
 the app inferred from the name.
 
 This is what makes the **Injury watch** panel in Profile work: a hard session
@@ -150,7 +150,7 @@ Two sample files are included so you can see the result immediately:
 `examples/nutrition/waistline-sample.csv` and
 `examples/workout/wger-sample.json` — drag them into the Import view, or copy
 them into the matching `data/` folder. Delete them when you switch to real
-data; remove the imported rows with the **✕** buttons in Fuel / Planner /
+data; remove the imported rows with the **✕** buttons in Fuel / Plan /
 Profile.
 
 ## 7. Coaching

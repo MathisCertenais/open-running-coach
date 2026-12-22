@@ -11,7 +11,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 
@@ -19,6 +19,7 @@ from app import config, scan, sharing
 from app import main as main_module
 from app import roster as roster_mod
 from app.config import IDENTITY_HEADER, SHARING_CONSENT_VERSION
+from app.dates import local_date, local_today, timezone_for_config
 from app.parsers import Activity
 from app.store import Store
 from app.tenancy import store_for, workspace_for, workspace_id
@@ -108,7 +109,11 @@ def json_headers(identity: str, **extra: str) -> dict[str, str]:
 
 
 def recent_gpx(days_ago: int = 1) -> bytes:
-    start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=days_ago)
+    # Local noon, so the activity's local day is always today minus days_ago
+    # whatever the wall-clock hour in the configured time zone.
+    day = local_today() - timedelta(days=days_ago)
+    start = datetime.combine(day, time(12, 0), tzinfo=timezone_for_config())
+    start = start.astimezone(timezone.utc).replace(microsecond=0)
     return gpx_text(build_run(start=start)).encode("utf-8")
 
 
@@ -293,7 +298,7 @@ def test_create_grant_with_consent_lists_the_athlete_on_the_coach_roster(server_
     assert row["grant_id"] == grant["id"]
     assert row["name"] == "Alice"
     assert row["shared_since"] == grant["created_at"][:10]
-    assert row["last_run"] == (today_utc() - timedelta(days=1)).isoformat()
+    assert row["last_run"] == (local_today() - timedelta(days=1)).isoformat()
     assert row["runs_7d"] == 1
     assert 2000 < row["distance_7d_m"] < 2500
     assert isinstance(row["ctl"], (int, float))
@@ -315,7 +320,7 @@ def test_create_grant_with_consent_lists_the_athlete_on_the_coach_roster(server_
     assert len(view["activities"]) == 1
     run = view["activities"][0]
     assert set(run) == ACTIVITY_KEYS
-    assert run["date"] == (today_utc() - timedelta(days=1)).isoformat()
+    assert run["date"] == (local_today() - timedelta(days=1)).isoformat()
     assert run["rpe"] == 7
     assert run["moving_time_s"] > 0
     assert run["avg_pace_s_per_km"] > 0
@@ -897,9 +902,15 @@ def test_scan_activities_reads_files_without_creating_a_database(server_mode):
 # Roster ordering
 # ---------------------------------------------------------------------------
 def _write_run_files(workspace, days: list[int], step_s: float = 60.0) -> None:
-    base = datetime.now(timezone.utc).replace(hour=8, minute=0, second=0, microsecond=0)
+    # Anchor on local days at 08:00 local time so the activity's local date is
+    # exactly today minus ``offset``, whatever the UTC/local day boundary.
+    tz = timezone_for_config()
+    today_local = local_today()
     for offset in days:
-        day = base - timedelta(days=offset)
+        day_local = datetime.combine(
+            today_local - timedelta(days=offset), time(8, 0), tzinfo=tz
+        )
+        day = day_local.astimezone(timezone.utc)
         (workspace.running_dir / f"run-{offset}.gpx").write_text(
             gpx_text(build_run(start=day, step_s=step_s)), encoding="utf-8"
         )
@@ -917,7 +928,7 @@ def test_roster_orders_flagged_athletes_first(server_mode):
         store.set_profile({"name": "Zoe"})
         parsed = scan.scan_activities(flagged_ws)
         for act in parsed.values():
-            offset = (today_utc() - act.start_time.date()).days
+            offset = (local_today() - local_date(act.start_time)).days
             store.set_rpe(act.id, 8 if offset <= 6 else 4)
         sharing.create_grant(store, flagged_ws.id, coach, False, True)
     finally:

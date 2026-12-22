@@ -8,7 +8,7 @@ never depends on the wall clock or on the machine's time zone.
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 
@@ -31,6 +31,7 @@ from app.config import (
     PLAN_TAPER_FACTORS,
     RIEGEL_EXPONENT,
 )
+from app.dates import local_today, timezone_for_config
 from app.parsers import parse_file
 from app.tenancy import workspace_id
 from tests.asgi_client import request
@@ -385,7 +386,9 @@ def test_coaching_routes_carry_the_hr_source(server_mode):
     root = server_mode / workspace_id(email)
     running = root / "data"
     running.mkdir(parents=True, exist_ok=True)
-    now = datetime.now(timezone.utc).replace(hour=6, minute=0, second=0, microsecond=0)
+    tz = timezone_for_config()
+    now = datetime.combine(local_today(), time(12, 0), tzinfo=tz)
+    now = now.astimezone(timezone.utc).replace(microsecond=0)
     write_gpx(running / "run.gpx", build_run(start=now))
     headers = {IDENTITY_HEADER: email}
     profile = json.dumps(

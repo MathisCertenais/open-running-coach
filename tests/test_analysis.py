@@ -311,6 +311,64 @@ def test_compute_gap_returns_zeros_without_movement():
     assert result["avg_grade_pct"] == 0.0
 
 
+def _slope_track(grade: float, duration_s: float = 1200.0, speed: float = 3.0):
+    points = make_points([(duration_s, speed)])
+    start = points[0].time
+    for point in points:
+        distance = (point.time - start).total_seconds() * speed
+        point.ele = 100.0 + distance * grade
+    return points
+
+
+def _symmetrical_hills(duration_s: float = 1200.0, speed: float = 3.0):
+    points = make_points([(duration_s, speed)])
+    start = points[0].time
+    half = duration_s / 2.0 * speed
+    for point in points:
+        distance = (point.time - start).total_seconds() * speed
+        climb = distance if distance <= half else 2 * half - distance
+        point.ele = 100.0 + climb * 0.10
+    return points
+
+
+def test_gap_on_the_flat_equals_real_pace():
+    points = _slope_track(0.0, duration_s=600.0)
+    stats = compute_stats(make_activity(points))
+
+    result = compute_gap(points)
+
+    assert result["gap_pace_s_per_km"] == pytest.approx(
+        stats["avg_pace_s_per_km"], abs=1.0
+    )
+
+
+def test_gap_on_symmetrical_hills_is_faster_than_real_pace():
+    points = _symmetrical_hills()
+    stats = compute_stats(make_activity(points))
+
+    result = compute_gap(points)
+
+    assert result["gap_pace_s_per_km"] < stats["avg_pace_s_per_km"] - 1.0
+
+
+def test_gap_on_a_constant_climb_is_faster_than_real_pace():
+    points = _slope_track(0.05)
+    stats = compute_stats(make_activity(points))
+
+    result = compute_gap(points)
+
+    assert result["gap_pace_s_per_km"] < stats["avg_pace_s_per_km"] - 1.0
+
+
+def test_gap_on_a_gentle_descent_is_slower_than_real_pace():
+    points = _slope_track(-0.05)
+    stats = compute_stats(make_activity(points))
+
+    result = compute_gap(points)
+
+    assert result["gap_pace_s_per_km"] > stats["avg_pace_s_per_km"] + 1.0
+
+
 # ---------------------------------------------------------------------------
 # Matched runs
 # ---------------------------------------------------------------------------

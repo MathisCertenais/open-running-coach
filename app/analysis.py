@@ -296,9 +296,17 @@ def _windowed_grades(
 
 
 def compute_gap(points: list[TrackPoint]) -> dict:
+    """Grade-adjusted pace from Minetti et al. (2002) energy cost.
+
+    ``_gap_factor(grade)`` is the cost of running a metre at that grade over
+    the flat cost (Minetti et al. 2002, J Appl Physiol). The flat distance with
+    the same energy cost is ``sum(distance * factor)``, so the flat-equivalent
+    pace is ``moving time / (flat distance / 1000)``. Dividing each step's time
+    by the factor instead let descents outweigh climbs.
+    """
     steps = _steps(points)
     total_moving = 0.0
-    gap_time = 0.0
+    flat_distance = 0.0
     total_distance = 0.0
     grade_sum = 0.0
     grade_count = 0
@@ -309,12 +317,12 @@ def compute_gap(points: list[TrackPoint]) -> dict:
         total_moving += st["dt_moving"]
         total_distance += st["d"]
         factor = _gap_factor(st["grade"])
-        gap_time += st["dt_moving"] / factor
+        flat_distance += st["d"] * factor
         if st["grade"] is not None:
             grade_sum += st["grade"] * st["d"]
             grade_count += st["d"]
 
-    gap_pace = gap_time / (total_distance / 1000.0) if total_distance > 0 else 0.0
+    gap_pace = total_moving / (flat_distance / 1000.0) if flat_distance > 0 else 0.0
     avg_grade = (grade_sum / grade_count * 100.0) if grade_count > 0 else 0.0
 
     return {

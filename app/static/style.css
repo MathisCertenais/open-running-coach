@@ -2765,6 +2765,27 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
   padding: 16px calc(16px + env(safe-area-inset-right, 0px)) 24px calc(16px + env(safe-area-inset-left, 0px));
 }
 .planner-desk-head { display: none; }
+.planner-plan-banner { min-width: 0; }
+.planner-plan-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.planner-plan-name { min-width: 0; font-weight: 600; }
+.planner-empty-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.planner-empty-plan .t-btn-primary { width: auto; min-width: 200px; }
+
 .planner-top {
   display: flex;
   flex-direction: column;

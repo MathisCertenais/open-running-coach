@@ -70,10 +70,10 @@
       <span class="brand-name">Coach Running</span>
     </div>
     <nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav.aria">
-      <button class="nav-btn active" data-view="home" aria-current="page" data-i18n="nav.home">Home</button>
+      <button class="nav-btn active" data-view="home" aria-current="page" data-i18n="nav.home">Today</button>
       <button class="nav-btn" data-view="coaching" data-i18n="nav.coaching">Coaching</button>
-      <button class="nav-btn" data-view="planner" data-i18n="nav.planner">Schedule</button>
-      <button class="nav-btn" data-view="activities" data-i18n="nav.activities">Race history</button>
+      <button class="nav-btn" data-view="planner" data-i18n="nav.planner">Plan</button>
+      <button class="nav-btn" data-view="activities" data-i18n="nav.activities">Activities</button>
       <button class="nav-btn" data-view="fuel" data-i18n="nav.fuel">Fuel</button>
       <button class="nav-btn" data-view="import" data-i18n="nav.import">Import</button>
       <details class="nav-more">
@@ -451,9 +451,10 @@
     <div class="planner-page">
       <!-- Desktop heading; phones keep the shell's "Plan" app bar. -->
       <div class="view-head planner-desk-head">
-        <h2 id="planner-title" data-i18n="planner.title">Training planner</h2>
+        <h2 id="planner-title" data-i18n="planner.title">Plan</h2>
         <p class="view-sub" data-i18n="planner.sub">Your runs from files, plus strength, mobility, cross-training and rest sessions. Support work protects against injury and improves performance.</p>
       </div>
+      <div id="planner-plan-banner" class="planner-plan-banner"></div>
       <div class="planner-top">
         <p class="planner-week-label" id="planner-week-label" aria-live="polite"></p>
         <div class="planner-nav">

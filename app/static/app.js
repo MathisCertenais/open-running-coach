@@ -34,6 +34,8 @@ const state = {
   chatHistory: [],
   plannerWeek: null,
   plannerSessions: [],
+  plannerPlan: null,
+  pendingPlanId: null,
   plannerEditing: null,
   nutritionLogs: [],
   supplements: [],
@@ -2416,6 +2418,7 @@ async function loadPlansList() {
   const plans = data.plans || [];
   if (!plans.length) {
     el.innerHTML = `<p class="empty-note">${esc(t("plans.empty"))}</p>`;
+    state.pendingPlanId = null;
     return;
   }
   el.innerHTML = plans.map((p) => `
@@ -2436,6 +2439,14 @@ async function loadPlansList() {
     await fetch(`/api/coaching/plans/${b.closest(".plan-row").dataset.id}`, { method: "DELETE" });
     loadPlansList();
   }));
+  const pending = state.pendingPlanId;
+  state.pendingPlanId = null;
+  if (pending != null) {
+    const row = [...el.querySelectorAll(".plan-row")]
+      .find((r) => r.dataset.id === String(pending));
+    const open = row && row.querySelector(".plan-open");
+    if (open) open.click();
+  }
 }
 
 /* --- Coach (insight cards + optional LLM chat) --- */
@@ -4617,17 +4628,81 @@ function shiftPlannerWeek(days) {
 
 async function loadPlannerSessions() {
   try {
-    const [sessions, planned] = await Promise.all([
+    const [sessions, planned, plans] = await Promise.all([
       fetch("/api/sessions").then((r) => r.json()),
       fetch("/api/coaching/planned-runs").then((r) => r.json()).catch(() => ({})),
+      fetch("/api/coaching/plans").then((r) => r.json()).catch(() => ({ plans: [] })),
     ]);
     state.plannerSessions = sessions.sessions || [];
     state.plannedRuns = planned.runs || [];
+    const latest = (plans.plans || [])[0];
+    state.plannerPlan = latest
+      ? await fetch(`/api/coaching/plans/${latest.id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      : null;
   } catch (err) {
     console.error(err);
     state.plannerSessions = [];
     state.plannedRuns = [];
+    state.plannerPlan = null;
   }
+}
+
+// The plan week that contains the displayed Monday: match a week by its
+// session dates, else fall back to the calendar offset from the plan start.
+function planWeekForMonday(plan, mondayIso) {
+  const data = (plan && plan.data) || {};
+  const weeks = data.weeks_plan || [];
+  const weekStart = parseIsoDay(mondayIso);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 6);
+  const startIso = isoDateLocal(weekStart);
+  const endIso = isoDateLocal(weekEnd);
+  for (const w of weeks) {
+    if ((w.sessions || []).some((s) => s.date >= startIso && s.date <= endIso)) {
+      return w.week;
+    }
+  }
+  const total = Number(data.weeks || plan.weeks || weeks.length) || 1;
+  const startDate = data.start_date ? parseIsoDay(data.start_date) : null;
+  if (startDate && !isNaN(startDate.getTime())) {
+    const diffDays = Math.round((weekStart - startDate) / 86400000);
+    return Math.max(1, Math.min(total, Math.floor(diffDays / 7) + 1));
+  }
+  return 1;
+}
+
+function renderPlannerPlanBanner() {
+  const host = $("#planner-plan-banner");
+  if (!host) return;
+  const plan = state.plannerPlan;
+  if (!plan) {
+    host.innerHTML = `<div class="t-card planner-empty-plan">
+      <p class="t-empty-text">${esc(t("plans.none_title"))}</p>
+      <button type="button" class="t-btn-primary planner-create-cta">${esc(t("plans.none_cta"))}</button>
+    </div>`;
+    const cta = host.querySelector(".planner-create-cta");
+    if (cta) cta.addEventListener("click", () => {
+      state.coachingTab = "plans";
+      switchView("coaching");
+      const nameInput = $("#plan-name");
+      if (nameInput) nameInput.focus({ preventScroll: true });
+    });
+    return;
+  }
+  const data = plan.data || {};
+  const name = data.name || plan.name || "";
+  const totalWeeks = Number(data.weeks || plan.weeks || (data.weeks_plan || []).length) || 1;
+  const week = planWeekForMonday(plan, state.plannerWeek || isoDateLocal(weekStartDate(null)));
+  host.innerHTML = `<p class="t-card planner-plan-line">
+    <span class="planner-plan-name">${esc(t("plans.line", { name, week, weeks: totalWeeks }))}</span>
+    <button type="button" class="t-link planner-plan-link">${esc(t("plans.view_plan"))}</button>
+  </p>`;
+  const link = host.querySelector(".planner-plan-link");
+  if (link) link.addEventListener("click", () => {
+    state.pendingPlanId = plan.id;
+    state.coachingTab = "plans";
+    switchView("coaching");
+  });
 }
 
 const DELETE_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
@@ -4667,6 +4742,7 @@ function sessionCardHtml(s) {
 function renderPlanner() {
   const grid = $("#planner-grid");
   const label = $("#planner-week-label");
+  renderPlannerPlanBanner();
   const start = weekStartDate(state.plannerWeek);
   const end = new Date(start);
   end.setDate(start.getDate() + 6);

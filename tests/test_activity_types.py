@@ -96,3 +96,12 @@ def test_importing_a_ride_changes_no_running_number(server_mode):
     ride = next(a for a in activities if a["activity_type"] == "cycling")
     assert ride["is_running"] is False
     assert ride["activity_type_raw"] == "cycling"
+
+
+def test_best_efforts_ignore_a_non_running_activity():
+    from app.analysis import compute_best_efforts
+
+    points = make_points([(1250, speed_for_pace(240))])
+    ride = make_activity(points, activity_type="cycling")
+
+    assert compute_best_efforts(ride) == []

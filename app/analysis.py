@@ -338,7 +338,9 @@ def compute_gap(points: list[TrackPoint]) -> dict:
 # Records / best efforts
 # ---------------------------------------------------------------------------
 def compute_best_efforts(activity: Activity) -> list[dict]:
-    """Best efforts over reference distances, in moving time."""
+    """Best efforts over reference distances, in moving time (running only)."""
+    if not is_running(activity):
+        return []
     valid = [p for p in activity.points if p.lat is not None and p.lon is not None]
     if len(valid) < 2:
         return []

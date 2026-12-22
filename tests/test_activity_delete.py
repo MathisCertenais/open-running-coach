@@ -102,7 +102,8 @@ def _figures(identity: str) -> dict:
 
 def test_deleting_a_run_removes_file_metadata_and_makes_it_closed(server_mode):
     identity = "delete-run@example.com"
-    _upload(identity, "run.gpx", _recent_gpx())
+    body = _recent_gpx()
+    _upload(identity, "run.gpx", body)
     activity_id = _activities(identity)[0]["id"]
     shoe_id = _create_shoe(identity)
 
@@ -144,10 +145,11 @@ def test_deleting_a_run_removes_file_metadata_and_makes_it_closed(server_mode):
 
     # Re-importing the same file creates the same activity id: its notes, RPE,
     # feedback and shoe assignment must not come back.
-    _upload(identity, "run.gpx", _recent_gpx())
+    _upload(identity, "run.gpx", body)
     detail = request(
         "GET", f"/api/activities/{activity_id}", headers=_headers(identity)
     ).json()
+    assert detail["id"] == activity_id
     assert detail["note"] != "private"
     assert detail["rpe"] is None
     assert detail["feedback"] is None

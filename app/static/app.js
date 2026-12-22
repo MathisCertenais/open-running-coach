@@ -634,7 +634,7 @@ function renderList(activities) {
     const li = document.createElement("li");
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "activity-item" + (a.id === state.selectedId ? " active" : "");
+    btn.className = "activity-item" + (a.id === state.selectedId ? " active" : "") + (a.excluded ? " is-excluded" : "");
     btn.dataset.id = a.id;
     btn.setAttribute("aria-pressed", a.id === state.selectedId ? "true" : "false");
 
@@ -644,6 +644,9 @@ function renderList(activities) {
     const notCounted = a.is_running === false
       ? `<span class="activity-item-not-counted">${esc(t("activities.not_counted"))}</span>`
       : "";
+    const excluded = a.excluded
+      ? `<span class="activity-item-excluded">${esc(t("activity.excluded_badge"))}</span>`
+      : "";
 
     // Same row grammar as Today's recent runs: route thumbnail, name and
     // date/duration, right-aligned distance and pace.
@@ -652,6 +655,7 @@ function renderList(activities) {
       <span class="activity-item-main">
         <span class="activity-item-name">${esc(name)} <span class="badge ${esc(a.activity_type)}">${esc(typeLabel(a.activity_type))}</span></span>
         <span class="activity-item-sub">${esc(sub)}</span>
+        ${excluded}
         ${notCounted}
         ${a.has_note && a.note ? `<span class="activity-item-note">📝 ${esc(a.note.length > 60 ? a.note.slice(0, 60) + "…" : a.note)}</span>` : ""}
       </span>
@@ -867,6 +871,9 @@ function renderDetail(detail) {
   $("#note-input").value = detail.note || "";
   $("#notes-status").textContent = "";
   $("#notes-status").classList.remove("saved");
+  const manageStatus = $("#detail-manage-status");
+  if (manageStatus) manageStatus.textContent = "";
+  updateExcludeState(Boolean(detail.excluded));
   populateShoeSelect(detail.shoe ? detail.shoe.id : null);
 
   state.currentDetail = detail;
@@ -1073,6 +1080,98 @@ async function selectActivity(id, opts = {}) {
     }
   } finally {
     if (state.loadingActivityId === id) state.loadingActivityId = null;
+  }
+}
+
+/* --------------------- Exclude / delete a run --------------------- */
+
+function updateExcludeState(excluded) {
+  const input = $("#detail-excluded");
+  if (input) input.checked = Boolean(excluded);
+  const stateLine = $("#detail-exclude-state");
+  if (stateLine) {
+    stateLine.textContent = excluded ? t("activity.excluded_state") : t("activity.included_state");
+  }
+  const detailEl = $("#detail");
+  if (detailEl) detailEl.classList.toggle("is-excluded", Boolean(excluded));
+}
+
+async function setActivityExcluded() {
+  const input = $("#detail-excluded");
+  const id = state.selectedId;
+  if (!input || !id) return;
+  const previous = Boolean(state.currentDetail && state.currentDetail.excluded);
+  const wanted = input.checked;
+  const status = $("#detail-manage-status");
+  if (status) status.textContent = "";
+  input.disabled = true;
+  try {
+    const res = await fetch(`/api/activities/${encodeURIComponent(id)}/excluded`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ excluded: wanted }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error("exclude failed");
+    const excluded = Boolean(data.excluded);
+    if (state.currentDetail) state.currentDetail.excluded = excluded;
+    updateExcludeState(excluded);
+    await loadActivities(false);
+  } catch (err) {
+    console.error(err);
+    updateExcludeState(previous);
+    if (status) status.textContent = t("activity.exclude_error");
+  } finally {
+    input.disabled = false;
+  }
+}
+
+async function deleteActivity() {
+  const detail = state.currentDetail;
+  const id = state.selectedId;
+  if (!detail || !id) return;
+  const name = detail.name || detail.filename
+    || (detail.has_note && detail.note
+      ? detail.note : t("activities.run_of", { date: fmtDate(detail.start_time) }));
+  const date = fmtDate(detail.start_time);
+  if (!confirm(t("activity.delete_confirm", { name, date }))) return;
+  const btn = $("#detail-delete");
+  const status = $("#detail-manage-status");
+  if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+  if (status) status.textContent = t("activity.delete_working");
+  try {
+    const res = await fetch(`/api/activities/${encodeURIComponent(id)}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      state.selectedId = null;
+      state.currentDetail = null;
+      const detailEl = $("#detail");
+      if (detailEl) detailEl.classList.add("hidden");
+      const emptyEl = $("#empty-state");
+      if (emptyEl) emptyEl.classList.remove("hidden");
+      if (location.hash.startsWith("#/activity/")) {
+        history.replaceState(null, "", "#/activities");
+      }
+      if (!DESKTOP_MQ.matches) showActivitiesList({ restoreScroll: false });
+      else setActivityDetailMode(false);
+      document.querySelectorAll(".activity-item.active").forEach((el) => {
+        el.classList.remove("active");
+        el.setAttribute("aria-pressed", "false");
+      });
+      await loadActivities(false);
+      return;
+    }
+    if (res.status === 400) {
+      const msg = I18N.lang === "en" && data.detail ? data.detail : t("activity.delete_multi");
+      if (status) status.textContent = msg;
+      return;
+    }
+    if (status) status.textContent = t("activity.delete_error");
+  } catch (err) {
+    console.error(err);
+    if (status) status.textContent = t("activity.delete_error");
+  } finally {
+    if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
   }
 }
 
@@ -6205,6 +6304,10 @@ $("#goal-form").addEventListener("submit", addGoal);
 $("#goal-metric").addEventListener("change", updateGoalLabel);
 $("#notes-toggle").addEventListener("click", toggleNotes);
 $("#shoe-select").addEventListener("change", assignShoe);
+const detailExcluded = $("#detail-excluded");
+if (detailExcluded) detailExcluded.addEventListener("change", setActivityExcluded);
+const detailDelete = $("#detail-delete");
+if (detailDelete) detailDelete.addEventListener("click", deleteActivity);
 $("#onboarding-form").addEventListener("submit", submitOnboarding);
 $("#profile-form").addEventListener("submit", submitProfile);
 $("#account-confirm").addEventListener("input", syncAccountDelete);

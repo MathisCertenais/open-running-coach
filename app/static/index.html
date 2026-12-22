@@ -323,6 +323,19 @@
               </div>
             </div>
           </div>
+
+          <section class="detail-manage" aria-label="Run options" data-i18n-attr="aria-label:activity.manage_aria">
+            <label class="detail-switch" for="detail-excluded">
+              <input type="checkbox" id="detail-excluded" role="switch" />
+              <span class="detail-switch-track" aria-hidden="true"></span>
+              <span class="detail-switch-label" data-i18n="activity.exclude">Exclude from statistics</span>
+            </label>
+            <p class="detail-exclude-state" id="detail-exclude-state" role="status" aria-live="polite"></p>
+            <div class="detail-manage-danger">
+              <button type="button" class="btn ghost danger detail-delete" id="detail-delete" data-i18n="activity.delete">Delete this run</button>
+              <p class="detail-manage-status" id="detail-manage-status" role="status" aria-live="polite"></p>
+            </div>
+          </section>
         </div>
       </div>
     </div>

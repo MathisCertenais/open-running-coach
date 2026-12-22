@@ -342,6 +342,23 @@ html:not([data-mode="server"]) .server-only { display: none !important; }
   color: var(--color-accent);
 }
 .activity-loading { padding: 16px 4px; font-size: 13px; color: var(--color-text-muted); }
+.activity-item-excluded {
+  align-self: flex-start;
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-2);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+}
+.activity-item.is-excluded .t-run-thumb { filter: grayscale(1); opacity: 0.55; }
+.activity-item.is-excluded .activity-item-name,
+.activity-item.is-excluded .activity-item-dist,
+.activity-item.is-excluded .activity-item-pace { color: var(--color-text-muted); }
 
 .badge {
   display: inline-block;
@@ -1020,6 +1037,75 @@ body.onboarding-open { overflow: hidden; }
 .notes-panel.collapsed .notes-body { display: none; }
 .collapse-btn { border: none; background: transparent; font-size: 16px; cursor: pointer; color: var(--text-muted); padding: 0 4px; }
 .collapse-btn:hover { color: var(--orange); }
+
+/* ----- Run options: exclude switch and delete button ----- */
+.detail-manage {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px 16px;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.detail-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text);
+}
+.detail-switch input {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.detail-switch-track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-2);
+  transition: background-color 100ms ease-out, border-color 100ms ease-out;
+}
+.detail-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition: transform 100ms ease-out, background-color 100ms ease-out;
+}
+.detail-switch input:checked + .detail-switch-track { background: var(--color-accent); border-color: var(--color-accent); }
+.detail-switch input:checked + .detail-switch-track::after { transform: translateX(18px); background: var(--color-on-accent); }
+.detail-switch input:focus-visible + .detail-switch-track { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.detail-switch input:disabled + .detail-switch-track { opacity: 0.6; }
+.detail-switch-label { min-width: 0; }
+.detail-exclude-state { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-text-muted); }
+.detail-manage-danger { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.btn.detail-delete { min-height: 44px; padding: 10px 16px; border-radius: var(--radius-control); }
+.detail-manage-status { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-text-muted); }
+.detail-manage-status:empty { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .detail-switch-track,
+  .detail-switch-track::after { transition: none; }
+}
 
 /* ----- Coach (insight cards + chat) ----- */
 .insight-card { border-left: 4px solid var(--color-border-strong); background: var(--color-surface-2); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
@@ -2772,6 +2858,13 @@ table.data tr.is-best td:nth-child(4) { color: var(--color-accent); font-weight:
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
     flex: none;
+  }
+  #view-activities .detail-manage {
+    margin: 12px 16px 0;
+    padding: 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
   }
   #view-activities .notes-head h3 { font-size: 16px; line-height: 22px; font-weight: 600; }
   #view-activities .collapse-btn {

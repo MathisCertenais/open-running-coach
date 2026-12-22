@@ -22,6 +22,7 @@ from .config import (
     INJURY_LOOKBACK_HOURS,
     INJURY_SESSION_MIN_RPE,
 )
+from .dates import local_today
 from .exercises import LOWER_LIMB_PAIN, exercises_loading, muscles_for_pain
 
 
@@ -45,7 +46,7 @@ def build_episodes(
     maps activity id to its ISO start date. Reports without a date are ignored:
     an episode without a timeline cannot be correlated with anything.
     """
-    today = today or date.today()
+    today = today or local_today()
 
     reports: list[dict] = []
     for activity_id, entry in feedback.items():
@@ -154,7 +155,7 @@ def link_sessions_to_episodes(
     precedes an ordinary day — so the number can be read against chance rather
     than in isolation.
     """
-    today = today or date.today()
+    today = today or local_today()
     verdicts = verdicts or {}
     lookback_days = max(1, round(lookback_hours / 24))
 

@@ -15,8 +15,9 @@ The page and the Markdown accept ``lang="fr"`` for the French rendering
 
 from __future__ import annotations
 
-from datetime import date
 from html import escape
+
+from .dates import local_today
 
 TITLE = "Training report"
 
@@ -285,7 +286,7 @@ def build(data: dict) -> dict:
     intensity = data.get("intensity") or {}
     injuries = data.get("injuries") or {}
     return {
-        "generated": data.get("generated") or date.today().isoformat(),
+        "generated": data.get("generated") or local_today().isoformat(),
         "athlete": (data.get("profile") or {}).get("name") or "Athlete",
         "range": f"{window.get('start', '—')} → {window.get('end', '—')}",
         "runs": totals.get("activities", 0),

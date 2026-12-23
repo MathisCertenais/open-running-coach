@@ -98,6 +98,19 @@ a:hover {
   top: 1rem;
 }
 
+/* Text for assistive technology only (icon labels, dialog title on phones). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .wrap {
   width: 100%;
   max-width: var(--max);
@@ -446,6 +459,7 @@ p {
 /* ------------------------------ phone frame ---------------------------- */
 
 .phone {
+  display: block;
   position: relative;
   width: 100%;
   margin: 0;
@@ -617,10 +631,43 @@ p {
 }
 
 .shot {
+  position: relative;
   margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+/* A capture is a real button: it opens the shared zoom dialog (invoker
+   command, no script). The .phone inside stays a span so the button only
+   holds phrasing content. */
+.shot-zoom {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 44px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.shot-zoom:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 4px;
+}
+
+/* The "enlarge" pill and the lens callouts are desktop-pointer extras: never
+   shown on touch or narrow viewports, and hidden from assistive technology
+   (the button label and the alt text already carry the meaning). */
+.shot-pill,
+.lens {
+  display: none;
 }
 
 /* Three phones per row on a computer: wide enough to read the screen text
@@ -650,6 +697,511 @@ p {
   margin-bottom: 0.15rem;
   color: var(--text);
   font-weight: 650;
+}
+
+/* --------------------------- gallery: hover signal ---------------------- */
+
+/* Desktop pointers only: hovering or focusing one capture lifts its phone,
+   dims its siblings (:has() guarded below) and shows the "Enlarge" pill. */
+@media (hover: hover) and (pointer: fine) and (min-width: 961px) {
+  .shot-zoom {
+    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .shot-zoom:hover,
+  .shot-zoom:focus-visible {
+    transform: translateY(-6px) scale(1.02);
+  }
+
+  .shot-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    position: absolute;
+    top: 46px;
+    right: 18px;
+    z-index: 2;
+    padding: 0.4rem 0.7rem 0.4rem 0.55rem;
+    border-radius: var(--pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity 150ms ease-out,
+      transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .shot-pill svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+
+  .shot:hover .shot-pill,
+  .shot:focus-within .shot-pill {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Without :has() support the lift and the pill still work; only the sibling
+   dimming is skipped (the whole rule is dropped by the browser). */
+@supports selector(:has(*)) {
+  @media (hover: hover) and (pointer: fine) and (min-width: 961px) {
+    .shot {
+      transition:
+        opacity 180ms ease-out,
+        filter 180ms ease-out;
+    }
+
+    .shots:has(.shot:hover) .shot:not(:hover),
+    .shots:has(.shot-zoom:focus-visible) .shot:not(:has(.shot-zoom:focus-visible)) {
+      opacity: 0.5;
+      filter: saturate(0.75);
+    }
+  }
+}
+
+/* ------------------------- gallery: lens callouts ----------------------- */
+
+/* Desktop only, >= 1040px: a floating card beside/over the phone shows a 2x
+   crop of the same screenshot through CSS background-size/position (no extra
+   image bytes). Position variables are computed from the 780x1688 source:
+   --z is the full image width at the lens scale, --x/--y the crop origin. */
+@media (min-width: 1040px) and (pointer: fine) {
+  .lens {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    position: absolute;
+    right: -16px;
+    /* Anchored to the phone's bottom edge: the card stays above the
+       figcaption at every grid width (it sits inside the .shot-zoom button). */
+    bottom: 26px;
+    z-index: 3;
+    width: 230px;
+    padding: 10px 10px 10px;
+    border-radius: 16px;
+    border: 1px solid var(--border-strong);
+    background: rgba(20, 24, 29, 0.97);
+    box-shadow:
+      0 20px 44px -14px rgba(0, 0, 0, 0.75),
+      0 0 0 1px rgba(252, 76, 2, 0.2);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+    transition:
+      opacity 160ms ease-out,
+      transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  /* Accent dot and short line pointing at the phone. */
+  .lens::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 19px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(252, 76, 2, 0.24);
+  }
+
+  .lens::after {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: 22px;
+    width: 11px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(252, 76, 2, 0.55);
+  }
+
+  .shot:hover .lens,
+  .shot:focus-within .lens {
+    opacity: 1;
+    transform: none;
+  }
+
+  .lens-crop {
+    display: block;
+    width: 208px;
+    height: 147px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background-color: var(--bg);
+    background-image: var(--snap);
+    background-repeat: no-repeat;
+    background-size: var(--z) auto;
+    background-position: var(--x) var(--y);
+  }
+
+  .lens-split .lens-crop {
+    height: 221px;
+  }
+
+  .lens-cap {
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
+  }
+}
+
+/* --------------------------- gallery: zoom dialog ------------------------ */
+
+/* One native modal <dialog> for every capture (no script): the HTML invoker
+   commands open and close it, a radio group drives the five slides, the
+   chrome stays sticky. The dialog itself is the vertical scroll container. */
+.zoom {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(11, 14, 17, 0.86);
+  color: var(--text);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: perspective(1200px) scale(0.94) rotateX(2deg);
+  transition:
+    opacity 180ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.zoom[open] {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .zoom[open] {
+    opacity: 0;
+    transform: perspective(1200px) scale(0.94) rotateX(2deg);
+  }
+}
+
+.zoom::backdrop {
+  background: rgba(11, 14, 17, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* Freeze the page behind the modal (the native modal already traps focus). */
+html:has(.zoom[open]),
+body:has(.zoom[open]) {
+  overflow: hidden;
+}
+
+.zoom-top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 64px;
+  padding: 0.5rem clamp(0.75rem, 3vw, 1.5rem);
+  background: rgba(11, 14, 17, 0.94);
+  border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.zoom-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+/* Narrow screens: the title is clipped visually but still names the dialog. */
+@media (max-width: 560px) {
+  .zoom-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The five slide radio inputs: visually hidden but focusable, sticky at the
+   top so focusing them never scrolls the dialog. They are the keyboard path
+   for changing slides (Tab reaches the group, ArrowLeft/Right switch slide);
+   mouse and touch use the 48px prev/next labels. The visible focus ring is
+   drawn on the counter/nav row of the checked slide. */
+.zr {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: block;
+  width: 1px;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.zoom-bars {
+  position: sticky;
+  top: 64px;
+  z-index: 3;
+  background: rgba(11, 14, 17, 0.94);
+  border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.zbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem clamp(0.75rem, 3vw, 1.5rem);
+}
+
+.zbar-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+#zs-1:checked ~ .zoom-bars .zbar-1,
+#zs-2:checked ~ .zoom-bars .zbar-2,
+#zs-3:checked ~ .zoom-bars .zbar-3,
+#zs-4:checked ~ .zoom-bars .zbar-4,
+#zs-5:checked ~ .zoom-bars .zbar-5 {
+  display: flex;
+}
+
+/* Keyboard focus on the radio group: ring around the current counter/nav. */
+#zs-1:focus-visible ~ .zoom-bars .zbar-1,
+#zs-2:focus-visible ~ .zoom-bars .zbar-2,
+#zs-3:focus-visible ~ .zoom-bars .zbar-3,
+#zs-4:focus-visible ~ .zoom-bars .zbar-4,
+#zs-5:focus-visible ~ .zoom-bars .zbar-5 {
+  outline: 3px solid var(--ring);
+  outline-offset: -4px;
+  border-radius: 14px;
+}
+
+.zoom-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.zoom-btn:hover {
+  background: #262d35;
+  border-color: var(--accent);
+}
+
+.zoom-btn svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.zoom-count {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.zslide {
+  display: none;
+  flex-direction: column;
+  padding-bottom: 0.5rem;
+}
+
+#zs-1:checked ~ .zslide-1,
+#zs-2:checked ~ .zslide-2,
+#zs-3:checked ~ .zslide-3,
+#zs-4:checked ~ .zslide-4,
+#zs-5:checked ~ .zslide-5 {
+  display: flex;
+}
+
+.zoom-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.85rem auto 0;
+  padding-inline: 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--muted);
+  text-align: center;
+}
+
+.zoom-hint svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.zoom-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(620px, 88vw);
+  margin: 1rem auto 0;
+}
+
+.zoom-phone {
+  width: min(620px, 88vw);
+  max-width: none;
+  margin-inline: auto;
+  box-shadow:
+    0 0 0 1px rgba(252, 76, 2, 0.35),
+    0 22px 70px -12px rgba(252, 76, 2, 0.45),
+    0 26px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* Wraps the screenshot so highlight zones can be placed in % of its box. */
+.zoom-screen {
+  position: relative;
+  display: block;
+}
+
+/* Highlight zones: thin accent outline outside the text, with a numbered
+   badge so the signal is never colour alone (the legend repeats the numbers). */
+.hl {
+  position: absolute;
+  left: var(--l);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+  border: 2px solid rgba(252, 76, 2, 0.72);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(11, 14, 17, 0.55),
+    0 0 18px -2px rgba(252, 76, 2, 0.4);
+  pointer-events: none;
+}
+
+.hl-n {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.zoom-figure figcaption {
+  max-width: 34ch;
+  text-align: center;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.zoom-figure figcaption strong {
+  display: block;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.zoom-legend {
+  display: grid;
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.zoom-legend li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.zoom-legend-n {
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  flex: none;
+  margin-top: 0.05rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 1.25rem 1rem 2rem;
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* -------------------------------- metrics ------------------------------ */
@@ -1063,7 +1615,7 @@ p {
     gap: 0.75rem;
     max-width: none;
     margin: 0.4rem calc(-1 * clamp(1rem, 4vw, 2rem)) 0;
-    padding: 0.25rem clamp(1rem, 4vw, 2rem) 0.5rem;
+    padding: 0.5rem clamp(1rem, 4vw, 2rem) 0.5rem;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -1089,6 +1641,11 @@ p {
 
   .shots:focus-visible {
     outline-offset: -3px;
+  }
+
+  /* Keep the 3px focus ring inside the carousel's scroll padding. */
+  .shot-zoom:focus-visible {
+    outline-offset: 2px;
   }
 
   .shot {
@@ -1543,5 +2100,28 @@ pre.code code {
 
   .btn:active {
     transform: none;
+  }
+
+  /* No lift, no lens slide, no dialog scale: states change instantly. */
+  .shot-zoom:hover,
+  .shot-zoom:focus-visible,
+  .lens,
+  .zoom {
+    transform: none;
+  }
+
+  .zoom {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .zoom[open] {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .shot .lens {
+    transition: none;
   }
 }

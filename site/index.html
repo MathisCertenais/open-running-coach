@@ -169,10 +169,10 @@
         </div>
         <figure class="hero-shots">
           <div class="phone phone-main">
-            <img src="/assets/screens/today.webp" width="780" height="1688" fetchpriority="high" alt="Écran Aujourd'hui de Coach Running sur téléphone : état d'entraînement avec charge chronique, charge aiguë et forme, part d'endurance facile, prochaine séance du plan et dernières courses.">
+            <img src="/assets/screens/today.webp" width="780" height="1688" fetchpriority="high" alt="Écran Aujourd'hui de Coach Running sur téléphone : état d'entraînement avec charge chronique 60, charge aiguë 45 et forme +14,8, évolution de la charge 0,27 en baisse, part d'endurance facile 75,6 % sur 28 jours, prochaine séance du plan demain et dernières courses.">
           </div>
           <div class="phone phone-back">
-            <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running sur téléphone : répartition d'intensité 80/20 sur les 28 derniers jours, facile 76,3 %, modérée 11,6 %, intense 12,1 %, comparée à la cible 80/20.">
+            <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running sur téléphone : répartition d'intensité 80/20 sur les 28 derniers jours, facile 75,6 %, modérée 12,0 %, intense 12,4 %, comparée à la cible 80/20.">
           </div>
         </figure>
       </div>
@@ -238,37 +238,211 @@
         <h2 id="apercu-title">Regarde à quoi ressemble un entraînement lisible.</h2>
         <p class="shots-hint">Fais défiler pour voir les autres écrans <span aria-hidden="true">→</span></p>
         <div class="shots" role="group" aria-label="Captures de l'écran de l'application" tabindex="0">
-          <figure class="shot">
-            <div class="phone">
-              <img src="/assets/screens/today.webp" width="780" height="1688" loading="lazy" alt="Écran Aujourd'hui de Coach Running : état d'entraînement (charge chronique, charge aiguë, forme), part d'endurance facile, prochaine séance du plan et dernières courses.">
-            </div>
+          <figure class="shot shot-today">
+            <button type="button" class="shot-zoom" commandfor="zoom" command="show-modal" aria-haspopup="dialog" aria-label="Agrandir la capture Aujourd'hui">
+              <span class="phone">
+                <img src="/assets/screens/today.webp" width="780" height="1688" loading="lazy" alt="Écran Aujourd'hui de Coach Running : état d'entraînement (charge chronique 60, charge aiguë 45, forme +14,8), charge en baisse, 75,6 % facile sur 28 jours, prochaine séance du plan et dernières courses.">
+              </span>
+              <span class="shot-pill" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 7.9v5.2M7.9 10.5h5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Agrandir</span>
+              <span class="lens lens-rings" aria-hidden="true">
+                <span class="lens-crop" style="--snap:url('/assets/screens/today.webp');--z:636px;--x:-16px;--y:-237px"></span>
+                <span class="lens-cap">Charge chronique&nbsp;: la condition que tu construis.</span>
+              </span>
+            </button>
             <figcaption><strong>Aujourd'hui.</strong> Charge, forme, part facile et prochaine séance sur un seul écran.</figcaption>
           </figure>
           <figure class="shot">
-            <div class="phone">
-              <img src="/assets/screens/activity.webp" width="780" height="1688" loading="lazy" alt="Écran d'une course de Coach Running : carte du parcours, distance, temps en mouvement, allure moyenne, dénivelé positif et note de séance.">
-            </div>
-            <figcaption><strong>Une course.</strong> Carte, allure, dénivelé et notes : le détail de chaque sortie.</figcaption>
+            <button type="button" class="shot-zoom" commandfor="zoom" command="show-modal" aria-haspopup="dialog" aria-label="Agrandir la capture d'une course">
+              <span class="phone">
+                <img src="/assets/screens/activity.webp" width="780" height="1688" loading="lazy" alt="Écran d'une course de Coach Running : carte du parcours, distance 17,4 km, temps en mouvement 1:40:30, allure moyenne 5:46 /km, dénivelé positif 55 m, onglets d'analyse et graphique d'allure par kilomètre.">
+              </span>
+              <span class="shot-pill" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 7.9v5.2M7.9 10.5h5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Agrandir</span>
+            </button>
+            <figcaption><strong>Une course.</strong> Carte, allure, dénivelé et analyse par kilomètre : le détail de chaque sortie.</figcaption>
           </figure>
-          <figure class="shot">
-            <div class="phone">
-              <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running, onglet Intensité (80/20) : répartition facile, modérée et intense sur 28 jours comparée à la cible 80/20, avec la rubrique « Comment est-ce calculé ? ».">
-            </div>
+          <figure class="shot shot-coaching">
+            <button type="button" class="shot-zoom" commandfor="zoom" command="show-modal" aria-haspopup="dialog" aria-label="Agrandir la capture Coaching">
+              <span class="phone">
+                <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" alt="Écran Coaching de Coach Running, onglet Intensité (80/20) : facile 75,6 %, modérée 12,0 % et intense 12,4 % sur les 28 derniers jours comparées à la cible 80/20, avec la rubrique « Comment est-ce calculé ? ».">
+              </span>
+              <span class="shot-pill" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 7.9v5.2M7.9 10.5h5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Agrandir</span>
+              <span class="lens lens-split" aria-hidden="true">
+                <span class="lens-crop" style="--snap:url('/assets/screens/coaching.webp');--z:559px;--x:-16px;--y:-331px"></span>
+                <span class="lens-cap">Répartition 80/20&nbsp;: facile, modérée, intense.</span>
+              </span>
+            </button>
             <figcaption><strong>Le coaching.</strong> La répartition 80/20 comparée à la cible, et chaque calcul expliqué.</figcaption>
           </figure>
           <figure class="shot">
-            <div class="phone">
-              <img src="/assets/screens/import.webp" width="780" height="1688" loading="lazy" alt="Écran Importer de Coach Running : dépôt de fichiers Course à pied (KMZ, GPX, TCX, FIT, ZIP), nutrition, renforcement et mobilité.">
-            </div>
+            <button type="button" class="shot-zoom" commandfor="zoom" command="show-modal" aria-haspopup="dialog" aria-label="Agrandir la capture Importer">
+              <span class="phone">
+                <img src="/assets/screens/import.webp" width="780" height="1688" loading="lazy" alt="Écran Importer de Coach Running : dépôt de fichiers Course à pied (OpenTracks KMZ, Strava GPX, Garmin TCX, Garmin FIT, archives gzip, ZIP), nutrition, poids et pas, renforcement et mobilité.">
+              </span>
+              <span class="shot-pill" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 7.9v5.2M7.9 10.5h5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Agrandir</span>
+            </button>
             <figcaption><strong>Importer.</strong> KMZ, GPX, TCX, FIT ou ZIP : chaque fichier va dans sa famille.</figcaption>
           </figure>
           <figure class="shot">
-            <div class="phone">
-              <img src="/assets/screens/more.webp" width="780" height="1688" loading="lazy" alt="Écran Plus de Coach Running : ajout de courses, nutrition, statistiques, records, carte de chaleur, objectifs, profil et réglages.">
-            </div>
+            <button type="button" class="shot-zoom" commandfor="zoom" command="show-modal" aria-haspopup="dialog" aria-label="Agrandir la capture Plus">
+              <span class="phone">
+                <img src="/assets/screens/more.webp" width="780" height="1688" loading="lazy" alt="Écran Plus de Coach Running : ajout de courses, nutrition, statistiques, records, carte de chaleur, objectifs, profil, langue, thème et recharger les données.">
+              </span>
+              <span class="shot-pill" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 7.9v5.2M7.9 10.5h5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Agrandir</span>
+            </button>
             <figcaption><strong>Plus.</strong> Nutrition, statistiques, records, carte de chaleur et réglages.</figcaption>
           </figure>
         </div>
+
+        <dialog id="zoom" class="zoom" aria-labelledby="zoom-title">
+          <div class="zoom-top">
+            <button type="button" class="zoom-btn zoom-close" commandfor="zoom" command="close" aria-label="Fermer" autofocus><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+            <h2 id="zoom-title" class="zoom-title">Captures de l'application</h2>
+          </div>
+          <input class="zr" type="radio" name="zoom-slide" id="zs-1" aria-label="Capture Aujourd'hui" checked>
+          <input class="zr" type="radio" name="zoom-slide" id="zs-2" aria-label="Capture d'une course">
+          <input class="zr" type="radio" name="zoom-slide" id="zs-3" aria-label="Capture Coaching">
+          <input class="zr" type="radio" name="zoom-slide" id="zs-4" aria-label="Capture Importer">
+          <input class="zr" type="radio" name="zoom-slide" id="zs-5" aria-label="Capture Plus">
+          <div class="zoom-bars">
+            <div class="zbar zbar-1">
+              <p class="zoom-count">1 / 5</p>
+              <div class="zbar-nav">
+                <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+                <label class="zoom-btn" for="zs-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+              </div>
+            </div>
+            <div class="zbar zbar-2">
+              <p class="zoom-count">2 / 5</p>
+              <div class="zbar-nav">
+                <label class="zoom-btn" for="zs-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+                <label class="zoom-btn" for="zs-3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+              </div>
+            </div>
+            <div class="zbar zbar-3">
+              <p class="zoom-count">3 / 5</p>
+              <div class="zbar-nav">
+                <label class="zoom-btn" for="zs-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+                <label class="zoom-btn" for="zs-4"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+              </div>
+            </div>
+            <div class="zbar zbar-4">
+              <p class="zoom-count">4 / 5</p>
+              <div class="zbar-nav">
+                <label class="zoom-btn" for="zs-3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+                <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+              </div>
+            </div>
+            <div class="zbar zbar-5">
+              <p class="zoom-count">5 / 5</p>
+              <div class="zbar-nav">
+                <label class="zoom-btn" for="zs-4"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+                <label class="zoom-btn" for="zs-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+              </div>
+            </div>
+          </div>
+          <section class="zslide zslide-1" aria-label="Capture Aujourd'hui agrandie">
+            <p class="zoom-hint"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fais défiler pour voir tout l'écran</p>
+            <figure class="zoom-figure">
+              <span class="phone zoom-phone">
+                <span class="zoom-screen">
+                  <img src="/assets/screens/today.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Écran Aujourd'hui de Coach Running : état d'entraînement (charge chronique 60, charge aiguë 45, forme +14,8), charge en baisse, 75,6 % facile sur 28 jours, prochaine séance du plan et dernières courses.">
+                  <span class="hl hl-1" style="--l:55.90%;--t:12.68%;--w:37.18%;--h:4.50%" aria-hidden="true"><span class="hl-n">1</span></span>
+                  <span class="hl hl-2" style="--l:6.92%;--t:17.65%;--w:86.15%;--h:15.64%" aria-hidden="true"><span class="hl-n">2</span></span>
+                  <span class="hl hl-3" style="--l:6.92%;--t:41.94%;--w:86.15%;--h:8.65%" aria-hidden="true"><span class="hl-n">3</span></span>
+                </span>
+              </span>
+              <figcaption><strong>Aujourd'hui.</strong> Charge, forme, part facile et prochaine séance sur un seul écran.</figcaption>
+              <ol class="zoom-legend" aria-label="Zones en surbrillance">
+                <li><span class="zoom-legend-n" aria-hidden="true">1</span><span>Évolution de la charge&nbsp;: tes 7 derniers jours comparés aux 28 précédents. Une description, pas un risque.</span></li>
+                <li><span class="zoom-legend-n" aria-hidden="true">2</span><span>Charge chronique&nbsp;: la condition que tu construis. Charge aiguë&nbsp;: ta fatigue récente. Forme&nbsp;: l'écart entre les deux.</span></li>
+                <li><span class="zoom-legend-n" aria-hidden="true">3</span><span>Part d'endurance facile sur 28 jours, comparée à la cible 80/20.</span></li>
+              </ol>
+            </figure>
+            <div class="zoom-foot">
+              <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+              <span class="zoom-count" aria-hidden="true">1 / 5</span>
+              <label class="zoom-btn" for="zs-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+            </div>
+          </section>
+          <section class="zslide zslide-2" aria-label="Capture d'une course agrandie">
+            <p class="zoom-hint"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fais défiler pour voir tout l'écran</p>
+            <figure class="zoom-figure">
+              <span class="phone zoom-phone">
+                <span class="zoom-screen">
+                  <img src="/assets/screens/activity.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Écran d'une course de Coach Running : carte du parcours, distance 17,4 km, temps en mouvement 1:40:30, allure moyenne 5:46 /km, dénivelé positif 55 m, onglets d'analyse et graphique d'allure par kilomètre.">
+                  <span class="hl hl-1" style="--l:1.79%;--t:9.24%;--w:96.41%;--h:32.58%" aria-hidden="true"><span class="hl-n">1</span></span>
+                  <span class="hl hl-2" style="--l:2.82%;--t:43.84%;--w:94.36%;--h:18.48%" aria-hidden="true"><span class="hl-n">2</span></span>
+                </span>
+              </span>
+              <figcaption><strong>Une course.</strong> Carte, allure, dénivelé et analyse par kilomètre : le détail de chaque sortie.</figcaption>
+              <ol class="zoom-legend" aria-label="Zones en surbrillance">
+                <li><span class="zoom-legend-n" aria-hidden="true">1</span><span>Ta sortie sur la carte&nbsp;: le tracé GPS, du départ à l'arrivée.</span></li>
+                <li><span class="zoom-legend-n" aria-hidden="true">2</span><span>Distance, temps en mouvement, allure moyenne et dénivelé positif&nbsp;: les chiffres clés de la sortie.</span></li>
+              </ol>
+            </figure>
+            <div class="zoom-foot">
+              <label class="zoom-btn" for="zs-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+              <span class="zoom-count" aria-hidden="true">2 / 5</span>
+              <label class="zoom-btn" for="zs-3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+            </div>
+          </section>
+          <section class="zslide zslide-3" aria-label="Capture Coaching agrandie">
+            <p class="zoom-hint"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fais défiler pour voir tout l'écran</p>
+            <figure class="zoom-figure">
+              <span class="phone zoom-phone">
+                <span class="zoom-screen">
+                  <img src="/assets/screens/coaching.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Écran Coaching de Coach Running, onglet Intensité (80/20) : facile 75,6 %, modérée 12,0 % et intense 12,4 % sur les 28 derniers jours comparées à la cible 80/20, avec la rubrique « Comment est-ce calculé ? ».">
+                  <span class="hl hl-1" style="--l:6.92%;--t:20.97%;--w:86.15%;--h:6.40%" aria-hidden="true"><span class="hl-n">1</span></span>
+                  <span class="hl hl-2" style="--l:6.92%;--t:27.73%;--w:86.15%;--h:18.36%" aria-hidden="true"><span class="hl-n">2</span></span>
+                  <span class="hl hl-3" style="--l:6.92%;--t:49.88%;--w:86.15%;--h:7.23%" aria-hidden="true"><span class="hl-n">3</span></span>
+                </span>
+              </span>
+              <figcaption><strong>Le coaching.</strong> La répartition 80/20 comparée à la cible, et chaque calcul expliqué.</figcaption>
+              <ol class="zoom-legend" aria-label="Zones en surbrillance">
+                <li><span class="zoom-legend-n" aria-hidden="true">1</span><span>La cible 80/20&nbsp;: environ 80 % facile, 10 % modérée, 10 % intense.</span></li>
+                <li><span class="zoom-legend-n" aria-hidden="true">2</span><span>Le temps passé dans chaque zone sur 28 jours&nbsp;: facile (Z1–Z2), modérée (Z3), intense (Z4–Z6), comparé à la cible.</span></li>
+                <li><span class="zoom-legend-n" aria-hidden="true">3</span><span>Chaque calcul est expliqué dans l'app&nbsp;: la formule, ce qu'elle mesure, quoi en faire.</span></li>
+              </ol>
+            </figure>
+            <div class="zoom-foot">
+              <label class="zoom-btn" for="zs-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+              <span class="zoom-count" aria-hidden="true">3 / 5</span>
+              <label class="zoom-btn" for="zs-4"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+            </div>
+          </section>
+          <section class="zslide zslide-4" aria-label="Capture Importer agrandie">
+            <p class="zoom-hint"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fais défiler pour voir tout l'écran</p>
+            <figure class="zoom-figure">
+              <span class="phone zoom-phone">
+                <span class="zoom-screen">
+                  <img src="/assets/screens/import.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Écran Importer de Coach Running : dépôt de fichiers Course à pied (OpenTracks KMZ, Strava GPX, Garmin TCX, Garmin FIT, archives gzip, ZIP), nutrition, poids et pas, renforcement et mobilité.">
+                </span>
+              </span>
+              <figcaption><strong>Importer.</strong> KMZ, GPX, TCX, FIT ou ZIP : chaque fichier va dans sa famille.</figcaption>
+            </figure>
+            <div class="zoom-foot">
+              <label class="zoom-btn" for="zs-3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+              <span class="zoom-count" aria-hidden="true">4 / 5</span>
+              <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+            </div>
+          </section>
+          <section class="zslide zslide-5" aria-label="Capture Plus agrandie">
+            <p class="zoom-hint"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fais défiler pour voir tout l'écran</p>
+            <figure class="zoom-figure">
+              <span class="phone zoom-phone">
+                <span class="zoom-screen">
+                  <img src="/assets/screens/more.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Écran Plus de Coach Running : ajout de courses, nutrition, statistiques, records, carte de chaleur, objectifs, profil, langue, thème et recharger les données.">
+                </span>
+              </span>
+              <figcaption><strong>Plus.</strong> Nutrition, statistiques, records, carte de chaleur et réglages.</figcaption>
+            </figure>
+            <div class="zoom-foot">
+              <label class="zoom-btn" for="zs-4"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+              <span class="zoom-count" aria-hidden="true">5 / 5</span>
+              <label class="zoom-btn" for="zs-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+            </div>
+          </section>
+        </dialog>
       </div>
     </section>
 

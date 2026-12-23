@@ -75,7 +75,9 @@ _VOID = {
     "track",
     "wbr",
 }
-_SKIPPED = {"nav", "figure", "svg", "script", "style"}
+# Figure captions and the zoom dialog are UI chrome (counters, scroll hint,
+# highlight legends): their real text is the alt text, not page copy.
+_SKIPPED = {"dialog", "figure", "nav", "script", "style", "svg"}
 _BLOCK_END = {"p", "li", "summary", "dt", "dd", "div", "blockquote"}
 _HEADINGS = {"h1", "h2", "h3", "h4"}
 

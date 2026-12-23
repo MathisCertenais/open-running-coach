@@ -656,3 +656,245 @@ def test_first_load_weight_stays_under_300_kb(file: str) -> None:
 def test_guides_are_lighter_than_the_landing_page() -> None:
     landing = _first_load_bytes("index.html")
     assert all(_first_load_bytes(file) < landing for file in GUIDE_FILES)
+
+
+# ---------------------------------------------------------------------------
+# Gallery zoom: single modal <dialog>, invoker commands, radio slides, highlights
+# ---------------------------------------------------------------------------
+GALLERY_SLUGS = ["today", "activity", "coaching", "import", "more"]
+SCREENS_DIR = SITE / "assets" / "screens"
+GALLERY_WORDS = {
+    "index.html": {
+        "close": "Fermer",
+        "prev": "Écran précédent",
+        "next": "Écran suivant",
+        "hint": "Fais défiler pour voir tout l'écran",
+        "dialog": "agrandie",
+        "legend": "Zones en surbrillance",
+    },
+    "en/index.html": {
+        "close": "Close",
+        "prev": "Previous screen",
+        "next": "Next screen",
+        "hint": "Scroll to see the whole screen",
+        "dialog": "enlarged",
+        "legend": "Highlighted zones",
+    },
+}
+GALLERY_IMAGE_PREFIX = {
+    "index.html": "/assets/screens/",
+    "en/index.html": "/assets/screens/en/",
+}
+# Slides that carry numbered highlight zones and their text legend.
+HIGHLIGHT_COUNTS = {
+    "index.html": {"today": 3, "activity": 2, "coaching": 3, "import": 0, "more": 0},
+    "en/index.html": {"today": 3, "activity": 2, "coaching": 3, "import": 0, "more": 0},
+}
+
+
+def _tags(raw: str, pattern: str) -> list[dict[str, str]]:
+    """Parse every tag matching `pattern` into an attribute dictionary."""
+    return [
+        dict(re.findall(r'([a-z-]+)="([^"]*)"', tag))
+        for tag in re.findall(pattern, raw)
+    ]
+
+
+def _webp_size(data: bytes) -> tuple[int, int]:
+    assert data[:4] == b"RIFF" and data[8:12] == b"WEBP", "not a WebP file"
+    chunk = data[12:16]
+    if chunk == b"VP8 ":
+        assert data[23:26] == b"\x9d\x01\x2a", "unexpected VP8 frame header"
+        width = int.from_bytes(data[26:28], "little") & 0x3FFF
+        height = int.from_bytes(data[28:30], "little") & 0x3FFF
+        return width, height
+    if chunk == b"VP8X":
+        width = int.from_bytes(data[24:27], "little") + 1
+        height = int.from_bytes(data[27:30], "little") + 1
+        return width, height
+    if chunk == b"VP8L":
+        bits = int.from_bytes(data[21:25], "little")
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    raise AssertionError(f"unknown WebP chunk {chunk!r}")
+
+
+@pytest.mark.parametrize("file", HOME_FILES)
+def test_gallery_uses_one_dialog_driven_without_script(file: str) -> None:
+    raw = (SITE / file).read_text(encoding="utf-8")
+    words = GALLERY_WORDS[file]
+    n = len(GALLERY_SLUGS)
+
+    # No executable script: every <script> is a JSON-LD data block.
+    scripts = re.findall(r"<script\b[^>]*>", raw)
+    assert scripts and all(
+        tag == '<script type="application/ld+json">' for tag in scripts
+    )
+    assert "onclick=" not in raw and "javascript:" not in raw
+
+    # One modal dialog, no leftover popover attributes.
+    dialogs = _tags(raw, r"<dialog[^>]*>")
+    assert len(dialogs) == 1
+    dialog = dialogs[0]
+    assert dialog["id"] == "zoom" and dialog["class"] == "zoom"
+    assert dialog["aria-labelledby"] == "zoom-title"
+    assert "popover" not in dialog and "popovertarget" not in raw
+    assert "popovertargetaction" not in raw
+    assert 'id="zoom-title"' in raw
+
+    # Every commandfor points at the dialog; commands are show-modal / close.
+    commandfor = re.findall(r'commandfor="([^"]+)"', raw)
+    assert commandfor and set(commandfor) == {"zoom"}
+    commands = re.findall(r'command="([^"]+)"', raw)
+    assert set(commands) == {"show-modal", "close"}
+    assert len(commands) == len(commandfor) == 1 + n  # + the close button
+
+    # Five real <button type="button"> triggers, one per capture, in slide order.
+    triggers = _tags(raw, r'<button[^>]*class="shot-zoom"[^>]*>')
+    assert len(triggers) == n
+    for trigger in triggers:
+        assert trigger.get("type") == "button"
+        assert trigger.get("commandfor") == "zoom"
+        assert trigger.get("command") == "show-modal"
+        assert trigger.get("aria-haspopup") == "dialog"
+        assert trigger.get("aria-label", "").strip()
+
+    # One close button inside the dialog: native invoker, labelled, autofocus.
+    close_buttons = _tags(raw, r'<button[^>]*class="zoom-btn zoom-close"[^>]*>')
+    assert len(close_buttons) == 1
+    close = close_buttons[0]
+    assert close.get("type") == "button"
+    assert close.get("commandfor") == "zoom" and close.get("command") == "close"
+    assert close.get("aria-label") == words["close"]
+    assert re.search(r"<button[^>]*\bzoom-close\b[^>]*\bautofocus\b", raw)
+
+    # The five radio inputs drive the slides; the first slide is checked.
+    radio_tags = re.findall(r'<input[^>]*class="zr"[^>]*>', raw)
+    assert len(radio_tags) == n
+    radios = [dict(re.findall(r'([a-z-]+)="([^"]*)"', tag)) for tag in radio_tags]
+    assert [r.get("id") for r in radios] == [f"zs-{i}" for i in range(1, n + 1)]
+    for index, (tag, radio) in enumerate(zip(radio_tags, radios), 1):
+        assert radio.get("type") == "radio"
+        assert radio.get("name") == "zoom-slide"
+        assert radio.get("aria-label", "").strip()
+        assert radio.get("hidden") is None
+        assert (" checked" in tag) == (index == 1), tag
+
+    # Five slide panels, each with its counter, lazy image, caption, hint,
+    # wrap-around prev/next labels and a bottom nav.
+    for index, slug in enumerate(GALLERY_SLUGS):
+        i = index + 1
+        prev_i = n if i == 1 else i - 1
+        next_i = 1 if i == n else i + 1
+        block = re.search(
+            rf'<section class="zslide zslide-{i}"(.*?)</section>', raw, re.S
+        )
+        assert block, f"{file}: zslide-{i} missing"
+        body = block.group(1)
+        assert words["dialog"] in body.split(">", 1)[0]
+        counter = f"{i} / {n}"
+        assert body.count(counter) == 1, (file, slug, counter)
+        assert words["hint"] in body
+
+        labels = _tags(body, r"<label[^>]*>")
+        assert [lab.get("for") for lab in labels] == [f"zs-{prev_i}", f"zs-{next_i}"]
+        assert words["prev"] in body and words["next"] in body
+
+        images = _tags(body, r"<img[^>]*>")
+        assert len(images) == 1
+        assert images[0].get("src") == f"{GALLERY_IMAGE_PREFIX[file]}{slug}.webp"
+        assert images[0].get("alt", "").strip()
+        assert images[0].get("loading") == "lazy"
+        assert "<figcaption>" in body
+
+        # Highlight zones: numbered overlays plus a numbered text legend.
+        zones = HIGHLIGHT_COUNTS[file][slug]
+        overlays = re.findall(r'<span class="hl hl-(\d)" style="([^"]+)"', body)
+        assert [int(num) for num, _ in overlays] == list(range(1, zones + 1))
+        for _, style in overlays:
+            for var in ("--l:", "--t:", "--w:", "--h:"):
+                assert var in style and "%" in style, (slug, style)
+            assert "url(" not in style
+        if zones:
+            legend_block = re.search(
+                r'<ol class="zoom-legend" aria-label="'
+                + re.escape(words["legend"])
+                + r'">(.*?)</ol>',
+                body,
+                re.S,
+            )
+            assert legend_block, f"{file}: {slug} legend missing"
+            items = re.findall(
+                r'<li><span class="zoom-legend-n" aria-hidden="true">(\d)</span><span>(.+?)</span></li>',
+                legend_block.group(1),
+            )
+            assert [int(num) for num, _ in items] == list(range(1, zones + 1))
+            assert all(text.strip() for _, text in items)
+        else:
+            assert "zoom-legend" not in body
+
+    # Sticky counter/nav rows: one per slide, pointing to the right neighbours.
+    bars = re.search(r'<div class="zoom-bars">(.*?)</div>\s*<section', raw, re.S)
+    assert bars
+    bar_blocks = re.findall(
+        r'<div class="zbar zbar-(\d)">(.*?)</div>\s*</div>', bars.group(1), re.S
+    )
+    assert [int(nb) for nb, _ in bar_blocks] == list(range(1, n + 1))
+    for nb, body in bar_blocks:
+        i = int(nb)
+        prev_i = n if i == 1 else i - 1
+        next_i = 1 if i == n else i + 1
+        assert f"{i} / {n}" in body
+        labels = _tags(body, r"<label[^>]*>")
+        assert [lab.get("for") for lab in labels] == [f"zs-{prev_i}", f"zs-{next_i}"]
+        assert body.count("<svg") == 2
+
+
+@pytest.mark.parametrize("file", HOME_FILES)
+def test_home_screenshots_are_language_specific_and_780_by_1688(file: str) -> None:
+    raw = (SITE / file).read_text(encoding="utf-8")
+    prefix = GALLERY_IMAGE_PREFIX[file]
+    srcs = re.findall(r'src="(/assets/screens/[^"]+)"', raw)
+    lens_urls = re.findall(r"url\('(/assets/screens/[^']+)'\)", raw)
+    assert len(srcs) == 2 + 2 * len(GALLERY_SLUGS), f"{file}: hero + gallery + zoom"
+    assert lens_urls, f"{file}: expected CSS lens crops"
+    for path in srcs + lens_urls:
+        assert path.startswith(prefix), f"{file}: {path} is not under {prefix}"
+        if prefix == "/assets/screens/":
+            assert "/assets/screens/en/" not in path
+        asset = SITE / path.lstrip("/")
+        assert asset.is_file(), path
+        data = asset.read_bytes()
+        assert len(data) > 10 * 1024, path
+        assert _webp_size(data) == (780, 1688), path
+    assert {Path(path).name for path in srcs} == {
+        f"{slug}.webp" for slug in GALLERY_SLUGS
+    }
+    # The lenses reuse the page's own screenshots: no extra image bytes.
+    assert {Path(url).name for url in lens_urls} <= {
+        f"{slug}.webp" for slug in GALLERY_SLUGS
+    }
+
+
+def test_gallery_zoom_css_keeps_the_accessibility_guards() -> None:
+    css = (SITE / "style.css").read_text(encoding="utf-8")
+    # Modal dialog, backdrop, open transition and reduced-motion switch-off.
+    assert ".zoom[open]" in css
+    assert ".zoom::backdrop" in css
+    assert "@starting-style" in css
+    assert "@media (prefers-reduced-motion: reduce)" in css
+    assert "@starting-style {\n    .zoom[open]" in css
+    # Radio-driven slides and the focus ring drawn on the current counter/nav.
+    assert "#zs-1:checked ~ .zoom-bars .zbar-1" in css
+    assert "#zs-1:checked ~ .zslide-1" in css
+    assert "#zs-5:checked ~ .zslide-5" in css
+    assert "#zs-1:focus-visible ~ .zoom-bars .zbar-1" in css
+    assert ".shot-zoom:focus-visible" in css
+    assert "outline: 3px solid var(--ring)" in css
+    assert "@supports selector(:has(*))" in css
+    # Highlight zones and their numbered badges.
+    assert ".hl {" in css and ".hl-n {" in css and ".zoom-legend-n {" in css
+    assert "pointer-events: none" in css
+    # The lens callouts and the hover pill are desktop-pointer only.
+    assert "@media (min-width: 1040px) and (pointer: fine)" in css
+    assert "@media (hover: hover) and (pointer: fine) and (min-width: 961px)" in css
+    assert ".shot-pill,\n.lens {\n  display: none;\n}" in css

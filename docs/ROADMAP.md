@@ -1,7 +1,7 @@
 # Roadmap — Coach Running
 
-Last updated: 23 December 2026. `main` is at `145d923`, five commits after the
-`v0.2.1` tag.
+Last updated: 23 December 2026. `main` is ahead of the `v0.2.1` tag: five code
+commits listed below plus the documentation close-out.
 
 ## Purpose
 

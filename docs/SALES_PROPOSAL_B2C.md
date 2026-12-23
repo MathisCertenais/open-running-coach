@@ -24,14 +24,14 @@ Runners are data-rich and insight-poor:
 
 Three layers, one product:
 
-1. **Import & normalize** — one canonical activity model from KMZ, GPX and TCX; duplicate runs across sources are detected and merged automatically.
+1. **Import & normalize** — one canonical activity model from KMZ, GPX, TCX and FIT; duplicate runs across sources are detected and merged automatically.
 2. **Analyze** — scientifically grounded metrics, each explained in plain language.
 3. **Coach** — an AI that reads those metrics, explains them, and turns them into a plan.
 
 ## Works with the data you already have
 
-- **Strava** — export your history as GPX (bulk) or a single activity.
-- **Garmin** — export TCX/GPX from Garmin Connect.
+- **Strava** — export your whole history as a ZIP (GPX/TCX/FIT members included) or a single activity.
+- **Garmin** — export FIT, TCX or GPX from Garmin Connect.
 - **OpenTracks** — native KMZ files.
 - Just drop the files in the app's data folder; they are auto-detected.
 - The same run in two sources? Deduplicated automatically (fingerprint-based).
@@ -93,7 +93,8 @@ RPE, session intent, surface, completion, readiness, sleep, stress, legs, a stru
 - Ambitious amateur runners training for a 5k, 10k, half or marathon.
 - Self-coached athletes who want structure without a full-time coach.
 - Privacy-conscious runners who don't want their GPS history in the cloud.
-- (Roadmap) Coaches and clubs managing several athletes.
+- Coaches and clubs managing several athletes — read-only roster via an athlete
+  grant (ADR-0014); coach notes, plan assignment and AI summaries are not built.
 
 ## Packaging (illustrative — to be adjusted)
 
@@ -101,14 +102,21 @@ RPE, session intent, surface, completion, readiness, sleep, stress, legs, a stru
 |---|---|---|
 | **Core** | Import, dashboards, metrics, records, heatmap | Free |
 | **Pro** | AI coach, race plans, post-run check-in, advanced analytics | €— / month |
-| **Coach / Club** | Multi-athlete dashboards (roadmap) | Contact |
+| **Coach / Club** | Read-only roster via athlete grant (ADR-0014); plan assignment and club workspace not built | Contact |
 
 ## Roadmap
 
-- **FIT** file support (native Garmin device exports).
-- Heart-rate zones when data is available.
-- Opt-in cloud sync and a mobile companion.
-- Multi-athlete support for coaches and clubs.
+Shipped since this proposal was first written:
+- **FIT** file support (Garmin, Coros, Wahoo, Polar, Strava originals).
+- **Heart-rate-aware load** (heart-rate zones when samples exist and no RPE is
+  logged), on top of pace-based load and session-RPE.
+- **Mobile-first PWA shell** with offline app shell and Android share target.
+- **Read-only coach roster**: an athlete grants a named coach access (ADR-0014).
+
+Not built yet:
+- Native app packaging / app-store distribution.
+- Coach tools: notes, feedback, plan assignment and AI summaries.
+- Billing and paid tiers.
 
 ## Get started
 

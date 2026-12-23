@@ -12,7 +12,7 @@ A privacy-first running intelligence platform: import your raw files, get the me
 
 ## How it works
 
-1. **Import** — KMZ (OpenTracks), GPX (Strava), TCX (Garmin). Duplicate runs across sources are merged automatically.
+1. **Import** — KMZ (OpenTracks), GPX (Strava), TCX (Garmin), FIT (watches). Duplicate runs across sources are merged automatically.
 2. **Analyze** — load change (ACWR), fitness/fatigue/form (CTL/ATL/TSB), 80/20 intensity, VO2max and race predictions, splits/laps/GAP.
 3. **Coach** — explains your numbers, answers questions, reviews your week, and builds a periodized plan to your race.
 

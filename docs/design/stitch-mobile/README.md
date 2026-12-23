@@ -31,3 +31,13 @@ live session player) becomes "Voir la séance"; the heart-rate column is dropped
 (the activity files carry no heart rate); the share button is dropped; the Import
 success and error banners become per-family upload statuses; labels go through
 the EN/FR dictionary and metric names follow `GLOSSARY.md`.
+
+## Implementation status
+
+The mobile lots 1 and 2 shipped in `v0.2.0` (ADR-0013): tokens and shell
+(5 tabs Today / Activities / Coaching / Plan / More, hash routes, dark/light),
+Today, Activities and detail, Coaching (including the tab arrows), Import, the
+PWA and Android `share_target`, More, Plan, Fuel, Profile / Stats / Records /
+Goals / Heatmap, and the tab-arrow and table fixes from #30. The showcase
+gallery zoom with numbered text highlights and FR/EN screenshots
+(`site/assets/screens`, `site/assets/screens/en`) reuses the same tokens.

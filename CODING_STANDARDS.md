@@ -67,55 +67,88 @@ file and the code disagree, the code is wrong — except for decisions recorded 
 14. **Literature beats implementation.** When a test derived from a published
     model contradicts the code, the test wins — but the fix is a separate commit
     with the before/after numbers shown, never a silent edit buried in a feature.
+15. **Tests never depend on the wall clock or the machine time zone.** Anchor
+    synthetic timestamps on the runner's local day via `app.dates` (for example
+    local noon) and assert with `local_date()` / `local_today()`. Set
+    `COACH_TIMEZONE=UTC` only when the test is explicitly about UTC. A test that
+    passes in Paris and fails in UTC is a defect.
 
-## Frontend
+## Frontend & website
 
-15. **No framework, no build step, no transpiler.** Plain `.js` and `.css`
+16. **No framework, no build step, no transpiler.** Plain `.js` and `.css`
     served as-is, vendored libraries only (Leaflet, Leaflet.heat).
-16. **No inline event handlers** (`onclick="..."`). Wire listeners in `app.js`.
-17. **User-visible text is data-driven where it repeats.** Metric explanations
+17. **No inline event handlers** (`onclick="..."`). Wire listeners in `app.js`.
+18. **User-visible text is data-driven where it repeats.** Metric explanations
     reuse the glossary vocabulary; do not re-word a definition per screen.
+19. **`site/` is plain HTML/CSS with no browser JavaScript**, except
+    `application/ld+json` script blocks. `site/_worker.js` is an edge worker and
+    is never sent to the browser. No external subresource, no tracker.
+    `tests/test_site_seo.py` guards metadata, JSON-LD, `llms.txt`, sitemap, the
+    gallery dialog and the FR/EN screenshots. After editing a page, regenerate
+    `site/llms.txt` and `site/llms-full.txt` with
+    `python3 site/tools/build_llms.py` and confirm with `--check`.
+
+## API & text
+
+20. **The API returns structured facts, not stored sentences.** Send codes and
+    parameters (for example `status.code`, the factor, `tsb_band`) and build the
+    EN/FR sentence in `app/static/i18n.js`. Never store user-facing sentences
+    server-side.
 
 ## Accessibility (WCAG 2.1 AA minimum)
 
-18. Every interactive control is reachable and operable by keyboard, with a
+21. Every interactive control is reachable and operable by keyboard, with a
     visible focus indicator.
-19. Every input has a programmatic label. Every icon-only button has an
+22. Every input has a programmatic label. Every icon-only button has an
     accessible name.
-20. No meaning conveyed by colour alone: zones, bands and risks carry text or a
+23. No meaning conveyed by colour alone: zones, bands and risks carry text or a
     pattern in addition to colour.
-21. Charts provide a text or table alternative for the data they encode.
-22. Contrast ratio at least 4.5:1 for body text, 3:1 for large text and UI
+24. Charts provide a text or table alternative for the data they encode.
+25. Contrast ratio at least 4.5:1 for body text, 3:1 for large text and UI
     boundaries.
 
 ## Privacy
 
-23. **No telemetry, no analytics, no phone-home.** The only outbound requests are
+26. **No telemetry, no analytics, no phone-home.** The only outbound requests are
     map tiles and the opt-in LLM coach.
-24. **Secrets come from environment variables.** Never log a key, never write one
+27. **Secrets come from environment variables.** Never log a key, never write one
     to the database, never send one to the browser.
+
+## Claims and science
+
+28. **Never present ACWR or any metric as an injury-risk prediction or a
+    probability.** ACWR is descriptive load change (`docs/research/04-acwr.md`;
+    benchmark rubric L-02). No medical claims, no diagnosis or treatment
+    language: the product is "a training tool, not a medical device".
 
 ## Commits
 
-25. **Conventional Commits.** `feat:`, `fix:`, `refactor:`, `test:`, `docs:`,
+29. **Conventional Commits.** `feat:`, `fix:`, `refactor:`, `test:`, `docs:`,
     `chore:`, `perf:`, `a11y:`.
-26. **Scopes**: `api`, `analysis`, `coaching`, `store`, `parsers`, `connectors`,
+30. **Scopes**: `api`, `analysis`, `coaching`, `store`, `parsers`, `connectors`,
     `ui`, `a11y`, `docs`, `tests`, `deps`, `build`. Example:
     `feat(coaching): add session-RPE load source`.
-27. The body explains **why** and states any behaviour change. A formula change
+31. The body explains **why** and states any behaviour change. A formula change
     must include the before/after value on a real example.
 
 ## Review checklist
 
 A diff is ready when every line below is true.
 
-- [ ] English code/comments; every UI string exists in both `en` and `fr`
+- [ ] English code/comments; every UI string exists in both `en` and `fr`;
+      French uses "tu"
 - [ ] No leftover debug output or commented-out code
 - [ ] No new runtime dependency; dev tooling not imported by `app/`
 - [ ] New tunable values live in `app/config.py`
 - [ ] Public functions typed and documented
 - [ ] Formula-bearing change covered by a test that fails without it
 - [ ] Parser change tested against a synthetic fixture, not personal data
-- [ ] Accessibility rules 18–22 verified for any UI change
+- [ ] Dates anchored on the local day (`app.dates`); no wall-clock or zone
+      assumptions in tests
+- [ ] API sends structured facts; EN/FR sentences live in `i18n.js`
+- [ ] No metric presented as injury risk, probability or a medical claim
+- [ ] `site/` change: no browser JS except JSON-LD, no external URL,
+      `python3 site/tools/build_llms.py --check` clean
+- [ ] Accessibility rules 21–25 verified for any UI change
 - [ ] `ruff check` and `ruff format --check` clean
 - [ ] `python -m pytest` green

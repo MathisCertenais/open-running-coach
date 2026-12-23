@@ -161,6 +161,22 @@ The state of the load-change metric once more than a week has passed without a
 recorded activity. The ratio is withheld rather than shown as a decrease.
 _Avoid_: Detraining, undertraining.
 
+**Load Status** (FR: **Statut de charge**):
+The plain-language label and next action derived from the latest load-change
+band, shown under the rings on Today and on Coaching's Load change tab: for
+example *Charge stable (1.0× ta base)*, *Charge en baisse*, *Charge en hausse*,
+*Charge en forte hausse*, or *Après une pause* / *Pas encore assez de recul*.
+It carries the factor against the athlete's baseline, never a percentage.
+_Avoid_: Injury risk, risk level, probability, score.
+
+**Pre-race Block** (FR: **Bloc pré-course**):
+The block shown on Today and Plan when a race plan's date is within 14 days:
+the distance and countdown (for example *Semi-marathon · J-7*), the load status
+with race-context advice, and the form band (*jambes fraîches* above TSB +5,
+*neutre* between +5 and −10, *encore fatigué* below −10; constants
+`TSB_FRESH_ABOVE` and `TSB_TIRED_BELOW`).
+_Avoid_: Readiness score, risk forecast.
+
 ### Sharing with a coach
 
 **Coach Grant** (FR: **partage avec un coach**):
@@ -197,7 +213,7 @@ _Avoid_: Delete, unshare.
 
 ### Screens
 
-The four main screens carry one name, the same in the phone tab bar, the
+The five main screens carry one name, the same in the phone tab bar, the
 computer menu, the page title, the help texts and both languages.
 
 **Today** (FR: **Aujourd'hui**):
@@ -208,11 +224,23 @@ _Avoid_: Home, Accueil, Dashboard.
 The list and the detail of recorded activities.
 _Avoid_: Race history, Historique des courses, Runs.
 
+**Coaching** (FR: **Coaching**):
+The analysis screen: load and fitness, load change, intensity, VO2max and race,
+training plans, race day and the optional coach. In hosted server mode the
+Coach tab is hidden.
+_Avoid_: Analytics, Stats, Analytics tab.
+
 **Plan** (FR: **Plan**):
 The current training plan's week: sessions, week number and plan name.
 Creating and listing plans happens in Coaching's **Training plans** tab
 (FR: **Plans d'entraînement**), which keeps that name.
 _Avoid_: Schedule, Planning, Planner, Planificateur.
+
+**More** (FR: **Plus**):
+The phone hub for secondary views and settings: Add runs (Import), Fuel
+(FR: **Nutrition**), Stats, Records, Heatmap, Goals, Coach roster (hosted) and
+Profile.
+_Avoid_: Menu, Settings, Hamburger.
 
 ### Performance
 

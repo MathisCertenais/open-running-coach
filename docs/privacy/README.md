@@ -34,7 +34,11 @@ re-enabled, a new row is created.
 ## Information duty (art. 13)
 
 `NOTICE.fr.md` is the notice given to each user. It is written in French because the
-users are in France; the rest of the repository stays in English.
+users are in France; the rest of the repository stays in English. The app
+serves it at `/privacy` in both modes (`app/privacy.py`, source copied into the
+image), and the public showcase site carries the same notice at
+`/confidentialite` (FR) and `/en/privacy` (EN). The English notice is a
+translation of `NOTICE.fr.md` and awaits owner review (open item below).
 
 ## Rights (art. 15–20)
 
@@ -93,6 +97,8 @@ personal data and sets no cookie. The DPA still covers the connection metadata.
 ## Open items before the first outside account
 
 - [x] Contact set to the French contact page, above and in `NOTICE.fr.md`.
+- [ ] English notice (`running.mathiscertenais.com/en/privacy`, translated from
+  `NOTICE.fr.md`) reviewed by the owner.
 - [ ] Cloudflare DPA downloaded and stored in this directory.
 - [ ] Written consent received from both invited users.
 - [ ] Written consent from the pilot coach as a user of the service (ADR-0014,

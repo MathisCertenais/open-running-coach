@@ -38,11 +38,24 @@ There is no `GLOSSARY-MAP.md` and no per-package glossary: this is one context.
 When your output names a domain concept — an issue title, a refactor proposal, a
 hypothesis, a test name — use the term as defined in `GLOSSARY.md`. In
 particular, do not drift between "training load", "TL" and "load score"; the
-glossary fixes which word belongs where.
+glossary fixes which word belongs where. French UI copy follows the "tu" rule
+in `CODING_STANDARDS.md`; the showcase site and privacy notice already do.
 
 If the concept you need is not in the glossary yet, that is a signal: either you
 are inventing language the project does not use (reconsider), or there is a real
 gap (note it for `/domain-modeling`).
+
+## Domain surfaces
+
+- **`GLOSSARY.md`** — product vocabulary for metrics, screens and sharing.
+- **`docs/adr/`** — architecture and product decisions (single context).
+- **`docs/research/`** — literature notes behind formulas and thresholds.
+- **`docs/privacy/`** — data flows, retention, processors and the user notice;
+  changes here are scope changes for the hosted service, not copy edits.
+- **`site/`** — bilingual FR/EN showcase pages: product copy, guides, glossary
+  pages and SEO metadata. Follow `GLOSSARY.md`, keep the page pairs mirrored,
+  and regenerate `site/llms.txt` / `site/llms-full.txt` with
+  `python3 site/tools/build_llms.py` after editing a page.
 
 ## Flag ADR conflicts
 

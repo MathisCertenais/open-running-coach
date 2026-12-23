@@ -26,7 +26,20 @@ inside a clone.
 **PRs as a request surface: no.**
 
 This repo is single-maintainer. External PRs are reviewed as code, not triaged
-as feature requests, so `/triage` ignores them.
+as feature requests, so `/triage` ignores them. Review the diff, run the checks
+yourself, and leave a short comment with the outcome.
+
+Example: external PR #40 (`dantebo3010`) was on the right track but duplicated a
+fix already in progress, and its added test was nested inside another function
+so pytest never collected it. It was closed with that explanation and a pointer
+to the shipped fix.
+
+## Closing issues
+
+When a fix lands, reference the commit in the issue (`gh issue close <n>
+--comment "Fixed in <short-sha>."`) so the issue history points to the change.
+Colleague-filed issues do not need labels before they are read: labels are
+optional for reporters, and triage happens on read.
 
 ## When a skill says "publish to the issue tracker"
 

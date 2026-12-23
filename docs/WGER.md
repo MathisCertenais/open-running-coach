@@ -74,7 +74,7 @@ line instead of being guessed.
 - **Running activities.** wger stores no GPS tracks. Run files still come from
   OpenTracks, Strava or Garmin into `data/running/`.
 - **Planned routines.** Only logged workouts become sessions. A routine you have
-  not trained is a plan, and plans in this app come from the Planner.
+  not trained is a plan, and plans in this app come from the Plan.
 - **Notes on individual sets, RIR, rest times.** The export carries the session
   note and one summary per exercise; the details stay in wger.
 

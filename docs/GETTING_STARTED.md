@@ -1,16 +1,25 @@
 # Coach Running — Getting started
 
-A quick guide for beta testers. Everything stays on your computer.
+A quick guide for beta testers. You can use the app in two ways:
+
+- **Local** — on your own computer; everything stays on your machine.
+- **Hosted pilot** — on invitation, at <https://coach.mathiscertenais.com>; your
+  data is kept in a private workspace on the administrator's LUKS-encrypted
+  Mac mini.
 
 ## 1. Open the app
 
-- Double-click the app (or run the launcher). Your browser opens automatically.
-- If it does not, open the URL printed in the launcher window.
+- **Local**: double-click the app (or run the launcher). Your browser opens
+  automatically. If it does not, open the URL printed in the launcher window.
+- **Hosted**: open <https://coach.mathiscertenais.com>, enter the email address
+  you were invited with, and use the one-time code Cloudflare emails you.
 
 ## 2. Create your profile (once)
 
-Enter your **name, birth date and height**. It is stored locally and only asked
-once.
+Enter your **name**. **Birth date and height are optional**: they are only used
+for heart-rate zones and BMI. The profile is stored locally (or in your private
+workspace when hosted) and only asked once. On the hosted instance the
+onboarding links the privacy notice at `/privacy`.
 
 ## 3. Add your runs
 
@@ -41,18 +50,25 @@ Help page:
 
 ## 4. Your home dashboard
 
-The **Today** page gives you the essentials in order:
+The phone layout has five bottom tabs:
 
-1. **Today** — your key numbers and what to do next.
-2. **Coaching** — training load, fitness, load change, intensity, VO2max and plans.
-3. **Plan** — this week's sessions.
-4. **Activities** — your runs and best efforts.
+1. **Today** — your key numbers, the next session and recent runs; a plain load
+   status line sits under the rings.
+2. **Activities** — your runs and their detail.
+3. **Coaching** — training load, fitness, load change, intensity, VO2max, plans
+   and race day.
+4. **Plan** — this week's sessions.
+5. **More** — Add runs (Import), Fuel, Stats, Records, Heatmap, Goals, Profile
+   and settings.
+
+When a race plan's date is within 14 days, **Today** and **Plan** show a
+**pre-race block**: distance, countdown, race-context load advice and form band.
 
 ## 5. Log your day (Fuel)
 
-Open **Fuel** to record **steps**, hydration, energy, appetite and supplements.
-Low daily steps trigger a **sedentary** warning, because low movement raises
-injury risk.
+Open **Fuel** (or **More → Fuel**) to record **steps**, hydration, energy,
+appetite and supplements. Low daily steps trigger a **sedentary** warning,
+because low daily movement is associated with poorer recovery.
 
 ## 6. Import nutrition and workouts (optional)
 
@@ -64,13 +80,18 @@ injury risk.
 ## 7. AI coach (optional)
 
 The app works fully offline. For the conversational coach, add a `.env` with a
-local Ollama or an OpenAI-compatible endpoint (see `docs/DEPLOYMENT.md`).
+local Ollama or an OpenAI-compatible endpoint (see `docs/DEPLOYMENT.md`). The AI
+coach is disabled in the hosted pilot mode; the insight cards still work.
 
 ## Where your data lives
 
-- Packaged app: `~/CoachRunning/`.
-- Development: the project folder.
-- Back up that folder (it contains `coach.db` and `data/`).
+- **Packaged app**: `~/CoachRunning/` (back up that folder: it contains
+  `coach.db` and `data/`).
+- **Development**: the project folder.
+- **Hosted pilot**: an isolated workspace per verified email on the
+  administrator's LUKS-encrypted Mac mini. **More → Profile → Your data** offers
+  **Download all my data** (a ZIP export) and **Delete my data**; **Sign out**
+  in Profile ends your session. There are no encrypted backups on the server yet.
 
 ## Need more detail?
 

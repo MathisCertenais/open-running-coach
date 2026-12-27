@@ -1435,7 +1435,7 @@ Les données ne quittent pas le serveur : le coach les consulte ici, avec son pr
 
 - Le coach que tu as désigné lit tes indicateurs partagés ici même, avec son compte ; rien n'est copié ailleurs.
 
-- Le coach par intelligence artificielle, quand ton compte y a accès, s'appuie sur un modèle externe fourni par ragarenn (ragarenn.eskemm-numerique.fr) : les indicateurs dérivés nécessaires à ta question, le texte de tes notes récentes et ta question lui sont transmis ; jamais ton tracé GPS. L'application n'enregistre pas ces échanges. La synchronisation wger reste désactivée sur ce serveur.
+- Le coach par intelligence artificielle, quand ton compte y a accès, s'appuie sur un modèle externe fourni par RAGaRenn, service expérimental de l'Université de Rennes hébergé sur Eskemm Data : les indicateurs dérivés nécessaires à ta question, le texte de tes notes récentes et ta question lui sont transmis ; jamais ton tracé GPS. L'application n'enregistre pas ces échanges. La synchronisation wger reste désactivée sur ce serveur.
 
 - Rien d'autre.
 
@@ -1536,7 +1536,7 @@ The data does not leave the server: the coach reads it here, with their own acco
 
 - The coach you named reads your shared metrics right here, with their account; nothing is copied elsewhere.
 
-- The artificial-intelligence coach, when your account has access to it, relies on an external model provided by ragarenn (ragarenn.eskemm-numerique.fr): the derived metrics needed for your question, the text of your recent notes and your question are passed to it; never your GPS track. The application does not store those exchanges. The wger synchronisation remains disabled on this server.
+- The artificial-intelligence coach, when your account has access to it, relies on an external model provided by RAGaRenn, an experimental service of the Université de Rennes hosted on Eskemm Data: the derived metrics needed for your question, the text of your recent notes and your question are passed to it; never your GPS track. The application does not store those exchanges. The wger synchronisation remains disabled on this server.
 
 - Nothing else.
 

@@ -21,7 +21,7 @@
       "name": "Gemma 4 31B (ragarenn)",
       "provider": "openai",
       "model": "ilaas/gemma-4-31b",
-      "apiBase": "https://ragarenn.eskemm-numerique.fr/sso/ch@t/api",
+      "apiBase": "https://sso-chat.ragarenn.univ-rennes.fr/api",
       "apiKeyEnv": "GEMMA_API_KEY",
       "roles": [
         "chat",

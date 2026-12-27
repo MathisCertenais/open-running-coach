@@ -36,9 +36,12 @@ try the AI coach. Four constraints shape the answer:
 ### One admin model, selected by configuration
 
 - `models.json` ships the remote `gemma-4-31b` entry
-  (`ilaas/gemma-4-31b`, `https://ragarenn.eskemm-numerique.fr/sso/ch@t/api`,
-  key from `GEMMA_API_KEY`). `COACH_LLM_SERVER_MODEL` selects the one entry the
-  hosted server offers; it defaults to `gemma-4-31b`.
+  (`ilaas/gemma-4-31b`, `https://sso-chat.ragarenn.univ-rennes.fr/api`,
+  key from `GEMMA_API_KEY`). RAGaRenn is an experimental service of the
+  Université de Rennes hosted on Eskemm Data; the old
+  `ragarenn.eskemm-numerique.fr/sso/ch@t/api` base now redirects to an HTML
+  portal (updated 2026-12-27). `COACH_LLM_SERVER_MODEL` selects the one entry
+  the hosted server offers; it defaults to `gemma-4-31b`.
 - In server mode `coach_llm` offers that entry only and ignores
   `models.local.json`. The model registry routes and wger stay 404 for everyone:
   they write `.env` or accept per-user secrets.

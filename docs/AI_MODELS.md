@@ -37,7 +37,7 @@ browser.
       "name": "Gemma 4 31B (ragarenn)",
       "provider": "openai",
       "model": "ilaas/gemma-4-31b",
-      "apiBase": "https://ragarenn.eskemm-numerique.fr/sso/ch@t/api",
+      "apiBase": "https://sso-chat.ragarenn.univ-rennes.fr/api",
       "apiKeyEnv": "GEMMA_API_KEY",
       "roles": ["chat", "edit", "apply"],
       "temperature": 0.4,
@@ -265,4 +265,5 @@ to the roster and how to read the result.
 | `404` | Check `apiBase` / `chatPath` (the base must be the prefix before `/chat/completions`). |
 | The model is listed by `GET <apiBase>/models` but the provider rejects it on chat | The catalogue can advertise a model the chat endpoint will not serve. Remove that entry from `models.json` or switch to an id the provider documents. The `deepseek-v4-flash-1017` entry was listed by Albert but rejected on every chat call, which is why it is no longer shipped. |
 | Empty answer on a thinking model | Raise `maxTokens` or use a non-thinking model. |
+| `Unexpected response from X` | The endpoint answered 200 with HTML, usually a portal redirect after a move (RAGaRenn moved from `ragarenn.eskemm-numerique.fr/sso/ch@t/api` to `https://sso-chat.ragarenn.univ-rennes.fr/api` on 2026-12-27). Check `apiBase` with `GET <apiBase>/models`. |
 | Timeout | Raise `COACH_LLM_TIMEOUT_S`. |

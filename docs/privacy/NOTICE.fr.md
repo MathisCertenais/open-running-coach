@@ -90,11 +90,11 @@ responsable du traitement de tes données reste l'administrateur du serveur.
 - Le coach que tu as désigné lit tes indicateurs partagés ici même, avec son
   compte ; rien n'est copié ailleurs.
 - Le coach par intelligence artificielle, quand ton compte y a accès, s'appuie
-  sur un modèle externe fourni par ragarenn (ragarenn.eskemm-numerique.fr) :
-  les indicateurs dérivés nécessaires à ta question, le texte de tes notes
-  récentes et ta question lui sont transmis ; jamais ton tracé GPS. L'application
-  n'enregistre pas ces échanges. La synchronisation wger reste désactivée sur ce
-  serveur.
+  sur un modèle externe fourni par RAGaRenn, service expérimental de
+  l'Université de Rennes hébergé sur Eskemm Data : les indicateurs dérivés
+  nécessaires à ta question, le texte de tes notes récentes et ta question lui
+  sont transmis ; jamais ton tracé GPS. L'application n'enregistre pas ces
+  échanges. La synchronisation wger reste désactivée sur ce serveur.
 - Rien d'autre.
 
 ## Combien de temps

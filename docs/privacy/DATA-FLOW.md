@@ -64,9 +64,9 @@ athlete made, and the athlete sees a grant that is never read and can revoke it.
   app container
       │  snapshot of derived metrics + recent notes text (no GPS track) in memory
       │  active pain or sharp load increase? ── yes → deterministic refusal, no call
-      │  no → POST https://ragarenn.eskemm-numerique.fr/sso/ch@t/api/chat/completions
+      │  no → POST https://sso-chat.ragarenn.univ-rennes.fr/api/chat/completions
       ▼
-  ragarenn — remote model Gemma 4 31B (third-party processor), key GEMMA_API_KEY
+  RAGaRenn (Université de Rennes, Eskemm Data) — remote Gemma 4 31B, key GEMMA_API_KEY
       │
       ▼
   reply returned to the browser; nothing is stored server-side
@@ -117,7 +117,7 @@ GPS tracks.
 | --- | --- | --- |
 | Cloudflare | TLS traffic, identity, connection metadata | every request |
 | OpenStreetMap tile servers | the visitor's IP, the viewed area and zoom | when a map is displayed |
-| ragarenn (`ragarenn.eskemm-numerique.fr`) | derived metrics snapshot including recent notes text, the question, and the reply in transit | only when an allow-listed identity sends a coach message (remote model Gemma 4 31B) |
+| RAGaRenn (`sso-chat.ragarenn.univ-rennes.fr`, Université de Rennes, Eskemm Data) | derived metrics snapshot including recent notes text, the question, and the reply in transit | only when an allow-listed identity sends a coach message (remote model Gemma 4 31B) |
 | Nothing else | — | the wger pull stays disabled in server mode; the local `ollama` backend is dormant (`local-model` profile) and would make no outbound call |
 
 No analytics, no crash reporting, no licence check, no backup to a third-party

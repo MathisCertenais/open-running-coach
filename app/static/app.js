@@ -82,6 +82,10 @@ const SERVER_MODE = document.documentElement.dataset.mode === "server";
 const COACH_ENABLED =
   !SERVER_MODE || document.documentElement.dataset.coach === "on";
 
+// The AI coach leads the Coaching tabs whenever this deployment offers it;
+// deployments without the coach keep the load & fitness tab.
+if (COACH_ENABLED) state.coachingTab = "coach";
+
 function applyMode() {
   if (!SERVER_MODE) return;
   // The hosted app never talks about local folders or coach.db: swap the

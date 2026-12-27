@@ -21,7 +21,7 @@ Pour les coureurs qui enregistrent tout
 
 Coach Running lit les fichiers de ta montre — OpenTracks, Strava, Garmin — calcule les indicateurs que la littérature utilise vraiment, et te dit quoi faire pour ta prochaine course.
 
-[Rejoindre le programme pilote](https://running.mathiscertenais.com/pilote) [Voir le code (AGPL-3.0)](https://github.com/MathisCertenais/open-running-coach)
+[Demander un accès anticipé](https://running.mathiscertenais.com/pilote) [Voir le code (AGPL-3.0)](https://github.com/MathisCertenais/open-running-coach)
 
 - KMZ · GPX · TCX · FIT
 
@@ -115,7 +115,11 @@ Comment c'était vraiment — au-delà de l'allure. Effort ressenti, sommeil, st
 
 Le détail derrière chaque course : kilomètres, segments, efforts record, et allure corrigée du dénivelé.
 
-Minetti, 2002
+### Plan d'entraînement jusqu'à ta course
+
+Semaines, séances, zones d'allure et affûtage, calés sur ta forme du moment ; et le jour J, un plan d'allure construit depuis le tracé GPX du parcours.
+
+Plan périodisé · plan d'allure du parcours
 
 Pourquoi c'est fiable
 
@@ -155,6 +159,10 @@ Le périmètre
 
 - Il tourne sur ta machine, sans compte, ou sur un petit serveur hébergé, sur invitation.
 
+- Il construit un plan périodisé jusqu'à ta course et, le jour J, un plan d'allure depuis le tracé GPX du parcours.
+
+- En version hébergée, tu peux accorder à un coach une lecture seule d'une synthèse de tes indicateurs, révocable à tout moment.
+
 - Son code est publié sous AGPL-3.0, et chaque indicateur nomme le modèle publié qu'il applique.
 
 ### Ce que ce n'est pas
@@ -189,7 +197,7 @@ Tu peux utiliser Coach Running de deux façons. Voici ce qui est vrai dans chacu
 
 - Licence AGPL-3.0 : le code est public, auditable, et le restera.
 
-### Version hébergée (pilote)
+### Version hébergée (sur invitation)
 
 - Sur invitation, avec une connexion par code envoyé par email.
 
@@ -198,6 +206,8 @@ Tu peux utiliser Coach Running de deux façons. Voici ce qui est vrai dans chacu
 - L'administrateur a accès à la machine et peut donc techniquement lire tes données.
 
 - Le coach IA n'est ouvert qu'aux comptes autorisés par l'administrateur ; il s'appuie sur un modèle externe, qui ne reçoit jamais ton tracé GPS.
+
+- Le même code open source (AGPL-3.0) que la version locale : rien n'est caché côté serveur.
 
 - Export complet et suppression dans l'application.
 
@@ -221,9 +231,9 @@ docker compose up -d --build
 
 L'offre
 
-## Programme pilote — accès gratuit, places limitées.
+## Accès anticipé, sur invitation — gratuit, places limitées.
 
-Coach Running est déjà entre les mains de trois coureurs. Le programme pilote ouvre quelques places, sur candidature.
+Coach Running est déjà entre les mains de trois coureurs. L'accès anticipé ouvre quelques places, sur candidature.
 
 - Ton entraînement analysé : tes fichiers importés, tes métriques, ton plan, ton rapport d'une page à montrer à ton kiné ou à ton coach.
 
@@ -233,7 +243,7 @@ Coach Running est déjà entre les mains de trois coureurs. Le programme pilote 
 
 Ce que nous demandons : ton usage réel, et ton retour honnête.
 
-[Candidater au programme pilote](https://running.mathiscertenais.com/pilote) Version hébergée : tes fichiers et tes notes sont stockés sur le serveur chiffré de l'administrateur, en France, qui peut techniquement les lire. [Lire la notice d'information sur tes données](https://running.mathiscertenais.com/confidentialite).
+[Demander un accès anticipé](https://running.mathiscertenais.com/pilote) Version hébergée : tes fichiers et tes notes sont stockés sur le serveur chiffré de l'administrateur, en France, qui peut techniquement les lire. [Lire la notice d'information sur tes données](https://running.mathiscertenais.com/confidentialite).
 
 Questions fréquentes
 
@@ -241,7 +251,7 @@ Questions fréquentes
 
 **C'est gratuit ?**
 
-Le code de Coach Running est ouvert et gratuit (AGPL-3.0) : tu peux l'installer et l'utiliser dès maintenant avec tes propres fichiers. Le programme pilote est gratuit lui aussi — ce sont les places qui sont limitées.
+Le code de Coach Running est ouvert et gratuit (AGPL-3.0) : tu peux l'installer et l'utiliser dès maintenant avec tes propres fichiers. L'accès anticipé est gratuit lui aussi — ce sont les places qui sont limitées.
 
 **Quelles montres ou applications sont compatibles ?**
 
@@ -263,7 +273,7 @@ Non. Coach Running est un outil d'entraînement. Il met en évidence des tendanc
 
 Importe tes fichiers, ouvre le coaching et crée ton plan.
 
-[Rejoindre le programme pilote](https://running.mathiscertenais.com/pilote) [Voir le code source](https://github.com/MathisCertenais/open-running-coach)
+[Demander un accès anticipé](https://running.mathiscertenais.com/pilote) [Voir le code source](https://github.com/MathisCertenais/open-running-coach)
 
 ---
 
@@ -280,7 +290,7 @@ For runners who record everything
 
 Coach Running reads your watch files — OpenTracks, Strava, Garmin — computes the metrics the literature actually uses, and tells you what to do for your next race.
 
-[Join the pilot programme](https://running.mathiscertenais.com/en/pilot) [View the code (AGPL-3.0)](https://github.com/MathisCertenais/open-running-coach)
+[Request early access](https://running.mathiscertenais.com/en/pilot) [View the code (AGPL-3.0)](https://github.com/MathisCertenais/open-running-coach)
 
 - KMZ · GPX · TCX · FIT
 
@@ -374,7 +384,11 @@ How it really felt — beyond pace. Perceived effort, sleep, stress, legs, local
 
 The detail behind every run: kilometres, segments, record efforts, and pace corrected for elevation.
 
-Minetti, 2002
+### Training plan to your race
+
+Weeks, sessions, pace zones and taper, built from your current form; and on race day, a pacing plan from the course GPX.
+
+Periodised plan · course pacing plan
 
 Why it's reliable
 
@@ -414,6 +428,10 @@ Scope
 
 - It runs on your machine, with no account, or on a small hosted server by invitation.
 
+- It builds a periodised plan to your race and, on race day, a pacing plan from the course GPX.
+
+- On the hosted version, you can grant a coach read-only access to a summary of your metrics, revocable at any time.
+
 - Its code is published under AGPL-3.0, and every metric names the published model behind it.
 
 ### What it is not
@@ -448,7 +466,7 @@ You can use Coach Running in two ways. Here is what is true in each.
 
 - AGPL-3.0 licence: the code is public, auditable, and stays that way.
 
-### Hosted version (pilot)
+### Hosted version (invite-only)
 
 - By invitation, with sign-in by a code sent by email.
 
@@ -457,6 +475,8 @@ You can use Coach Running in two ways. Here is what is true in each.
 - The administrator has access to the machine and can therefore technically read your data.
 
 - The AI coach is only open to accounts the administrator allows; it uses an external model, which never receives your GPS track.
+
+- The same open-source code (AGPL-3.0) as the local version: nothing is hidden on the server side.
 
 - Full export and deletion from inside the app.
 
@@ -480,9 +500,9 @@ docker compose up -d --build
 
 The offer
 
-## Pilot programme — free access, limited places.
+## Early access, invite-only — free, limited places.
 
-Coach Running is already in the hands of three runners. The pilot programme opens a few places, by application.
+Coach Running is already in the hands of three runners. Early access opens a few places, by application.
 
 - Your training analysed: your files imported, your metrics, your plan, your one-page report to show your physiotherapist or your coach.
 
@@ -492,7 +512,7 @@ Coach Running is already in the hands of three runners. The pilot programme open
 
 What we ask: your real use, and your honest feedback.
 
-[Apply to the pilot programme](https://running.mathiscertenais.com/en/pilot) Hosted version: your files and notes are stored on the administrator's encrypted server, in France, who can technically read them. [Read the information notice on your data](https://running.mathiscertenais.com/en/privacy).
+[Apply for early access](https://running.mathiscertenais.com/en/pilot) Hosted version: your files and notes are stored on the administrator's encrypted server, in France, who can technically read them. [Read the information notice on your data](https://running.mathiscertenais.com/en/privacy).
 
 Frequently asked questions
 
@@ -500,7 +520,7 @@ Frequently asked questions
 
 **Is it free?**
 
-Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. The pilot programme is free too — places are what is limited.
+Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. Early access is free too — places are what is limited.
 
 **Which watches or apps are compatible?**
 
@@ -522,7 +542,7 @@ No. Coach Running is a training tool. It highlights trends and signals; it does 
 
 Import your files, open Coaching and create your plan.
 
-[Join the pilot programme](https://running.mathiscertenais.com/en/pilot) [View the source code](https://github.com/MathisCertenais/open-running-coach)
+[Request early access](https://running.mathiscertenais.com/en/pilot) [View the source code](https://github.com/MathisCertenais/open-running-coach)
 
 ---
 
@@ -1290,18 +1310,18 @@ Every definition uses the vocabulary of the repository's `GLOSSARY.md`. Formulas
 
 ---
 
-## fr · Programme pilote
+## fr · Accès anticipé
 
 - Language: fr
 - URL: https://running.mathiscertenais.com/pilote
-- Title: Programme pilote — Coach Running
+- Title: Accès anticipé — Coach Running
 - Last updated: 2026-12-22
 
-# Rejoindre le programme pilote de Coach Running.
+# Demander l'accès anticipé de Coach Running.
 
-Programme pilote
+Accès anticipé
 
-Le pilote, c'est la version hébergée de Coach Running : elle lit tes fichiers de course, calcule tes indicateurs et t'aide à préparer ta prochaine course. Elle tourne aujourd'hui pour trois coureurs invités, sur un serveur personnel en France. Quelques places s'ouvrent, gratuitement.
+L'accès anticipé, c'est la version hébergée de Coach Running : elle lit tes fichiers de course, calcule tes indicateurs et t'aide à préparer ta prochaine course. Elle tourne aujourd'hui pour trois coureurs invités, sur un serveur personnel en France. Quelques places s'ouvrent, gratuitement.
 
 Candidater
 
@@ -1317,7 +1337,7 @@ Pour te répondre, il nous faut juste :
 
 Le bouton ouvre ton application de messagerie avec ces trois questions déjà écrites. Tu n'as qu'à les compléter et à envoyer.
 
-[Écrire au pilote](mailto:mathiscertenais@gmail.com?subject=Programme%20pilote%20Coach%20Running&body=Montre%20ou%20appli%20utilis%C3%A9e%20%3A%0ACourses%20par%20semaine%20%3A%0AObjectif%20%3A%0A) [Déjà invité ? Ouvrir l'app](https://coach.mathiscertenais.com)
+[Demander l'accès anticipé](mailto:mathiscertenais@gmail.com?subject=Acc%C3%A8s%20anticip%C3%A9%20Coach%20Running&body=Montre%20ou%20appli%20utilis%C3%A9e%20%3A%0ACourses%20par%20semaine%20%3A%0AObjectif%20%3A%0A) [Déjà invité ? Ouvrir l'app](https://coach.mathiscertenais.com)
 
 **Réponse sous quelques jours. Gratuit.** S'il reste une place, tu reçois une invitation par email, puis tu te connectes avec un code envoyé par email, sans mot de passe.
 
@@ -1329,18 +1349,18 @@ La version hébergée stocke tes fichiers et tes notes sur le serveur chiffré (
 
 ---
 
-## en · Pilot programme
+## en · Early access
 
 - Language: en
 - URL: https://running.mathiscertenais.com/en/pilot
-- Title: Pilot programme — Coach Running
+- Title: Early access — Coach Running
 - Last updated: 2026-12-22
 
-# Join the Coach Running pilot programme.
+# Request early access to Coach Running.
 
-Pilot programme
+Early access
 
-The pilot is the hosted version of Coach Running: it reads your running files, computes your metrics and helps you prepare your next race. It runs today for three invited runners, on a personal server in France. A few places are opening, free of charge.
+Early access is the hosted version of Coach Running: it reads your running files, computes your metrics and helps you prepare your next race. It runs today for three invited runners, on a personal server in France. A few places are opening, free of charge.
 
 Apply
 
@@ -1356,7 +1376,7 @@ To answer you, we just need:
 
 The button opens your mail app with these three questions already written. You just fill them in and send.
 
-[Email the pilot](mailto:mathiscertenais@gmail.com?subject=Programme%20pilote%20Coach%20Running&body=Montre%20ou%20appli%20utilis%C3%A9e%20%3A%0ACourses%20par%20semaine%20%3A%0AObjectif%20%3A%0A) [Already invited? Open the app](https://coach.mathiscertenais.com)
+[Request early access](mailto:mathiscertenais@gmail.com?subject=Early%20access%20Coach%20Running&body=Montre%20ou%20appli%20utilis%C3%A9e%20%3A%0ACourses%20par%20semaine%20%3A%0AObjectif%20%3A%0A) [Already invited? Open the app](https://coach.mathiscertenais.com)
 
 **Reply within a few days. Free.** If a place is left, you receive an invitation by email, then you sign in with a code sent by email, no password.
 
@@ -1377,7 +1397,7 @@ The hosted version stores your files and notes on the administrator's encrypted 
 
 # Information sur le traitement de tes données
 
-Version hébergée · pilote
+Version hébergée · sur invitation
 
 Ce service héberge tes données de course sur une machine personnelle. Il est réservé à trois personnes, sur invitation. Voici ce qui est enregistré, où, qui peut le voir, et comment tout supprimer.
 
@@ -1478,7 +1498,7 @@ En créant un compte, tu confirmes avoir lu cette page et consentir au traitemen
 
 # Information on how your data is processed
 
-Hosted version · pilot
+Hosted version · invite-only
 
 This service hosts your running data on a personal machine. It is reserved for three people, by invitation. Here is what is recorded, where, who can see it, and how to delete everything.
 

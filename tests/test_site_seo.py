@@ -568,7 +568,7 @@ def test_llms_files_exist_and_match_the_generator() -> None:
     llms_text = llms.read_text(encoding="utf-8")
     assert llms_text.startswith("# Coach Running\n")
     assert "\n> " in llms_text
-    for section in ("Product", "Guides", "Glossary", "Pilot", "Privacy"):
+    for section in ("Product", "Guides", "Glossary", "Early access", "Privacy"):
         assert f"## {section}" in llms_text
     full_text = full.read_text(encoding="utf-8")
     for file, (path, lang, _) in PAGES.items():

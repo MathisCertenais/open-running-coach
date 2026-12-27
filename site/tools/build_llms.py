@@ -40,7 +40,7 @@ SECTIONS: list[tuple[str, list[str]]] = [
         ],
     ),
     ("Glossary", ["lexique.html", "en/glossary.html"]),
-    ("Pilot", ["pilote.html", "en/pilot.html"]),
+    ("Early access", ["pilote.html", "en/pilot.html"]),
     ("Privacy", ["confidentialite.html", "en/privacy.html"]),
 ]
 

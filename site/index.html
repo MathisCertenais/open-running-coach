@@ -87,7 +87,7 @@
           {
             "@type": "Question",
             "name": "C'est gratuit ?",
-            "acceptedAnswer": {"@type": "Answer", "text": "Le code de Coach Running est ouvert et gratuit (AGPL-3.0) : tu peux l'installer et l'utiliser dès maintenant avec tes propres fichiers. Le programme pilote est gratuit lui aussi — ce sont les places qui sont limitées."}
+            "acceptedAnswer": {"@type": "Answer", "text": "Le code de Coach Running est ouvert et gratuit (AGPL-3.0) : tu peux l'installer et l'utiliser dès maintenant avec tes propres fichiers. L'accès anticipé est gratuit lui aussi — ce sont les places qui sont limitées."}
           },
           {
             "@type": "Question",
@@ -146,7 +146,7 @@
         <a href="#metriques">Les métriques</a>
         <a href="#faq">FAQ</a>
       </nav>
-      <a class="btn btn-small btn-primary" href="/pilote">Rejoindre le pilote</a>
+      <a class="btn btn-small btn-primary" href="/pilote">Accès anticipé</a>
     </div>
   </header>
 
@@ -158,7 +158,7 @@
           <h1 id="hero-title">Tu enregistres chacune de tes courses. Et tu ne sais toujours pas si tu en fais trop.</h1>
           <p class="lead">Coach Running lit les fichiers de ta montre — OpenTracks, Strava, Garmin — calcule les indicateurs que la littérature utilise vraiment, et te dit quoi faire pour ta prochaine course.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="/pilote">Rejoindre le programme pilote</a>
+            <a class="btn btn-primary" href="/pilote">Demander un accès anticipé</a>
             <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">Voir le code (AGPL-3.0)</a>
           </div>
           <ul class="facts" aria-label="En bref">
@@ -486,6 +486,11 @@
             <p>Le détail derrière chaque course : kilomètres, segments, efforts record, et allure corrigée du dénivelé.</p>
             <cite>Minetti, 2002</cite>
           </article>
+          <article class="metric">
+            <h3>Plan d'entraînement jusqu'à ta course</h3>
+            <p>Semaines, séances, zones d'allure et affûtage, calés sur ta forme du moment ; et le jour J, un plan d'allure construit depuis le tracé GPX du parcours.</p>
+            <cite>Plan périodisé · plan d'allure du parcours</cite>
+          </article>
         </div>
       </div>
     </section>
@@ -521,6 +526,8 @@
             <ul class="checks">
               <li>Coach Running est un outil open source d'analyse d'entraînement pour coureurs. Il lit tes fichiers d'activité (KMZ, GPX, TCX, FIT) et en tire la charge, l'évolution de la charge (ACWR), la forme (CTL/ATL/TSB), la distribution d'intensité, la VO2max, des prédictions de course et un plan d'entraînement.</li>
               <li>Il tourne sur ta machine, sans compte, ou sur un petit serveur hébergé, sur invitation.</li>
+              <li>Il construit un plan périodisé jusqu'à ta course et, le jour J, un plan d'allure depuis le tracé GPX du parcours.</li>
+              <li>En version hébergée, tu peux accorder à un coach une lecture seule d'une synthèse de tes indicateurs, révocable à tout moment.</li>
               <li>Son code est publié sous AGPL-3.0, et chaque indicateur nomme le modèle publié qu'il applique.</li>
             </ul>
           </article>
@@ -556,12 +563,13 @@
             </ul>
           </article>
           <article class="privacy-col" aria-labelledby="privacy-hosted">
-            <h3 id="privacy-hosted">Version hébergée (pilote)</h3>
+            <h3 id="privacy-hosted">Version hébergée (sur invitation)</h3>
             <ul class="checks">
               <li>Sur invitation, avec une connexion par code envoyé par email.</li>
               <li>Tes fichiers, tes notes et tes données sont stockés sur le serveur chiffré (LUKS) de l'administrateur : un Mac mini chez lui, en France.</li>
               <li>L'administrateur a accès à la machine et peut donc techniquement lire tes données.</li>
               <li>Le coach IA n'est ouvert qu'aux comptes autorisés par l'administrateur ; il s'appuie sur un modèle externe, qui ne reçoit jamais ton tracé GPS.</li>
+              <li>Le même code open source (AGPL-3.0) que la version locale : rien n'est caché côté serveur.</li>
               <li>Export complet et suppression dans l'application.</li>
             </ul>
           </article>
@@ -589,15 +597,15 @@ docker compose up -d --build</code></pre>
       <div class="wrap narrow">
         <div class="offer">
           <p class="eyebrow">L'offre</p>
-          <h2 id="pilote-title">Programme pilote — accès gratuit, places limitées.</h2>
-          <p class="big">Coach Running est déjà entre les mains de trois coureurs. Le programme pilote ouvre quelques places, sur candidature.</p>
+          <h2 id="pilote-title">Accès anticipé, sur invitation — gratuit, places limitées.</h2>
+          <p class="big">Coach Running est déjà entre les mains de trois coureurs. L'accès anticipé ouvre quelques places, sur candidature.</p>
           <ul class="checks">
             <li>Ton entraînement analysé : tes fichiers importés, tes métriques, ton plan, ton rapport d'une page à montrer à ton kiné ou à ton coach.</li>
             <li>Un échange direct avec l'auteur pour orienter la suite de l'outil.</li>
             <li>Tes données restent les tiennes : export et suppression dans l'application.</li>
           </ul>
           <p>Ce que nous demandons : ton usage réel, et ton retour honnête.</p>
-          <a class="btn btn-primary btn-large" href="/pilote">Candidater au programme pilote</a>
+          <a class="btn btn-primary btn-large" href="/pilote">Demander un accès anticipé</a>
           <p class="note">Version hébergée : tes fichiers et tes notes sont stockés sur le serveur chiffré de l'administrateur, en France, qui peut techniquement les lire. <a href="/confidentialite">Lire la notice d'information sur tes données</a>.</p>
         </div>
       </div>
@@ -610,7 +618,7 @@ docker compose up -d --build</code></pre>
         <div class="faq">
           <details>
             <summary>C'est gratuit ?</summary>
-            <p>Le code de Coach Running est ouvert et gratuit (AGPL-3.0) : tu peux l'installer et l'utiliser dès maintenant avec tes propres fichiers. Le programme pilote est gratuit lui aussi — ce sont les places qui sont limitées.</p>
+            <p>Le code de Coach Running est ouvert et gratuit (AGPL-3.0) : tu peux l'installer et l'utiliser dès maintenant avec tes propres fichiers. L'accès anticipé est gratuit lui aussi — ce sont les places qui sont limitées.</p>
           </details>
           <details>
             <summary>Quelles montres ou applications sont compatibles ?</summary>
@@ -637,7 +645,7 @@ docker compose up -d --build</code></pre>
         <h2 id="final-title">Arrête de deviner. Regarde ce que disent tes dix dernières semaines.</h2>
         <p class="big">Importe tes fichiers, ouvre le coaching et crée ton plan.</p>
         <div class="actions actions-center">
-          <a class="btn btn-primary btn-large" href="/pilote">Rejoindre le programme pilote</a>
+          <a class="btn btn-primary btn-large" href="/pilote">Demander un accès anticipé</a>
           <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">Voir le code source</a>
         </div>
       </div>
@@ -646,7 +654,7 @@ docker compose up -d --build</code></pre>
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="/confidentialite">Confidentialité</a> · <a href="/pilote">Programme pilote</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a></p>
+      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Code source</a> (AGPL-3.0) · <a href="/confidentialite">Confidentialité</a> · <a href="/pilote">Accès anticipé</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Déjà invité ? Ouvrir l'app</a></p>
       <p class="footer-links">Guides : <a href="/guides/acwr">ACWR et charge</a> · <a href="/guides/exporter-strava">Exporter de Strava</a> · <a href="/guides/auto-heberger">Auto-héberger</a> · <a href="/lexique">Lexique</a></p>
       <p class="fine">Coach Running est un outil d'entraînement, pas un dispositif médical. Il ne diagnostique ni ne traite de blessure. Ce site n'utilise aucun cookie ni traceur.</p>
       <p class="updated">Dernière mise à jour : <time datetime="2026-12-22">22 décembre 2026</time></p>

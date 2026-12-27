@@ -87,7 +87,7 @@
           {
             "@type": "Question",
             "name": "Is it free?",
-            "acceptedAnswer": {"@type": "Answer", "text": "Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. The pilot programme is free too — places are what is limited."}
+            "acceptedAnswer": {"@type": "Answer", "text": "Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. Early access is free too — places are what is limited."}
           },
           {
             "@type": "Question",
@@ -146,7 +146,7 @@
         <a href="#metrics">The metrics</a>
         <a href="#faq">FAQ</a>
       </nav>
-      <a class="btn btn-small btn-primary" href="/en/pilot">Join the pilot</a>
+      <a class="btn btn-small btn-primary" href="/en/pilot">Early access</a>
     </div>
   </header>
 
@@ -158,7 +158,7 @@
           <h1 id="hero-title">You record every run. And you still don't know whether you are doing too much.</h1>
           <p class="lead">Coach Running reads your watch files — OpenTracks, Strava, Garmin — computes the metrics the literature actually uses, and tells you what to do for your next race.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="/en/pilot">Join the pilot programme</a>
+            <a class="btn btn-primary" href="/en/pilot">Request early access</a>
             <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">View the code (AGPL-3.0)</a>
           </div>
           <ul class="facts" aria-label="In short">
@@ -486,6 +486,11 @@
             <p>The detail behind every run: kilometres, segments, record efforts, and pace corrected for elevation.</p>
             <cite>Minetti, 2002</cite>
           </article>
+          <article class="metric">
+            <h3>Training plan to your race</h3>
+            <p>Weeks, sessions, pace zones and taper, built from your current form; and on race day, a pacing plan from the course GPX.</p>
+            <cite>Periodised plan · course pacing plan</cite>
+          </article>
         </div>
       </div>
     </section>
@@ -521,6 +526,8 @@
             <ul class="checks">
               <li>Coach Running is an open-source training analysis tool for runners. It reads your activity files (KMZ, GPX, TCX, FIT) and turns them into load, load change (ACWR), form (CTL/ATL/TSB), intensity distribution, VO2max, race predictions and a training plan.</li>
               <li>It runs on your machine, with no account, or on a small hosted server by invitation.</li>
+              <li>It builds a periodised plan to your race and, on race day, a pacing plan from the course GPX.</li>
+              <li>On the hosted version, you can grant a coach read-only access to a summary of your metrics, revocable at any time.</li>
               <li>Its code is published under AGPL-3.0, and every metric names the published model behind it.</li>
             </ul>
           </article>
@@ -556,12 +563,13 @@
             </ul>
           </article>
           <article class="privacy-col" aria-labelledby="privacy-hosted">
-            <h3 id="privacy-hosted">Hosted version (pilot)</h3>
+            <h3 id="privacy-hosted">Hosted version (invite-only)</h3>
             <ul class="checks">
               <li>By invitation, with sign-in by a code sent by email.</li>
               <li>Your files, notes and data are stored on the administrator's encrypted server (LUKS): a Mac mini at his home, in France.</li>
               <li>The administrator has access to the machine and can therefore technically read your data.</li>
               <li>The AI coach is only open to accounts the administrator allows; it uses an external model, which never receives your GPS track.</li>
+              <li>The same open-source code (AGPL-3.0) as the local version: nothing is hidden on the server side.</li>
               <li>Full export and deletion from inside the app.</li>
             </ul>
           </article>
@@ -589,15 +597,15 @@ docker compose up -d --build</code></pre>
       <div class="wrap narrow">
         <div class="offer">
           <p class="eyebrow">The offer</p>
-          <h2 id="pilot-title">Pilot programme — free access, limited places.</h2>
-          <p class="big">Coach Running is already in the hands of three runners. The pilot programme opens a few places, by application.</p>
+          <h2 id="pilot-title">Early access, invite-only — free, limited places.</h2>
+          <p class="big">Coach Running is already in the hands of three runners. Early access opens a few places, by application.</p>
           <ul class="checks">
             <li>Your training analysed: your files imported, your metrics, your plan, your one-page report to show your physiotherapist or your coach.</li>
             <li>A direct conversation with the author to steer where the tool goes next.</li>
             <li>Your data stays yours: export and deletion in the app.</li>
           </ul>
           <p>What we ask: your real use, and your honest feedback.</p>
-          <a class="btn btn-primary btn-large" href="/en/pilot">Apply to the pilot programme</a>
+          <a class="btn btn-primary btn-large" href="/en/pilot">Apply for early access</a>
           <p class="note">Hosted version: your files and notes are stored on the administrator's encrypted server, in France, who can technically read them. <a href="/en/privacy">Read the information notice on your data</a>.</p>
         </div>
       </div>
@@ -610,7 +618,7 @@ docker compose up -d --build</code></pre>
         <div class="faq">
           <details>
             <summary>Is it free?</summary>
-            <p>Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. The pilot programme is free too — places are what is limited.</p>
+            <p>Coach Running's code is open and free (AGPL-3.0): you can install it and use it right now with your own files. Early access is free too — places are what is limited.</p>
           </details>
           <details>
             <summary>Which watches or apps are compatible?</summary>
@@ -637,7 +645,7 @@ docker compose up -d --build</code></pre>
         <h2 id="final-title">Stop guessing. Look at what your last ten weeks say.</h2>
         <p class="big">Import your files, open Coaching and create your plan.</p>
         <div class="actions actions-center">
-          <a class="btn btn-primary btn-large" href="/en/pilot">Join the pilot programme</a>
+          <a class="btn btn-primary btn-large" href="/en/pilot">Request early access</a>
           <a class="btn btn-ghost" href="https://github.com/MathisCertenais/open-running-coach">View the source code</a>
         </div>
       </div>
@@ -646,7 +654,7 @@ docker compose up -d --build</code></pre>
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Source code</a> (AGPL-3.0) · <a href="/en/privacy">Privacy</a> · <a href="/en/pilot">Pilot programme</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Already invited? Open the app</a></p>
+      <p>© 2026 Mathis Certenais · <a href="https://github.com/MathisCertenais/open-running-coach">Source code</a> (AGPL-3.0) · <a href="/en/privacy">Privacy</a> · <a href="/en/pilot">Early access</a> · <a href="https://mathiscertenais.com/fr/contact/">Contact</a> · <a href="https://coach.mathiscertenais.com">Already invited? Open the app</a></p>
       <p class="footer-links">Guides: <a href="/en/guides/acwr">ACWR and load</a> · <a href="/en/guides/export-strava">Export from Strava</a> · <a href="/en/guides/self-host">Self-host</a> · <a href="/en/glossary">Glossary</a></p>
       <p class="fine">Coach Running is a training tool, not a medical device. It diagnoses and treats no injury. This site uses no cookie and no tracker.</p>
       <p class="updated">Last updated: <time datetime="2026-12-22">December 22, 2026</time></p>

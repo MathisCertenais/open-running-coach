@@ -25,10 +25,10 @@
 - [Lexique running : 21 termes](https://running.mathiscertenais.com/lexique): ACWR, CTL, ATL, TSB, GAP, RPE, VDOT, VO2max effective : le lexique des termes que Coach Running utilise au quotidien, définis simplement et sans jargon.
 - [Running glossary: 21 terms](https://running.mathiscertenais.com/en/glossary): ACWR, CTL, ATL, TSB, GAP, RPE, VDOT, effective VO2max: the glossary of the training terms Coach Running uses, each defined plainly and without jargon.
 
-## Pilot
+## Early access
 
-- [Programme pilote](https://running.mathiscertenais.com/pilote): Rejoindre le programme pilote de Coach Running : la version hébergée, sur invitation. Dis-nous ta montre, tes courses par semaine et ton objectif. Gratuit.
-- [Pilot programme](https://running.mathiscertenais.com/en/pilot): Join the Coach Running pilot programme: the hosted app, by invitation. Tell us your watch or app, your runs per week and your goal. Free, reply in days.
+- [Accès anticipé](https://running.mathiscertenais.com/pilote): Demander l'accès anticipé de Coach Running : la version hébergée, sur invitation. Dis-nous ta montre, tes courses par semaine et ton objectif. Gratuit.
+- [Early access](https://running.mathiscertenais.com/en/pilot): Request early access to Coach Running: the hosted app, by invitation. Tell us your watch or app, your runs per week and your goal. Free, reply in days.
 
 ## Privacy
 

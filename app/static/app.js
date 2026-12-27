@@ -3439,18 +3439,21 @@ async function chatReviewFrom(prefix) {
 
 function renderCoach() {
   const body = $("#coaching-body");
-  body.innerHTML = `
-    <div class="coach-grid">
+  const insights = `
       <section class="c-card coach-insights-panel" aria-labelledby="coach-insights-title">
         <h2 id="coach-insights-title" class="c-card-title">${esc(t("coach.insights_title"))}</h2>
         <p class="c-card-sub">${esc(t("coach.insights_sub"))}</p>
         <div id="coach-insights"><p class="empty-note">${esc(t("common.loading"))}</p></div>
-      </section>
+      </section>`;
+  const chat = `
       <section class="c-card coach-chat-panel" aria-labelledby="coach-ask-title">
         <h2 id="coach-ask-title" class="c-card-title">${esc(t("coach.ask_title"))}</h2>
         <div id="coach-chat"></div>
-      </section>
-    </div>`;
+      </section>`;
+  // When the coach is available it comes first, above the deterministic cards.
+  body.innerHTML = `<div class="coach-grid">${
+    COACH_ENABLED ? chat + insights : insights
+  }</div>`;
   renderChatPanel("coach-chat", "coach");
   loadCoachInsights();
 }

@@ -97,7 +97,7 @@
           {
             "@type": "Question",
             "name": "Et l'intelligence artificielle ?",
-            "acceptedAnswer": {"@type": "Answer", "text": "Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Sur la version hébergée, elle n'est ouverte qu'aux comptes autorisés par l'administrateur et passe par un modèle externe (ragarenn). Tu peux ne jamais l'activer."}
+            "acceptedAnswer": {"@type": "Answer", "text": "Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Sur la version hébergée, elle n'est ouverte qu'aux comptes autorisés par l'administrateur et passe par un modèle externe. Tu peux ne jamais l'activer."}
           },
           {
             "@type": "Question",
@@ -458,8 +458,8 @@
           </article>
           <article class="metric metric-ai">
             <h3>Ton coach IA — il lit tes chiffres, et te répond comme un coach.</h3>
-            <p>Demande-lui pourquoi ta charge a bondi, si tu es prêt pour un 10 km, ou de revoir ta semaine : il répond à partir de tes chiffres. Il reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. En local avec Ollama ou ta clé API ; sur la version hébergée, réservé aux comptes autorisés par l'administrateur et branché sur un modèle externe (ragarenn).</p>
-            <cite>Optionnel · Ollama, ta clé API ou ragarenn (comptes autorisés)</cite>
+            <p>Demande-lui pourquoi ta charge a bondi, si tu es prêt pour un 10 km, ou de revoir ta semaine : il répond à partir de tes chiffres. Il reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. En local avec Ollama ou ta clé API ; sur la version hébergée, réservé aux comptes autorisés par l'administrateur et branché sur un modèle externe.</p>
+            <cite>Optionnel · Ollama, ta clé API ou modèle externe (comptes autorisés)</cite>
           </article>
           <article class="metric">
             <h3>Fitness, fatigue, forme — CTL/ATL/TSB</h3>
@@ -561,7 +561,7 @@
               <li>Sur invitation, avec une connexion par code envoyé par email.</li>
               <li>Tes fichiers, tes notes et tes données sont stockés sur le serveur chiffré (LUKS) de l'administrateur : un Mac mini chez lui, en France.</li>
               <li>L'administrateur a accès à la machine et peut donc techniquement lire tes données.</li>
-              <li>Le coach IA n'est ouvert qu'aux comptes autorisés par l'administrateur ; il s'appuie sur un modèle externe (ragarenn), qui ne reçoit jamais ton tracé GPS.</li>
+              <li>Le coach IA n'est ouvert qu'aux comptes autorisés par l'administrateur ; il s'appuie sur un modèle externe, qui ne reçoit jamais ton tracé GPS.</li>
               <li>Export complet et suppression dans l'application.</li>
             </ul>
           </article>
@@ -618,7 +618,7 @@ docker compose up -d --build</code></pre>
           </details>
           <details>
             <summary>Et l'intelligence artificielle ?</summary>
-            <p>Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Sur la version hébergée, elle n'est ouverte qu'aux comptes autorisés par l'administrateur et passe par un modèle externe (ragarenn). Tu peux ne jamais l'activer.</p>
+            <p>Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Sur la version hébergée, elle n'est ouverte qu'aux comptes autorisés par l'administrateur et passe par un modèle externe. Tu peux ne jamais l'activer.</p>
           </details>
           <details>
             <summary>Que deviennent mes données ?</summary>

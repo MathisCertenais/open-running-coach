@@ -624,7 +624,9 @@ p {
 
 .shots {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Six tracks so each capture spans two: three per row, and the lone last
+     capture of a five-item gallery can sit centred on the second row. */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: clamp(1.1rem, 2vw, 1.5rem);
   max-width: 1080px;
   margin: 2.5rem auto 0;
@@ -636,6 +638,12 @@ p {
   display: flex;
   flex-direction: column;
   align-items: center;
+  grid-column: span 2;
+}
+
+/* Five captures on a three-column row: centre the orphan (row 2, col 3). */
+.shot:last-child:nth-child(3n + 2) {
+  grid-column: 3 / span 2;
 }
 
 /* A capture is a real button: it opens the shared zoom dialog (invoker
@@ -679,7 +687,12 @@ p {
 
 @media (max-width: 960px) {
   .shots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Four tracks, two captures per row; the orphan centres on cols 2-3. */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .shot:last-child:nth-child(3n + 2) {
+    grid-column: 2 / span 2;
   }
 }
 

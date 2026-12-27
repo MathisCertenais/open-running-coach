@@ -121,8 +121,8 @@ parties and a consent story that this deployment does not have. They stay
 available in local mode.
 
 The LLM coach is the exception, amended by ADR-0015: it may be offered from one
-admin-configured local model to the addresses listed in `COACH_LLM_EMAILS`, with
-a deterministic red-flag guard before the model is called.
+admin-configured model to the addresses listed in `COACH_LLM_EMAILS`, with a
+deterministic red-flag guard before the model is called.
 
 ### Deletion is a filesystem operation
 

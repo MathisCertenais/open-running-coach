@@ -93,7 +93,7 @@ Montes-tu trop vite ? Le rapport entre tes 7 derniers jours de charge et les 28 
 
 ### Ton coach IA — il lit tes chiffres, et te répond comme un coach.
 
-Demande-lui pourquoi ta charge a bondi, si tu es prêt pour un 10 km, ou de revoir ta semaine : il répond à partir de tes chiffres. Il reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. En local avec Ollama ou ta clé API ; sur la version hébergée, réservé aux comptes autorisés par l'administrateur, sur un modèle local de la machine.
+Demande-lui pourquoi ta charge a bondi, si tu es prêt pour un 10 km, ou de revoir ta semaine : il répond à partir de tes chiffres. Il reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. En local avec Ollama ou ta clé API ; sur la version hébergée, réservé aux comptes autorisés par l'administrateur et branché sur un modèle externe (ragarenn).
 
 ### Fitness, fatigue, forme — CTL/ATL/TSB
 
@@ -197,7 +197,7 @@ Tu peux utiliser Coach Running de deux façons. Voici ce qui est vrai dans chacu
 
 - L'administrateur a accès à la machine et peut donc techniquement lire tes données.
 
-- Le coach IA n'est ouvert qu'aux comptes autorisés par l'administrateur et tourne sur la machine, sans tiers.
+- Le coach IA n'est ouvert qu'aux comptes autorisés par l'administrateur ; il s'appuie sur un modèle externe (ragarenn), qui ne reçoit jamais ton tracé GPS.
 
 - Export complet et suppression dans l'application.
 
@@ -249,7 +249,7 @@ Tout ce qui exporte en GPX, TCX, FIT ou KMZ : Garmin, Coros, Wahoo, Strava, Open
 
 **Et l'intelligence artificielle ?**
 
-Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Sur la version hébergée, elle n'est ouverte qu'aux comptes autorisés par l'administrateur et tourne sur un modèle local de la machine. Tu peux ne jamais l'activer.
+Elle est optionnelle : branchée sur un modèle local (Ollama) ou sur ta propre clé API, elle traduit tes métriques en explications et en plan. Dans la version locale, elle reçoit tes métriques et le texte de tes notes, jamais ton tracé GPS. Sur la version hébergée, elle n'est ouverte qu'aux comptes autorisés par l'administrateur et passe par un modèle externe (ragarenn). Tu peux ne jamais l'activer.
 
 **Que deviennent mes données ?**
 
@@ -352,7 +352,7 @@ Are you ramping up too fast? The ratio of your last 7 days of load to the 28 day
 
 ### Your AI coach — it reads your numbers and answers like a coach.
 
-Ask it why your load jumped, whether you are ready for a 10 km, or to review your week: it answers from your numbers. It receives your metrics and the text of your notes, never your GPS track. Locally with Ollama or your API key; on the hosted version, reserved for accounts the administrator allows, on a local model of the machine.
+Ask it why your load jumped, whether you are ready for a 10 km, or to review your week: it answers from your numbers. It receives your metrics and the text of your notes, never your GPS track. Locally with Ollama or your API key; on the hosted version, reserved for accounts the administrator allows, with an external model (ragarenn).
 
 ### Fitness, fatigue, form — CTL/ATL/TSB
 
@@ -456,7 +456,7 @@ You can use Coach Running in two ways. Here is what is true in each.
 
 - The administrator has access to the machine and can therefore technically read your data.
 
-- The AI coach is only open to accounts the administrator allows and runs on the machine, with no third party.
+- The AI coach is only open to accounts the administrator allows; it uses an external model (ragarenn), which never receives your GPS track.
 
 - Full export and deletion from inside the app.
 
@@ -508,7 +508,7 @@ Anything that exports GPX, TCX, FIT or KMZ: Garmin, Coros, Wahoo, Strava, OpenTr
 
 **What about artificial intelligence?**
 
-It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. On the hosted version it is only open to accounts the administrator allows and runs on a local model of the machine. You never have to enable it.
+It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. On the hosted version it is only open to accounts the administrator allows and uses an external model (ragarenn). You never have to enable it.
 
 **What happens to my data?**
 
@@ -739,7 +739,7 @@ docker compose up -d --build
 
 Cloudflare doit router un nom d'hôte public vers `http://app:8000` et le protéger par une politique Access (code à usage unique par email) listant les adresses invitées. Le jeton du tunnel est secret : il vit dans `.env` (mode 600), jamais dans git ni dans l'image.
 
-Chaque adresse vérifiée obtient son propre espace, `data/users/<sha256(email)>`, avec son `coach.db` et ses dossiers `data/`. En mode serveur, le registre de modèles, la synchronisation wger et la documentation d'API restent désactivés ; le coach IA, lui, n'est ouvert qu'aux adresses listées par l'administrateur, sur un modèle local unique (ADR-0015). L'export du compte, la suppression et le partage avec un coach n'existent qu'en mode serveur. Le fichier compose exige `TUNNEL_TOKEN` même si tu ne veux que le service `app`, et l'image est construite pour le mode serveur : pour un seul utilisateur, le mode local est plus simple.
+Chaque adresse vérifiée obtient son propre espace, `data/users/<sha256(email)>`, avec son `coach.db` et ses dossiers `data/`. En mode serveur, le registre de modèles, la synchronisation wger et la documentation d'API restent désactivés ; le coach IA, lui, n'est ouvert qu'aux adresses listées par l'administrateur, sur un modèle unique configuré par lui (Gemma 4 31B sur ragarenn ; le service local Ollama reste en veille pour un hôte plus puissant, ADR-0015). L'export du compte, la suppression et le partage avec un coach n'existent qu'en mode serveur. Le fichier compose exige `TUNNEL_TOKEN` même si tu ne veux que le service `app`, et l'image est construite pour le mode serveur : pour un seul utilisateur, le mode local est plus simple.
 
 ## Dossiers de données
 
@@ -765,7 +765,7 @@ Variables d'environnement de Coach Running VariableRôle `COACH_MODE``local` (d�
 
 ## Coach IA optionnel : local ou modèle local autorisé
 
-Le coach conversationnel est optionnel et jamais requis : l'app fonctionne entièrement hors ligne. Configure les modèles dans `models.json` et les clés dans `.env` ou l'environnement, ou utilise un point de terminaison Ollama local. Seules les métriques dérivées et le texte de tes notes sont envoyées — jamais ton tracé GPS. En mode serveur, il tourne sur un modèle local de la machine et n'est ouvert qu'aux adresses de `COACH_LLM_EMAILS` ; il se tait en cas de douleur active ou de forte hausse de charge.
+Le coach conversationnel est optionnel et jamais requis : l'app fonctionne entièrement hors ligne. Configure les modèles dans `models.json` et les clés dans `.env` ou l'environnement, ou utilise un point de terminaison Ollama local. Seules les métriques dérivées et le texte de tes notes sont envoyées — jamais ton tracé GPS. En mode serveur, il passe par le modèle configuré par l'administrateur (Gemma 4 31B sur ragarenn) et n'est ouvert qu'aux adresses de `COACH_LLM_EMAILS` ; il se tait en cas de douleur active ou de forte hausse de charge.
 
 ## Licence et confidentialité
 
@@ -1004,7 +1004,7 @@ docker compose up -d --build
 
 Cloudflare must route a public hostname to `http://app:8000` and protect it with an Access policy (one-time PIN by email) listing the invited addresses. The tunnel token is secret: it lives in `.env` (mode 600), never in git or in the image.
 
-Each verified email gets its own workspace, `data/users/<sha256(email)>`, holding its own `coach.db` and `data/` folders. In server mode the model registry, the wger pull and the API docs stay disabled; the AI coach is only open to the addresses the administrator lists, on a single local model (ADR-0015). The account export, deletion and coach roster sharing exist only in server mode. The compose file requires `TUNNEL_TOKEN` even if you only want the app service, and the image is built for server mode: for a single user, local mode is simpler.
+Each verified email gets its own workspace, `data/users/<sha256(email)>`, holding its own `coach.db` and `data/` folders. In server mode the model registry, the wger pull and the API docs stay disabled; the AI coach is only open to the addresses the administrator lists, on a single model they configure (Gemma 4 31B on ragarenn; the local Ollama service stays dormant for a stronger host, ADR-0015). The account export, deletion and coach roster sharing exist only in server mode. The compose file requires `TUNNEL_TOKEN` even if you only want the app service, and the image is built for server mode: for a single user, local mode is simpler.
 
 ## Data folders
 
@@ -1028,9 +1028,9 @@ KMZ (OpenTracks), GPX, TCX and FIT (Garmin, Coros, Wahoo, Polar, Strava original
 
 Coach Running environment variables VariableRole `COACH_MODE``local` (default) or `server` `COACH_DATA_ROOT`data root; `/data` in the container `IDENTITY_HEADER`header carrying the verified email; defaults to `Cf-Access-Authenticated-User-Email` `COACH_TIMEZONE`IANA zone for local days, e.g. `Europe/Paris`; defaults to the machine zone in local mode and `Europe/Paris` in server mode `TUNNEL_TOKEN`read by the `tunnel` service from `.env`
 
-## Optional AI coach: local or an allow-listed local model
+## Optional AI coach: local or an allow-listed model
 
-The conversational coach is opt-in and never required: the app works fully offline. Configure models in `models.json` and keys in `.env` or the environment, or use a local Ollama endpoint. Only derived metrics and the text of your notes are sent — never your GPS track. In server mode it runs on a local model of the machine and is only open to the addresses in `COACH_LLM_EMAILS`; it stays silent over active pain or a sharp load increase.
+The conversational coach is opt-in and never required: the app works fully offline. Configure models in `models.json` and keys in `.env` or the environment, or use a local Ollama endpoint. Only derived metrics and the text of your notes are sent — never your GPS track. In server mode it uses the administrator-configured model (Gemma 4 31B on ragarenn) and is only open to the addresses in `COACH_LLM_EMAILS`; it stays silent over active pain or a sharp load increase.
 
 ## Licence and privacy
 
@@ -1435,7 +1435,7 @@ Les données ne quittent pas le serveur : le coach les consulte ici, avec son pr
 
 - Le coach que tu as désigné lit tes indicateurs partagés ici même, avec son compte ; rien n'est copié ailleurs.
 
-- Le coach par intelligence artificielle, quand ton compte y a accès, tourne sur un modèle installé sur ce même serveur : les indicateurs dérivés nécessaires à ta question lui sont transmis sur la machine, sans partir vers un tiers, et ne sont pas enregistrés. La synchronisation wger reste désactivée sur ce serveur.
+- Le coach par intelligence artificielle, quand ton compte y a accès, s'appuie sur un modèle externe fourni par ragarenn (ragarenn.eskemm-numerique.fr) : les indicateurs dérivés nécessaires à ta question, le texte de tes notes récentes et ta question lui sont transmis ; jamais ton tracé GPS. L'application n'enregistre pas ces échanges. La synchronisation wger reste désactivée sur ce serveur.
 
 - Rien d'autre.
 
@@ -1536,7 +1536,7 @@ The data does not leave the server: the coach reads it here, with their own acco
 
 - The coach you named reads your shared metrics right here, with their account; nothing is copied elsewhere.
 
-- The artificial-intelligence coach, when your account has access to it, runs on a model installed on this same server: the derived metrics needed for your question are passed to it on the machine, without leaving for a third party, and are not stored. The wger synchronisation remains disabled on this server.
+- The artificial-intelligence coach, when your account has access to it, relies on an external model provided by ragarenn (ragarenn.eskemm-numerique.fr): the derived metrics needed for your question, the text of your recent notes and your question are passed to it; never your GPS track. The application does not store those exchanges. The wger synchronisation remains disabled on this server.
 
 - Nothing else.
 

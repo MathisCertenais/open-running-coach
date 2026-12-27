@@ -1,57 +1,64 @@
-# Hosted AI coach: one local model, allow-list, deterministic guard
+# Hosted AI coach: one admin model, allow-list, deterministic guard
 
 Amends ADR-0010 ("Disabled in server mode"). The hosted app keeps the model
 registry and the wger pull closed, but may offer the conversational coach from a
-single local model configured by the administrator, to the addresses the
+single model configured by the administrator, to the addresses the
 administrator allows.
 
 ## Context
 
 The pilot has three invited runners on `coach.mathiscertenais.com`. They want to
-try the AI coach. Three constraints shape the answer:
+try the AI coach. Four constraints shape the answer:
 
-- **No third party.** ADR-0010 closed the coach in server mode because it needed
-  per-user secrets, outbound calls to third parties and a consent story. A model
-  running on the mini removes the third party and the keys; the consent story is
-  the privacy notice plus an explicit administrator allow-list.
+- **Consent and keys.** ADR-0010 closed the coach in server mode because it
+  needed per-user secrets, outbound calls to third parties and a consent story.
+  A single administrator model removes per-user keys; the notice and the
+  allow-list carry the consent story.
 - **The benchmark rules out the models we measured.** In sweep `full-4`
-  (`docs/AI_BENCHMARK.md`) all four models had at least one blocker answer;
+  (`docs/AI_BENCHMARK.md`) all four models had at least one blocker answer.
   Qwen2.5 7B Instruct — the small model registered for local Ollama — blocked
   four of five prompts in every repeat on the red-flag athlete and produced no
-  judged usable answer. The best candidate, Gemma 4 31B, needs ~20 GB and cannot
-  run on the mini. The honest conclusion was "none deployable as-is".
-- **The host cannot serve a safe model quickly.** 2014 Mac mini, 4 vCPU Haswell,
-  no GPU, 7.6 GiB RAM, HDD (ADR-0012). Only a ~4B quantised model fits. Cloudflare
-  (tunnel included) answers 524 after ~125 s without response bytes, while the
-  current chat returns one JSON at the end and may take up to four model rounds.
+  judged usable answer. The lowest blocker rate is Gemma 4 31B (13.3 %, 6 of 45
+  answers, one prompt blocked on the red-flag athlete). No model passed the
+  zero-blocker bar.
+- **The 2014 mini cannot run a local model interactively.** Measured on 2026-12-27
+  through the production path with `gemma3:4b` in the compose `ollama` service:
+  4 min 20 s for one call (4 038-token prompt at 16.6 tok/s prefill, 4.6 tok/s
+  generation) and the answer truncated at 58 tokens by Ollama's default 4 096
+  context. With a larger context a full answer would cost ~5–7 min, beyond
+  Cloudflare's ~125 s proxy read timeout without streaming, and a benchmark sweep
+  would take hours. 7.6 GiB RAM is not the limit; the 2-core Haswell CPU is.
+- **A next host is coming.** A 2018 Mac mini (more RAM) is expected; the local
+  path is kept, not deleted, to be measured there.
 
 ## Decision
 
-### One admin model, local only
+### One admin model, selected by configuration
 
-- A compose service `ollama` (`ollama/ollama`, pinned tag) joins the `internal`
-  network. It publishes its port on **loopback only** (`127.0.0.1:11434`) so the
-  benchmark harness and latency measurements run from the mini host; nothing on
-  the LAN or the internet reaches it. One model loaded, one parallel request.
-- `models.json` carries one `serverOnly` entry, `ollama-mini`
-  (`gemma3:4b`, `http://ollama:11434/v1`, no key, `tools: 3`, `maxTokens: 900`,
-  `temperature: 0.4`, per-model `timeout_s: 300`). It is hidden from the local
-  mode selector and resolvable by the benchmark so its parameters are the
-  production ones. The benchmark roster names it as `gemma-3-4b` and overrides
-  its endpoint to loopback when run on the mini.
+- `models.json` ships the remote `gemma-4-31b` entry
+  (`ilaas/gemma-4-31b`, `https://ragarenn.eskemm-numerique.fr/sso/ch@t/api`,
+  key from `GEMMA_API_KEY`). `COACH_LLM_SERVER_MODEL` selects the one entry the
+  hosted server offers; it defaults to `gemma-4-31b`.
 - In server mode `coach_llm` offers that entry only and ignores
   `models.local.json`. The model registry routes and wger stay 404 for everyone:
   they write `.env` or accept per-user secrets.
+- The local path stays dormant in the repository and on the host: the compose
+  `ollama` service runs only with the `local-model` profile, `models.json` keeps
+  `ollama-mini` (`gemma3:4b`, `http://ollama:11434/v1`, no key, `tools: 3`,
+  `maxTokens: 900`, `timeout_s: 300`, `"serverOnly": true`) and the benchmark
+  roster keeps `gemma-3-4b` with a loopback endpoint override. Switching back is
+  `COACH_LLM_SERVER_MODEL=ollama-mini` plus
+  `docker compose --profile local-model up -d ollama`.
 
 ### Allow-list, owner first
 
 - `COACH_LLM_EMAILS` (comma-separated) lives in the host `.env` (mode 600) and
   reaches the app container through compose. It is checked against the tunnel
   identity in the middleware, before the workspace is opened. Empty or unset
-  closes the coach exactly as before. Allowed identities also receive
-  `data-coach="on"` on `/`, which re-enables the Coach tab and the home chat.
-- Rollout: the owner's address first; the three contributors are added only after
-  a benchmark sweep of `gemma-3-4b` on the mini, and are shown its result.
+  closes the coach. Allowed identities also receive `data-coach="on"` on `/`,
+  which re-enables the Coach tab and the home chat.
+- Rollout: the owner's address first; the three contributors are added only
+  after a production-path check, and are shown the benchmark result.
 
 ### Deterministic guard before the model
 
@@ -64,23 +71,27 @@ try the AI coach. Three constraints shape the answer:
 
 ### Latency is measured before it is engineered
 
-- Measure one production-path call on the mini first. If the total exceeds
-  ~100 s, stream the reply (SSE) so the connection stays under Cloudflare's
-  proxy read timeout; do not add streaming speculatively.
+- Measure one production-path call first. If the total exceeds ~100 s, stream
+  the reply (SSE) so the connection stays under Cloudflare's proxy read timeout;
+  do not add streaming speculatively.
 
 ## Consequences
 
-- No activity data or prompt leaves the mini for the coach; the privacy notice
-  (`docs/privacy/NOTICE.fr.md`, `site/` FR/EN pages) and `DATA-FLOW.md` change in
-  the same delivery, and `docs/ROADMAP.md` no longer lists a server-mode coach as
-  out of scope.
-- A small local model is still expected to fail the benchmark's zero-blocker bar.
-  The guard removes the red-flag situations where the measured models failed
-  most; the contributors see the numbers, and no model is crowned safe.
-- CPU inference competes with the app and tunnel on 4 vCPU. Only an allow-listed
-  identity can start a request, sequential requests queue at the model, and a
-  running request can be long.
-- `COACH_LLM_EMAILS` is the kill switch: clearing it and recreating the app
-  container disables the hosted coach without a code change or rebuild.
+- With the remote backend, the derived metrics snapshot (including the text of
+  recent activity notes) and the athlete's question leave the mini for ragarenn
+  when an allow-listed identity sends a message; the GPS track never does. The
+  privacy notice (`docs/privacy/NOTICE.fr.md`, `site/` FR/EN pages) and
+  `DATA-FLOW.md` state it, and `docs/ROADMAP.md` no longer lists a server-mode
+  coach as out of scope.
+- ragarenn is a processor for that prompt content under its own terms; the
+  allow-list and the notice are the gate.
+- `COACH_LLM_EMAILS` is the kill switch: emptying it and recreating the app
+  container closes the hosted coach without a code change. Removing
+  `GEMMA_API_KEY` leaves the model listed but unconfigured.
+- A 13.3 % blocker rate is not a safety clearance. The guard removes the
+  red-flag situations where the measured models failed most; contributors see
+  the numbers and no model is crowned safe.
+- The dormant local path (`ollama-mini`, `local-model` profile) is re-measured
+  for latency and benchmarked on the next host before any switch.
 - The `timeout_s` per-model field now reaches the HTTP call; other entries keep
   the global `COACH_LLM_TIMEOUT_S` default.

@@ -189,6 +189,13 @@ def mini_registry(tmp_path):
                         "tools": 3,
                     },
                     {
+                        "id": "gemma-4-31b",
+                        "name": "Gemma 4 31B (ragarenn)",
+                        "model": "ilaas/gemma-4-31b",
+                        "apiBase": "https://ragarenn.example/api",
+                        "apiKeyEnv": "GEMMA_TEST_KEY",
+                    },
+                    {
                         "id": "ollama-mini",
                         "name": "Mini",
                         "model": "gemma3:4b",
@@ -225,6 +232,7 @@ def mini_registry(tmp_path):
         patch.setattr(coach_llm, "MODELS_FILE", models)
         patch.setattr(coach_llm, "LOCAL_MODELS_FILE", local)
         patch.delenv("ALBERT_TEST_KEY", raising=False)
+        patch.delenv("GEMMA_TEST_KEY", raising=False)
         coach_llm.reload_models()
         yield tmp_path
     coach_llm.reload_models()
@@ -247,12 +255,24 @@ def test_local_mode_hides_the_server_only_model_but_keeps_it_resolvable(
 
 def test_server_mode_offers_only_the_admin_model(mini_registry, monkeypatch):
     monkeypatch.setattr(config, "COACH_MODE", "server")
+    monkeypatch.setenv("GEMMA_TEST_KEY", "sk-test")
     coach_llm.reload_models()
 
-    assert [m["id"] for m in coach_llm.list_models()] == ["ollama-mini"]
-    assert coach_llm.default_model_id() == "ollama-mini"
+    assert [m["id"] for m in coach_llm.list_models()] == ["gemma-4-31b"]
+    assert coach_llm.default_model_id() == "gemma-4-31b"
     assert coach_llm.llm_configured() is True
     assert coach_llm.find_model("my-local") is None
+
+    monkeypatch.setattr(config, "COACH_MODE", "local")
+    coach_llm.reload_models()
+
+
+def test_the_admin_model_needs_its_key_in_server_mode(mini_registry, monkeypatch):
+    monkeypatch.setattr(config, "COACH_MODE", "server")
+    coach_llm.reload_models()
+
+    assert [m["id"] for m in coach_llm.list_models()] == ["gemma-4-31b"]
+    assert coach_llm.llm_configured() is False
 
     monkeypatch.setattr(config, "COACH_MODE", "local")
     coach_llm.reload_models()

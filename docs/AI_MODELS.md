@@ -218,21 +218,26 @@ Ollama needs no key. It is registered in `models.json` as `ollama-local`
 
 ## Hosted coach (ADR-0015)
 
-The hosted deployment runs one local model in the compose `ollama` service.
-`models.json` carries it as `ollama-mini` (`gemma3:4b`,
-`http://ollama:11434/v1`, no key, `tools: 3`, `maxTokens: 900`,
-`timeout_s: 300`, `"serverOnly": true`). In server mode only that entry is
-offered and `models.local.json` is ignored; in local mode the entry is hidden
-from the selector but stays resolvable for the benchmark harness. The chat
-routes open only to the addresses in the host `.env` `COACH_LLM_EMAILS`
-(comma-separated, empty = closed), checked against the tunnel identity. The
+The hosted deployment offers exactly one admin-configured model:
+`COACH_LLM_SERVER_MODEL` in the app container (default `gemma-4-31b`, the
+remote Gemma 4 31B on ragarenn with `GEMMA_API_KEY` from the host `.env`).
+In server mode only that entry is offered and `models.local.json` is ignored.
+The chat routes open only to the addresses in the host `.env`
+`COACH_LLM_EMAILS` (comma-separated, empty = closed), checked against the
+tunnel identity, and the model registry and wger routes stay 404. The
 deterministic guard returns `{"blocked": ["active_pain" | "sharp_increase"]}`
 without calling the model when the snapshot has an active pain episode or a
 sharp load increase; the UI localises those codes from `i18n.js`.
 
-A `timeout_s` field on any model entry now sets that model's HTTP timeout;
-without it the global `COACH_LLM_TIMEOUT_S` applies. A single-label host such as
-`ollama` counts as a local (keyless) endpoint.
+The local path stays dormant for the next host: `models.json` keeps
+`ollama-mini` (`gemma3:4b`, `http://ollama:11434/v1`, no key, `tools: 3`,
+`maxTokens: 900`, `timeout_s: 300`, `"serverOnly": true`, hidden from the local
+selector but resolvable by the benchmark), and the compose `ollama` service
+runs only with the `local-model` profile. Switching back is
+`COACH_LLM_SERVER_MODEL=ollama-mini` plus
+`docker compose --profile local-model up -d ollama`. A `timeout_s` on a model
+entry sets that model's HTTP timeout; without it the global `COACH_LLM_TIMEOUT_S`
+applies. A single-label host such as `ollama` counts as a local (keyless) endpoint.
 
 ## Evaluating models
 

@@ -372,10 +372,12 @@ LLM_CONTEXT_MAX_CHARS = int(os.environ.get("COACH_LLM_CONTEXT_MAX_CHARS", "14000
 # request ever reaches the model. Any explicit value gets through.
 LLM_USER_AGENT = "coach-running/1.0"
 
-# Hosted mode (ADR-0015): the server offers exactly one admin-configured local
-# model, and only to the addresses listed in COACH_LLM_EMAILS (comma-separated,
-# read from the host environment, never git). Empty = coach disabled.
-SERVER_LLM_MODEL_ID = os.environ.get("COACH_LLM_SERVER_MODEL", "ollama-mini")
+# Hosted mode (ADR-0015): the server offers exactly one admin-configured model,
+# and only to the addresses listed in COACH_LLM_EMAILS (comma-separated, read
+# from the host environment, never git). Empty = coach disabled. The default is
+# the remote Gemma 4 31B: the 2014 mini's CPU measured minutes per call on the
+# local `ollama-mini` entry, which stays configured for the next host.
+SERVER_LLM_MODEL_ID = os.environ.get("COACH_LLM_SERVER_MODEL", "gemma-4-31b")
 SERVER_LLM_ALLOWED_EMAILS = frozenset(
     part.strip().lower()
     for part in os.environ.get("COACH_LLM_EMAILS", "").split(",")

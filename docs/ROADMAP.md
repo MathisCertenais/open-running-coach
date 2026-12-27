@@ -90,7 +90,7 @@ Ideas, not commitments:
   load-change ratio ([`research/04-acwr.md`](research/04-acwr.md): c-statistic
   ~0.57; random denominators reproduce odds ratios). The product is a training
   tool, not a medical device, and never diagnoses or treats injuries.
-- A **server-mode LLM coach** with third-party models or per-user keys; the
-  hosted coach is one local model, allow-listed, guarded against red flags
-  (ADR-0015).
+- A **server-mode LLM coach** with per-user keys or the model registry; the
+  hosted coach is one admin model (Gemma 4 31B on ragarenn), allow-listed and
+  guarded against red flags (ADR-0015).
 - Tracking, ads, social graphs or telemetry in either mode.

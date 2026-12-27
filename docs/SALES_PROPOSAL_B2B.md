@@ -75,7 +75,7 @@ as available:
 - Plan assignment and compliance tracking.
 - Coach notes and feedback.
 - AI summaries, team briefings and "triage" (the hosted coach is one guarded
-  local model for allow-listed accounts; summaries and briefings are not built).
+  model for allow-listed accounts; summaries and briefings are not built).
 - Per-athlete or squad PDF/CSV exports (only the athlete's own report export
   exists).
 - Push or email alerts.

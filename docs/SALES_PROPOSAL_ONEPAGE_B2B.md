@@ -26,7 +26,7 @@ A read-only coach roster on top of the athlete app's analytics engine: each athl
 
 ## Not yet available
 
-Plan assignment and compliance, coach notes, AI summaries/briefings (the hosted coach is one guarded local model exposed to allow-listed accounts only), per-athlete PDF/CSV exports, push/email alerts, billing, paid tiers and caps, roles, SSO, club workspace.
+Plan assignment and compliance, coach notes, AI summaries/briefings (the hosted coach is one guarded model exposed to allow-listed accounts only), per-athlete PDF/CSV exports, push/email alerts, billing, paid tiers and caps, roles, SSO, club workspace.
 
 ## Phased and honest
 

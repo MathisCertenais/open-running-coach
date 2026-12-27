@@ -24,9 +24,11 @@ Two public addresses serve the project:
   24 h session) and a named Cloudflare Tunnel. Each verified email gets an
   isolated workspace under `data/users/<sha256(email)>`; the image is built from
   `Dockerfile` and `compose.yaml` (server mode keeps the model registry and wger
-  pull disabled; the LLM coach is one local model opened only to the addresses
-  in `COACH_LLM_EMAILS`, with a deterministic red-flag guard — ADR-0015; the UI
-  and `/report` are bilingual EN/FR). `/privacy`
+  pull disabled; the LLM coach is one admin model — Gemma 4 31B on ragarenn —
+  opened only to the addresses in `COACH_LLM_EMAILS`, with a deterministic
+  red-flag guard; the local `ollama` service stays dormant behind the
+  `local-model` profile for the next host — ADR-0015; the UI and `/report` are
+  bilingual EN/FR). `/privacy`
   serves the French privacy notice (`docs/privacy/NOTICE.fr.md`, copied into the
   image). An athlete can grant a named coach address read-only access to an
   allow-listed training summary (ADR-0014); the coach sees a roster from
@@ -151,9 +153,11 @@ Deployment contract: `docs/adr/0010-multi-user-deployment.md` (workspaces),
   and **sedentary days** — never medical or dietary prescriptions.
 - 🤖 **Assistant coach (optional)**: rule-based insight cards that always work
   offline, plus a conversational coach powered by a local Ollama model or any
-  OpenAI-compatible endpoint (on the hosted server: one local model on the mini,
-  allow-listed, and silent over active pain or a sharp load increase). The LLM
-  only receives compact derived metrics — never your GPS coordinates.
+  OpenAI-compatible endpoint (on the hosted server: one admin model — Gemma 4
+  31B on ragarenn — allow-listed, and silent over active pain or a sharp load
+  increase; the derived metrics and recent notes text go to that provider). The
+  LLM only receives compact derived metrics and notes text — never your GPS
+  coordinates.
 
 **Sharing with a coach (hosted server mode)**
 - 🤝 **Athlete-granted coach roster**: an athlete grants a named coach email

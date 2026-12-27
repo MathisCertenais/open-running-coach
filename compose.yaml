@@ -22,17 +22,23 @@ services:
       COACH_MODE: server
       COACH_DATA_ROOT: /data
       IDENTITY_HEADER: Cf-Access-Authenticated-User-Email
-      # ADR-0015: one admin-configured local model, opened only to the
-      # addresses listed in the host .env (comma-separated). Empty disables it.
-      COACH_LLM_SERVER_MODEL: ollama-mini
+      # ADR-0015: one admin-configured model, opened only to the addresses
+      # listed in the host .env (comma-separated). Empty disables the coach.
+      # Active backend: Gemma 4 31B on ragarenn (key in the host .env).
+      COACH_LLM_SERVER_MODEL: ${COACH_LLM_SERVER_MODEL:-gemma-4-31b}
       COACH_LLM_EMAILS: ${COACH_LLM_EMAILS:-}
+      GEMMA_API_KEY: ${GEMMA_API_KEY:-}
     networks:
       - internal
     # No ports. Deliberately absent: nothing reaches this container except the
     # tunnel, on the private network below.
 
   ollama:
-    # Local CPU inference for the hosted coach (ADR-0015). No GPU on the mini.
+    # Local CPU inference for the hosted coach (ADR-0015). Dormant by default:
+    # the 2014 mini measured ~4 min per call, so it only starts with the
+    # `local-model` profile (tests on the next host, switch
+    # COACH_LLM_SERVER_MODEL to ollama-mini at the same time).
+    profiles: ["local-model"]
     image: ollama/ollama:0.40.26
     restart: unless-stopped
     environment:

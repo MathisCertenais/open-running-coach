@@ -62,19 +62,21 @@ athlete made, and the athlete sees a grant that is never read and can revoke it.
       │  HTTPS → Cloudflare edge → tunnel → app container
       ▼
   app container
-      │  snapshot of derived metrics (no GPS track) built in memory
+      │  snapshot of derived metrics + recent notes text (no GPS track) in memory
       │  active pain or sharp load increase? ── yes → deterministic refusal, no call
-      │  no → POST http://ollama:11434/v1/chat/completions
+      │  no → POST https://ragarenn.eskemm-numerique.fr/sso/ch@t/api/chat/completions
       ▼
-  ollama container (same mini, private network, no outbound call)
-      │  local model gemma3:4b, CPU only
+  ragarenn — remote model Gemma 4 31B (third-party processor), key GEMMA_API_KEY
+      │
       ▼
-  reply streamed back to the browser; nothing is stored server-side
+  reply returned to the browser; nothing is stored server-side
 ```
 
-The model runs on the same machine as the app: no prompt, metric or note leaves
-the mini for the coach, and there is no API key. Keeping the conversation is the
-browser's memory only. Clearing `COACH_LLM_EMAILS` closes the coach again.
+With the remote backend the prompt content (derived metrics, recent notes text,
+the athlete's question) leaves the mini for ragarenn; the GPS track never does.
+The model registry and wger stay closed. The compose `ollama` service and the
+`ollama-mini` entry stay dormant behind the `local-model` profile for the next
+host. Clearing `COACH_LLM_EMAILS` closes the coach again.
 
 ## Public vitrine
 
@@ -103,7 +105,7 @@ same Access session as the rest of the app and reads no workspace data.
 | Markers | weight, shoes, goals, plans, sessions, supplements | `coach.db` | the account owner, server owner — never a coach |
 | Nutrition and workouts | CSV/JSON imports from the phone | `data/nutrition/`, `data/workout/` | the account owner, server owner — never a coach |
 | Coach view | allow-listed projection computed per request: name, shared since, last run date, 7-day runs and distance, CTL/ATL/TSB, ACWR and band, rolling easy share, derived flags, optional pain flag and count (only when the athlete opted in), last 10 activity rows without id | not stored in the coach's workspace | the granted coach, while the grant is active |
-| Coach prompt (ephemeral) | derived metrics snapshot and the athlete's question, sent to the local model | in memory only, never written to disk | the app container and the `ollama` container on the same mini; only for allow-listed identities |
+| Coach prompt (ephemeral) | derived metrics snapshot including recent notes text, and the athlete's question, sent to the model | in memory only, never written to disk | the app container; ragarenn as processor when the remote model is active; only for allow-listed identities |
 
 Pain and injury entries make part of this dataset health data under article 9 of
 the GDPR. The project therefore treats **all** of it as sensitive, including the
@@ -115,7 +117,8 @@ GPS tracks.
 | --- | --- | --- |
 | Cloudflare | TLS traffic, identity, connection metadata | every request |
 | OpenStreetMap tile servers | the visitor's IP, the viewed area and zoom | when a map is displayed |
-| Nothing else | — | the coach runs on the local `ollama` container of the same host (no third party, no key) and the wger pull stays disabled in server mode |
+| ragarenn (`ragarenn.eskemm-numerique.fr`) | derived metrics snapshot including recent notes text, the question, and the reply in transit | only when an allow-listed identity sends a coach message (remote model Gemma 4 31B) |
+| Nothing else | — | the wger pull stays disabled in server mode; the local `ollama` backend is dormant (`local-model` profile) and would make no outbound call |
 
 No analytics, no crash reporting, no licence check, no backup to a third-party
 service. A coach the athlete granted reads the allow-listed projection inside the

@@ -260,11 +260,11 @@ avec un coach ».
 
 Add a `.env` file at the project root (see `.env.example`) with a local Ollama
 or an OpenAI-compatible endpoint, then restart. Without it, the insight cards
-still work offline. In hosted server mode (pilot) the AI coach runs on one local
-model of the mini and only opens to the accounts the administrator lists in
-`COACH_LLM_EMAILS`; other accounts see no Coach tab. It stays silent and points
-to the deterministic cards when you have an active pain episode or a sharp load
-increase.
+still work offline. In hosted server mode (pilot) the AI coach uses a remote
+model (Gemma 4 31B on ragarenn) and only opens to the accounts the administrator
+lists in `COACH_LLM_EMAILS`; other accounts see no Coach tab. It stays silent
+and points to the deterministic cards when you have an active pain episode or a
+sharp load increase.
 
 ## 10. Backup
 

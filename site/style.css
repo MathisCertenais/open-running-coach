@@ -1010,7 +1010,8 @@ body:has(.zoom[open]) {
 #zs-2:checked ~ .zoom-bars .zbar-2,
 #zs-3:checked ~ .zoom-bars .zbar-3,
 #zs-4:checked ~ .zoom-bars .zbar-4,
-#zs-5:checked ~ .zoom-bars .zbar-5 {
+#zs-5:checked ~ .zoom-bars .zbar-5,
+#zs-6:checked ~ .zoom-bars .zbar-6 {
   display: flex;
 }
 
@@ -1019,7 +1020,8 @@ body:has(.zoom[open]) {
 #zs-2:focus-visible ~ .zoom-bars .zbar-2,
 #zs-3:focus-visible ~ .zoom-bars .zbar-3,
 #zs-4:focus-visible ~ .zoom-bars .zbar-4,
-#zs-5:focus-visible ~ .zoom-bars .zbar-5 {
+#zs-5:focus-visible ~ .zoom-bars .zbar-5,
+#zs-6:focus-visible ~ .zoom-bars .zbar-6 {
   outline: 3px solid var(--ring);
   outline-offset: -4px;
   border-radius: 14px;
@@ -1072,7 +1074,8 @@ body:has(.zoom[open]) {
 #zs-2:checked ~ .zslide-2,
 #zs-3:checked ~ .zslide-3,
 #zs-4:checked ~ .zslide-4,
-#zs-5:checked ~ .zslide-5 {
+#zs-5:checked ~ .zslide-5,
+#zs-6:checked ~ .zslide-6 {
   display: flex;
 }
 

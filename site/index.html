@@ -291,6 +291,15 @@
             </button>
             <figcaption><strong>Plus.</strong> Nutrition, statistiques, records, carte de chaleur et réglages.</figcaption>
           </figure>
+          <figure class="shot">
+            <button type="button" class="shot-zoom" commandfor="zoom" command="show-modal" aria-haspopup="dialog" aria-label="Agrandir la capture du coach IA">
+              <span class="phone">
+                <img src="/assets/screens/coach.webp" width="780" height="1688" loading="lazy" alt="Écran Coach de Coach Running : une conversation avec le coach IA — question « Que faire cette semaine ? » et réponse structurée en évaluation, séances de la semaine et point de vigilance.">
+              </span>
+              <span class="shot-pill" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 7.9v5.2M7.9 10.5h5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Agrandir</span>
+            </button>
+            <figcaption><strong>Le coach.</strong> Une conversation qui lit tes chiffres : quoi faire cette semaine, pourquoi ta charge change, ton équilibre 80/20.</figcaption>
+          </figure>
         </div>
 
         <dialog id="zoom" class="zoom" aria-labelledby="zoom-title">
@@ -303,39 +312,47 @@
           <input class="zr" type="radio" name="zoom-slide" id="zs-3" aria-label="Capture Coaching">
           <input class="zr" type="radio" name="zoom-slide" id="zs-4" aria-label="Capture Importer">
           <input class="zr" type="radio" name="zoom-slide" id="zs-5" aria-label="Capture Plus">
+          <input class="zr" type="radio" name="zoom-slide" id="zs-6" aria-label="Capture du coach IA">
           <div class="zoom-bars">
             <div class="zbar zbar-1">
-              <p class="zoom-count">1 / 5</p>
+              <p class="zoom-count">1 / 6</p>
               <div class="zbar-nav">
-                <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+                <label class="zoom-btn" for="zs-6"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
                 <label class="zoom-btn" for="zs-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
               </div>
             </div>
             <div class="zbar zbar-2">
-              <p class="zoom-count">2 / 5</p>
+              <p class="zoom-count">2 / 6</p>
               <div class="zbar-nav">
                 <label class="zoom-btn" for="zs-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
                 <label class="zoom-btn" for="zs-3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
               </div>
             </div>
             <div class="zbar zbar-3">
-              <p class="zoom-count">3 / 5</p>
+              <p class="zoom-count">3 / 6</p>
               <div class="zbar-nav">
                 <label class="zoom-btn" for="zs-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
                 <label class="zoom-btn" for="zs-4"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
               </div>
             </div>
             <div class="zbar zbar-4">
-              <p class="zoom-count">4 / 5</p>
+              <p class="zoom-count">4 / 6</p>
               <div class="zbar-nav">
                 <label class="zoom-btn" for="zs-3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
                 <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
               </div>
             </div>
             <div class="zbar zbar-5">
-              <p class="zoom-count">5 / 5</p>
+              <p class="zoom-count">5 / 6</p>
               <div class="zbar-nav">
                 <label class="zoom-btn" for="zs-4"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+                <label class="zoom-btn" for="zs-6"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+              </div>
+            </div>
+            <div class="zbar zbar-6">
+              <p class="zoom-count">6 / 6</p>
+              <div class="zbar-nav">
+                <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
                 <label class="zoom-btn" for="zs-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
               </div>
             </div>
@@ -359,8 +376,8 @@
               </ol>
             </figure>
             <div class="zoom-foot">
-              <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
-              <span class="zoom-count" aria-hidden="true">1 / 5</span>
+              <label class="zoom-btn" for="zs-6"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+              <span class="zoom-count" aria-hidden="true">1 / 6</span>
               <label class="zoom-btn" for="zs-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
             </div>
           </section>
@@ -382,7 +399,7 @@
             </figure>
             <div class="zoom-foot">
               <label class="zoom-btn" for="zs-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
-              <span class="zoom-count" aria-hidden="true">2 / 5</span>
+              <span class="zoom-count" aria-hidden="true">2 / 6</span>
               <label class="zoom-btn" for="zs-3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
             </div>
           </section>
@@ -406,7 +423,7 @@
             </figure>
             <div class="zoom-foot">
               <label class="zoom-btn" for="zs-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
-              <span class="zoom-count" aria-hidden="true">3 / 5</span>
+              <span class="zoom-count" aria-hidden="true">3 / 6</span>
               <label class="zoom-btn" for="zs-4"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
             </div>
           </section>
@@ -422,7 +439,7 @@
             </figure>
             <div class="zoom-foot">
               <label class="zoom-btn" for="zs-3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
-              <span class="zoom-count" aria-hidden="true">4 / 5</span>
+              <span class="zoom-count" aria-hidden="true">4 / 6</span>
               <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
             </div>
           </section>
@@ -438,7 +455,23 @@
             </figure>
             <div class="zoom-foot">
               <label class="zoom-btn" for="zs-4"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
-              <span class="zoom-count" aria-hidden="true">5 / 5</span>
+              <span class="zoom-count" aria-hidden="true">5 / 6</span>
+              <label class="zoom-btn" for="zs-6"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
+            </div>
+          </section>
+          <section class="zslide zslide-6" aria-label="Capture du coach IA agrandie">
+            <p class="zoom-hint"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fais défiler pour voir tout l'écran</p>
+            <figure class="zoom-figure">
+              <span class="phone zoom-phone">
+                <span class="zoom-screen">
+                  <img src="/assets/screens/coach.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Écran Coach de Coach Running : une conversation avec le coach IA — question « Que faire cette semaine ? » et réponse structurée en évaluation, séances de la semaine et point de vigilance.">
+                </span>
+              </span>
+              <figcaption><strong>Le coach.</strong> Une conversation qui lit tes chiffres : quoi faire cette semaine, pourquoi ta charge change, ton équilibre 80/20.</figcaption>
+            </figure>
+            <div class="zoom-foot">
+              <label class="zoom-btn" for="zs-5"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran précédent</span></label>
+              <span class="zoom-count" aria-hidden="true">6 / 6</span>
               <label class="zoom-btn" for="zs-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Écran suivant</span></label>
             </div>
           </section>

@@ -661,7 +661,7 @@ def test_guides_are_lighter_than_the_landing_page() -> None:
 # ---------------------------------------------------------------------------
 # Gallery zoom: single modal <dialog>, invoker commands, radio slides, highlights
 # ---------------------------------------------------------------------------
-GALLERY_SLUGS = ["today", "activity", "coaching", "import", "more"]
+GALLERY_SLUGS = ["today", "activity", "coaching", "import", "more", "coach"]
 SCREENS_DIR = SITE / "assets" / "screens"
 GALLERY_WORDS = {
     "index.html": {
@@ -687,8 +687,8 @@ GALLERY_IMAGE_PREFIX = {
 }
 # Slides that carry numbered highlight zones and their text legend.
 HIGHLIGHT_COUNTS = {
-    "index.html": {"today": 3, "activity": 2, "coaching": 3, "import": 0, "more": 0},
-    "en/index.html": {"today": 3, "activity": 2, "coaching": 3, "import": 0, "more": 0},
+    "index.html": {"today": 3, "activity": 2, "coaching": 3, "import": 0, "more": 0, "coach": 0},
+    "en/index.html": {"today": 3, "activity": 2, "coaching": 3, "import": 0, "more": 0, "coach": 0},
 }
 
 
@@ -887,6 +887,8 @@ def test_gallery_zoom_css_keeps_the_accessibility_guards() -> None:
     assert "#zs-1:checked ~ .zoom-bars .zbar-1" in css
     assert "#zs-1:checked ~ .zslide-1" in css
     assert "#zs-5:checked ~ .zslide-5" in css
+    assert "#zs-6:checked ~ .zslide-6" in css
+    assert "#zs-6:checked ~ .zoom-bars .zbar-6" in css
     assert "#zs-1:focus-visible ~ .zoom-bars .zbar-1" in css
     assert ".shot-zoom:focus-visible" in css
     assert "outline: 3px solid var(--ring)" in css

@@ -65,6 +65,7 @@ from .config import (
     UPLOAD_MAX_BYTES,
     WGER_TOKEN_ENV,
     is_server_mode,
+    llm_allowed_for,
 )
 from .connectors import wger_api
 from .dates import local_date, local_today
@@ -92,17 +93,20 @@ logger = logging.getLogger("coach")
 # gating in one place instead of decorating every handler. The API docs belong
 # to the same list: the schema describes routes a hosted visitor cannot use,
 # and is not even built in that mode.
-_SERVER_DISABLED_PATHS = frozenset(
+#
+# Exception (ADR-0015): the coach chat routes are opened per identity when the
+# address is in the admin allow-list (COACH_LLM_EMAILS), pointing at the one
+# local model configured by the administrator. The model registry and wger
+# stay closed: they write .env and accept per-user secrets.
+_SERVER_DISABLED_PATHS = frozenset({"/docs", "/redoc", "/openapi.json"})
+_SERVER_DISABLED_PREFIXES = ("/api/coaching/models", "/api/wger/")
+_SERVER_COACH_PATHS = frozenset(
     {
         "/api/coaching/chat",
         "/api/coaching/chat/status",
         "/api/coaching/review",
-        "/docs",
-        "/redoc",
-        "/openapi.json",
     }
 )
-_SERVER_DISABLED_PREFIXES = ("/api/coaching/models", "/api/wger/")
 
 # Account routes describe a hosted identity: they do not exist for the
 # single-user local app. Coach roster sharing does the same (ADR-0014).
@@ -206,7 +210,7 @@ async def resolve_workspace(request: Request, call_next):
 
     identity_token = set_current_identity(identity)
     try:
-        if _is_server_disabled(request.url.path):
+        if _is_server_disabled(request.url.path, identity):
             return _not_found()
         workspace = workspace_for(identity)
         token = set_current_workspace(workspace)
@@ -225,9 +229,13 @@ def _not_found() -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": "Not found"})
 
 
-def _is_server_disabled(path: str) -> bool:
-    """True for a route this deployment mode does not offer."""
-    return path in _SERVER_DISABLED_PATHS or path.startswith(_SERVER_DISABLED_PREFIXES)
+def _is_server_disabled(path: str, identity: str = "") -> bool:
+    """True for a route this deployment mode does not offer this identity."""
+    if path in _SERVER_DISABLED_PATHS or path.startswith(_SERVER_DISABLED_PREFIXES):
+        return True
+    if path in _SERVER_COACH_PATHS:
+        return not llm_allowed_for(identity)
+    return False
 
 
 def _is_local_disabled(path: str) -> bool:
@@ -1647,6 +1655,9 @@ def api_coaching_chat(payload: CoachChatPayload) -> dict:
     if not message:
         raise HTTPException(status_code=400, detail="Empty message.")
     snapshot = _coach_snapshot()
+    blocked = coaching.coach_block_reasons(snapshot)
+    if blocked:
+        return {"blocked": blocked}
     try:
         reply = coach_llm.chat(
             snapshot,
@@ -1670,6 +1681,9 @@ def api_coaching_review(payload: Optional[CoachReviewPayload] = None) -> dict:
     if not coach_llm.llm_configured(model_id):
         raise HTTPException(status_code=503, detail="This AI model is not configured.")
     snapshot = _coach_snapshot()
+    blocked = coaching.coach_block_reasons(snapshot)
+    if blocked:
+        return {"blocked": blocked}
     try:
         review = coach_llm.review(snapshot, model_id)
     except coach_llm.LLMError as exc:
@@ -2319,19 +2333,25 @@ def api_reload() -> dict:
 
 
 @app.get("/")
-def index(lang: str = "en") -> HTMLResponse:
+def index(request: Request, lang: str = "en") -> HTMLResponse:
     """Serve the single page, stamped with the deployment mode (ADR-0010).
 
     The frontend needs the mode to hide the coach and connector surfaces, and a
     data attribute on the document costs neither an endpoint nor a build step.
-    ``?lang=fr`` stamps ``<html lang="fr">`` server-side so the language is
-    testable without executing JavaScript (ADR-0011); the script resolves the
-    browser and stored choice at runtime.
+    ``data-coach="on"`` marks a hosted identity allowed to use the local coach
+    (ADR-0015). ``?lang=fr`` stamps ``<html lang="fr">`` server-side so the
+    language is testable without executing JavaScript (ADR-0011); the script
+    resolves the browser and stored choice at runtime.
     """
     html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
     html = _with_version(html, _shell_version())
     if is_server_mode():
         html = html.replace('data-mode="local"', 'data-mode="server"', 1)
+        identity = request.headers.get(IDENTITY_HEADER, "")
+        if llm_allowed_for(identity):
+            html = html.replace(
+                'data-mode="server"', 'data-mode="server" data-coach="on"', 1
+            )
     if report_mod.resolve_lang(lang) == "fr":
         html = html.replace('<html lang="en"', '<html lang="fr"', 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})

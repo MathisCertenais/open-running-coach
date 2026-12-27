@@ -176,7 +176,7 @@ docker compose up -d --build</code></pre>
           <li>A named volume <code>coach-data</code> mounted on <code>/data</code>, a non-root user and a read-only root filesystem.</li>
         </ul>
         <p>Cloudflare must route a public hostname to <code>http://app:8000</code> and protect it with an Access policy (one-time PIN by email) listing the invited addresses. The tunnel token is secret: it lives in <code>.env</code> (mode 600), never in git or in the image.</p>
-        <p>Each verified email gets its own workspace, <code>data/users/&lt;sha256(email)&gt;</code>, holding its own <code>coach.db</code> and <code>data/</code> folders. Server mode disables the AI coach, the model registry, the wger pull and the API docs; the account export, deletion and coach roster sharing exist only in server mode. The compose file requires <code>TUNNEL_TOKEN</code> even if you only want the app service, and the image is built for server mode: for a single user, local mode is simpler.</p>
+        <p>Each verified email gets its own workspace, <code>data/users/&lt;sha256(email)&gt;</code>, holding its own <code>coach.db</code> and <code>data/</code> folders. In server mode the model registry, the wger pull and the API docs stay disabled; the AI coach is only open to the addresses the administrator lists, on a single local model (ADR-0015). The account export, deletion and coach roster sharing exist only in server mode. The compose file requires <code>TUNNEL_TOKEN</code> even if you only want the app service, and the image is built for server mode: for a single user, local mode is simpler.</p>
 
         <h2>Data folders</h2>
         <div class="table-wrap">
@@ -221,8 +221,8 @@ docker compose up -d --build</code></pre>
           </table>
         </div>
 
-        <h2>Optional AI coach: local mode only</h2>
-        <p>The conversational coach is opt-in and never required: the app works fully offline. Configure models in <code>models.json</code> and keys in <code>.env</code> or the environment, or use a local Ollama endpoint. Only derived metrics and the text of your notes are sent — never your GPS track. The AI coach is disabled in server mode.</p>
+        <h2>Optional AI coach: local or an allow-listed local model</h2>
+        <p>The conversational coach is opt-in and never required: the app works fully offline. Configure models in <code>models.json</code> and keys in <code>.env</code> or the environment, or use a local Ollama endpoint. Only derived metrics and the text of your notes are sent — never your GPS track. In server mode it runs on a local model of the machine and is only open to the addresses in <code>COACH_LLM_EMAILS</code>; it stays silent over active pain or a sharp load increase.</p>
 
         <h2>Licence and privacy</h2>
         <p>Coach Running is released under <strong>AGPL-3.0</strong>: you may use, study, modify and redistribute it, provided derivative works stay under the same licence. Local mode stores everything on your machine and collects nothing. The reference hosted setup stores each user's data in an encrypted directory (LUKS disk) and relies on the <a href="/en/privacy">privacy notice</a> published with the app.</p>

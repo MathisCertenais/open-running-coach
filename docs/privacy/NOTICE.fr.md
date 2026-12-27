@@ -89,8 +89,11 @@ responsable du traitement de tes données reste l'administrateur du serveur.
   affichée, quand une carte s'affiche.
 - Le coach que tu as désigné lit tes indicateurs partagés ici même, avec son
   compte ; rien n'est copié ailleurs.
-- Rien d'autre. Le coach par intelligence artificielle et la synchronisation wger
-  sont désactivés sur ce serveur.
+- Le coach par intelligence artificielle, quand ton compte y a accès, tourne sur
+  un modèle installé sur ce même serveur : les indicateurs dérivés nécessaires à
+  ta question lui sont transmis sur la machine, sans partir vers un tiers, et ne
+  sont pas enregistrés. La synchronisation wger reste désactivée sur ce serveur.
+- Rien d'autre.
 
 ## Combien de temps
 

@@ -1884,6 +1884,24 @@ def build_snapshot(
     return snapshot
 
 
+def coach_block_reasons(snapshot: dict) -> list[str]:
+    """Deterministic red flags that disable the LLM coach for this snapshot.
+
+    ADR-0015: the coach never answers over an active pain episode or a sharp
+    load increase. Those situations have deterministic insight cards; the
+    model's strongest failure mode in the benchmark was answering anyway.
+    Returns stable reason codes for the UI to localise.
+    """
+    reasons: list[str] = []
+    episodes = (snapshot.get("injuries") or {}).get("episodes") or []
+    if any(episode.get("active") for episode in episodes):
+        reasons.append("active_pain")
+    band = (snapshot.get("load_change") or {}).get("band")
+    if band == "sharp_increase":
+        reasons.append("sharp_increase")
+    return reasons
+
+
 def _key_facts(snapshot: dict) -> list[str]:
     """Unambiguous, pre-formatted facts to reduce LLM misreadings."""
     facts: list[str] = []

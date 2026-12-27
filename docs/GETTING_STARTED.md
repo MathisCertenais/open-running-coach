@@ -80,8 +80,9 @@ because low daily movement is associated with poorer recovery.
 ## 7. AI coach (optional)
 
 The app works fully offline. For the conversational coach, add a `.env` with a
-local Ollama or an OpenAI-compatible endpoint (see `docs/DEPLOYMENT.md`). The AI
-coach is disabled in the hosted pilot mode; the insight cards still work.
+local Ollama or an OpenAI-compatible endpoint (see `docs/DEPLOYMENT.md`). In the
+hosted pilot mode it runs on a local model of the mini, only for accounts the
+administrator allows (ADR-0015); the insight cards always work.
 
 ## Where your data lives
 

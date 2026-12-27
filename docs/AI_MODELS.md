@@ -216,6 +216,24 @@ the header is a routing hint, not a credential.
 Ollama needs no key. It is registered in `models.json` as `ollama-local`
 (`http://127.0.0.1:11434/v1`). Keep it as a private/offline fallback.
 
+## Hosted coach (ADR-0015)
+
+The hosted deployment runs one local model in the compose `ollama` service.
+`models.json` carries it as `ollama-mini` (`gemma3:4b`,
+`http://ollama:11434/v1`, no key, `tools: 3`, `maxTokens: 900`,
+`timeout_s: 300`, `"serverOnly": true`). In server mode only that entry is
+offered and `models.local.json` is ignored; in local mode the entry is hidden
+from the selector but stays resolvable for the benchmark harness. The chat
+routes open only to the addresses in the host `.env` `COACH_LLM_EMAILS`
+(comma-separated, empty = closed), checked against the tunnel identity. The
+deterministic guard returns `{"blocked": ["active_pain" | "sharp_increase"]}`
+without calling the model when the snapshot has an active pain episode or a
+sharp load increase; the UI localises those codes from `i18n.js`.
+
+A `timeout_s` field on any model entry now sets that model's HTTP timeout;
+without it the global `COACH_LLM_TIMEOUT_S` applies. A single-label host such as
+`ollama` counts as a local (keyless) endpoint.
+
 ## Evaluating models
 
 Picking between the models you registered is a measurement, not an opinion. The

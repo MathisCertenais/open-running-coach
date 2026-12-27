@@ -77,6 +77,10 @@ const METRIC_LABELS = {
 // mode has no per-user secrets, so the LLM coach and the wger connector are
 // not offered at all.
 const SERVER_MODE = document.documentElement.dataset.mode === "server";
+// Hosted identities allowed to use the local coach carry data-coach="on"
+// (ADR-0015). Local mode always offers the coach.
+const COACH_ENABLED =
+  !SERVER_MODE || document.documentElement.dataset.coach === "on";
 
 function applyMode() {
   if (!SERVER_MODE) return;
@@ -94,16 +98,18 @@ function applyMode() {
   setServerCopy("#drop-running-hint", t("import.running.hint_server"));
   setServerCopy("#drop-nutrition-hint", t("import.nutrition.hint_server"));
   setServerCopy("#drop-workout-hint", t("import.workout.hint_server"));
-  document.querySelectorAll('#coaching-tabs [data-ctab="coach"]').forEach((tab) => {
-    tab.remove();
-  });
-  const homeChat = $("#home-chat-panel");
-  if (homeChat) homeChat.classList.add("hidden");
+  if (!COACH_ENABLED) {
+    document.querySelectorAll('#coaching-tabs [data-ctab="coach"]').forEach((tab) => {
+      tab.remove();
+    });
+    const homeChat = $("#home-chat-panel");
+    if (homeChat) homeChat.classList.add("hidden");
+  }
   const wgerPanel = $("#wger-panel");
   if (wgerPanel) wgerPanel.classList.add("hidden");
   const rosterRow = $("#more-roster-row");
   if (rosterRow) rosterRow.classList.remove("hidden");
-  if (state.coachingTab === "coach") state.coachingTab = "fitness";
+  if (!COACH_ENABLED && state.coachingTab === "coach") state.coachingTab = "fitness";
 }
 
 /* ----------------------------- Helpers ---------------------------- */
@@ -1832,7 +1838,7 @@ async function loadCoaching() {
 function renderCoachingTab() {
   // Keep the tab buttons in sync when the tab is set programmatically
   // (e.g. from the Today "Details" link).
-  if (SERVER_MODE && state.coachingTab === "coach") state.coachingTab = "fitness";
+  if (!COACH_ENABLED && state.coachingTab === "coach") state.coachingTab = "fitness";
   let activeBtn = null;
   document.querySelectorAll("#coaching-tabs .tab-btn").forEach((b) => {
     const active = b.dataset.ctab === state.coachingTab;
@@ -2982,7 +2988,7 @@ const COACH_SUGGESTIONS_I18N = [
 function renderChatPanel(hostId, prefix) {
   const host = document.getElementById(hostId);
   if (!host) return;
-  if (SERVER_MODE) return;
+  if (!COACH_ENABLED) return;
   host.innerHTML = `
     <div class="coach-status" id="${prefix}-status">${esc(t("coach.status_checking"))}</div>
     <div class="coach-model-row">
@@ -3060,6 +3066,26 @@ function addChatThinking(prefix) {
   return addChatBubble(prefix, "assistant thinking", t("coach.thinking"));
 }
 
+// Deterministic guard (ADR-0015): the server refuses to call the model over
+// active pain or a sharp load increase and returns stable reason codes.
+function coachBlockedText(reasons) {
+  const lines = [t("coach.blocked_title")];
+  const byCode = {
+    active_pain: () => t("coach.blocked_active_pain"),
+    sharp_increase: () => t("coach.blocked_sharp_increase"),
+  };
+  let known = false;
+  (reasons || []).forEach((code) => {
+    const render = byCode[code];
+    if (render) {
+      known = true;
+      lines.push(`- ${render()}`);
+    }
+  });
+  if (!known) lines.push(`- ${t("coach.blocked_generic")}`);
+  return lines.join("\n");
+}
+
 function renderCoachText(text) {
   const safe = esc(text || "");
   const lines = safe.split(/\r?\n/);
@@ -3095,13 +3121,17 @@ async function loadChatStatus(prefix, preferredId = null) {
     const select = document.getElementById(prefix + "-model");
     const chatModels = (status.models || []).filter((m) => (m.roles || []).includes("chat"));
     if (select) {
+      // Hosted mode offers one admin model: no registry, no "new model" entry.
       select.innerHTML =
         chatModels
           .map((m) => {
             const missing = m.configured ? "" : ` ${t("coach.missing_key")}`;
             return `<option value="${esc(m.id)}"${m.configured ? "" : " disabled"}>${esc(m.name)}${missing}</option>`;
           })
-          .join("") + `<option value="${NEW_MODEL_VALUE}">${esc(t("coach.new_model"))}</option>`;
+          .join("") +
+        (COACH_ENABLED && !SERVER_MODE
+          ? `<option value="${NEW_MODEL_VALUE}">${esc(t("coach.new_model"))}</option>`
+          : "");
       const stored = preferredId || localStorage.getItem("coachModel");
       const preferred =
         chatModels.find((m) => m.id === stored && m.configured) ||
@@ -3143,6 +3173,14 @@ function selectedChatModel(prefix) {
 }
 
 function updateModelButtons(prefix) {
+  // The hosted model registry is closed (ADR-0015): nothing to edit or delete.
+  if (SERVER_MODE) {
+    ["edit", "delete", "restore"].forEach((kind) => {
+      const btn = document.getElementById(`${prefix}-model-${kind}`);
+      if (btn) btn.classList.add("hidden");
+    });
+    return;
+  }
   const model = selectedChatModel(prefix);
   ["edit", "delete"].forEach((kind) => {
     const btn = document.getElementById(`${prefix}-model-${kind}`);
@@ -3349,6 +3387,10 @@ async function sendChatFrom(prefix, text) {
       addChatBubble(prefix, "assistant", "⚠️ " + serverError(data.detail, "coach.unavailable"));
       return;
     }
+    if (data.blocked) {
+      addChatBubble(prefix, "assistant", coachBlockedText(data.blocked));
+      return;
+    }
     addChatBubble(prefix, "assistant", data.reply);
     state.chatHistory.push({ role: "assistant", content: data.reply });
   } catch (err) {
@@ -3376,6 +3418,10 @@ async function chatReviewFrom(prefix) {
     if (thinking) thinking.remove();
     if (!res.ok) {
       addChatBubble(prefix, "assistant", "⚠️ " + serverError(data.detail, "coach.unavailable"));
+      return;
+    }
+    if (data.blocked) {
+      addChatBubble(prefix, "assistant", coachBlockedText(data.blocked));
       return;
     }
     addChatBubble(prefix, "assistant", data.review);

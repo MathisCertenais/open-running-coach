@@ -260,9 +260,11 @@ avec un coach ».
 
 Add a `.env` file at the project root (see `.env.example`) with a local Ollama
 or an OpenAI-compatible endpoint, then restart. Without it, the insight cards
-still work offline. In hosted server mode (pilot) the AI coach is disabled: the
-Coach tab is hidden and the chat endpoints are unavailable; the insight cards
-still work.
+still work offline. In hosted server mode (pilot) the AI coach runs on one local
+model of the mini and only opens to the accounts the administrator lists in
+`COACH_LLM_EMAILS`; other accounts see no Coach tab. It stays silent and points
+to the deterministic cards when you have an active pain episode or a sharp load
+increase.
 
 ## 10. Backup
 
@@ -288,7 +290,7 @@ still work.
 - **A Strava ZIP is refused as too large**: unzip it and import only the
   `activities` folder in several ZIPs.
 - **The AI coach says "not configured"**: check `.env` and restart. In hosted
-  mode the AI coach is disabled.
+  mode the coach is only open to the addresses in `COACH_LLM_EMAILS`.
 - **The page does not open**: the app prints the URL; open it manually.
 
 > Coach Running is a training tool, not a medical device.

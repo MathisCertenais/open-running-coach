@@ -176,7 +176,7 @@ docker compose up -d --build</code></pre>
           <li>Un volume nommé <code>coach-data</code> monté sur <code>/data</code>, un utilisateur non root et un système de fichiers racine en lecture seule.</li>
         </ul>
         <p>Cloudflare doit router un nom d'hôte public vers <code>http://app:8000</code> et le protéger par une politique Access (code à usage unique par email) listant les adresses invitées. Le jeton du tunnel est secret : il vit dans <code>.env</code> (mode 600), jamais dans git ni dans l'image.</p>
-        <p>Chaque adresse vérifiée obtient son propre espace, <code>data/users/&lt;sha256(email)&gt;</code>, avec son <code>coach.db</code> et ses dossiers <code>data/</code>. Le mode serveur désactive le coach IA, le registre de modèles, la synchronisation wger et la documentation d'API ; l'export du compte, la suppression et le partage avec un coach n'existent qu'en mode serveur. Le fichier compose exige <code>TUNNEL_TOKEN</code> même si tu ne veux que le service <code>app</code>, et l'image est construite pour le mode serveur : pour un seul utilisateur, le mode local est plus simple.</p>
+        <p>Chaque adresse vérifiée obtient son propre espace, <code>data/users/&lt;sha256(email)&gt;</code>, avec son <code>coach.db</code> et ses dossiers <code>data/</code>. En mode serveur, le registre de modèles, la synchronisation wger et la documentation d'API restent désactivés ; le coach IA, lui, n'est ouvert qu'aux adresses listées par l'administrateur, sur un modèle local unique (ADR-0015). L'export du compte, la suppression et le partage avec un coach n'existent qu'en mode serveur. Le fichier compose exige <code>TUNNEL_TOKEN</code> même si tu ne veux que le service <code>app</code>, et l'image est construite pour le mode serveur : pour un seul utilisateur, le mode local est plus simple.</p>
 
         <h2>Dossiers de données</h2>
         <div class="table-wrap">
@@ -221,8 +221,8 @@ docker compose up -d --build</code></pre>
           </table>
         </div>
 
-        <h2>Coach IA optionnel : en local seulement</h2>
-        <p>Le coach conversationnel est optionnel et jamais requis : l'app fonctionne entièrement hors ligne. Configure les modèles dans <code>models.json</code> et les clés dans <code>.env</code> ou l'environnement, ou utilise un point de terminaison Ollama local. Seules les métriques dérivées et le texte de tes notes sont envoyées — jamais ton tracé GPS. Le coach IA est désactivé en mode serveur.</p>
+        <h2>Coach IA optionnel : local ou modèle local autorisé</h2>
+        <p>Le coach conversationnel est optionnel et jamais requis : l'app fonctionne entièrement hors ligne. Configure les modèles dans <code>models.json</code> et les clés dans <code>.env</code> ou l'environnement, ou utilise un point de terminaison Ollama local. Seules les métriques dérivées et le texte de tes notes sont envoyées — jamais ton tracé GPS. En mode serveur, il tourne sur un modèle local de la machine et n'est ouvert qu'aux adresses de <code>COACH_LLM_EMAILS</code> ; il se tait en cas de douleur active ou de forte hausse de charge.</p>
 
         <h2>Licence et confidentialité</h2>
         <p>Coach Running est publié sous <strong>AGPL-3.0</strong> : tu peux l'utiliser, l'étudier, le modifier et le redistribuer, à condition que les œuvres dérivées restent sous la même licence. Le mode local stocke tout sur ta machine et ne collecte rien. L'installation hébergée de référence stocke les données de chaque utilisateur dans un répertoire chiffré (disque LUKS) et s'appuie sur la <a href="/confidentialite">notice de confidentialité</a> publiée avec l'application.</p>

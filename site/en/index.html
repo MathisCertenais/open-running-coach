@@ -97,7 +97,7 @@
           {
             "@type": "Question",
             "name": "What about artificial intelligence?",
-            "acceptedAnswer": {"@type": "Answer", "text": "It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. It is disabled on the hosted version. You never have to enable it."}
+            "acceptedAnswer": {"@type": "Answer", "text": "It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. On the hosted version it is only open to accounts the administrator allows and runs on a local model of the machine. You never have to enable it."}
           },
           {
             "@type": "Question",
@@ -458,8 +458,8 @@
           </article>
           <article class="metric metric-ai">
             <h3>Your AI coach — it reads your numbers and answers like a coach.</h3>
-            <p>Ask it why your load jumped, whether you are ready for a 10 km, or to review your week: it answers from your numbers. Local only: it receives your metrics and the text of your notes, never your GPS track. Disabled on the hosted version.</p>
-            <cite>Optional · Ollama or your API key · local only</cite>
+            <p>Ask it why your load jumped, whether you are ready for a 10 km, or to review your week: it answers from your numbers. It receives your metrics and the text of your notes, never your GPS track. Locally with Ollama or your API key; on the hosted version, reserved for accounts the administrator allows, on a local model of the machine.</p>
+            <cite>Optional · Ollama or your API key · local and allowed accounts</cite>
           </article>
           <article class="metric">
             <h3>Fitness, fatigue, form — CTL/ATL/TSB</h3>
@@ -561,7 +561,7 @@
               <li>By invitation, with sign-in by a code sent by email.</li>
               <li>Your files, notes and data are stored on the administrator's encrypted server (LUKS): a Mac mini at his home, in France.</li>
               <li>The administrator has access to the machine and can therefore technically read your data.</li>
-              <li>The AI coach is disabled.</li>
+              <li>The AI coach is only open to accounts the administrator allows and runs on the machine, with no third party.</li>
               <li>Full export and deletion from inside the app.</li>
             </ul>
           </article>
@@ -618,7 +618,7 @@ docker compose up -d --build</code></pre>
           </details>
           <details>
             <summary>What about artificial intelligence?</summary>
-            <p>It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. It is disabled on the hosted version. You never have to enable it.</p>
+            <p>It is optional: connected to a local model (Ollama) or to your own API key, it turns your metrics into explanations and a plan. In the local version, it receives your metrics and the text of your notes, never your GPS track. On the hosted version it is only open to accounts the administrator allows and runs on a local model of the machine. You never have to enable it.</p>
           </details>
           <details>
             <summary>What happens to my data?</summary>

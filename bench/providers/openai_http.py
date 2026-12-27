@@ -136,7 +136,7 @@ class OpenAIHTTPProvider:
                     AvailabilityStatus.UNKNOWN_ID,
                     f"{spec.registry_id!r} has no base URL or model",
                 )
-            if model.get("api_key") or _is_local(model["base_url"]):
+            if model.get("api_key") or _is_local(spec.base_url or model["base_url"]):
                 return Availability(AvailabilityStatus.OK)
             key_name = model.get("api_key_env") or "API key"
             return Availability(
@@ -163,10 +163,15 @@ class OpenAIHTTPProvider:
             else None
         )
         if registry_model is not None:
-            # The harness may override the timeout only; every other setting
-            # comes from models.json so the benchmark measures what the app
-            # sends.
-            model = {**registry_model, "headers": dict(request.model.headers)}
+            # The harness may override the timeout and the endpoint (e.g. a
+            # compose model reached through the mini's loopback port); every
+            # other setting comes from models.json so the benchmark measures
+            # what the app sends.
+            model = {
+                **registry_model,
+                "base_url": request.model.base_url or registry_model["base_url"],
+                "headers": dict(request.model.headers),
+            }
         elif request.model.base_url:
             # Roster-only model: the app registry does not carry it, so build
             # the same dict the app would use with its production settings.

@@ -115,10 +115,14 @@ files use the unzipped `.gpx`/`.tcx` name.
 
 ### Disabled in server mode
 
-The LLM coach, the model registry, the wger pull and every route that writes `.env`
-are disabled when `COACH_MODE=server`. They require per-user secrets, outbound
-calls to third parties and a consent story that this deployment does not have.
-They stay available in local mode.
+The model registry, the wger pull and every route that writes `.env` are disabled
+when `COACH_MODE=server`. They require per-user secrets, outbound calls to third
+parties and a consent story that this deployment does not have. They stay
+available in local mode.
+
+The LLM coach is the exception, amended by ADR-0015: it may be offered from one
+admin-configured local model to the addresses listed in `COACH_LLM_EMAILS`, with
+a deterministic red-flag guard before the model is called.
 
 ### Deletion is a filesystem operation
 

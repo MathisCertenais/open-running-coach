@@ -22,10 +22,30 @@ services:
       COACH_MODE: server
       COACH_DATA_ROOT: /data
       IDENTITY_HEADER: Cf-Access-Authenticated-User-Email
+      # ADR-0015: one admin-configured local model, opened only to the
+      # addresses listed in the host .env (comma-separated). Empty disables it.
+      COACH_LLM_SERVER_MODEL: ollama-mini
+      COACH_LLM_EMAILS: ${COACH_LLM_EMAILS:-}
     networks:
       - internal
     # No ports. Deliberately absent: nothing reaches this container except the
     # tunnel, on the private network below.
+
+  ollama:
+    # Local CPU inference for the hosted coach (ADR-0015). No GPU on the mini.
+    image: ollama/ollama:0.40.26
+    restart: unless-stopped
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - coach-ollama:/root/.ollama
+    ports:
+      # Loopback only: the benchmark harness and latency checks run from the
+      # mini host. Nothing on the LAN or the internet reaches this port.
+      - "127.0.0.1:11434:11434"
+    networks:
+      - internal
 
   tunnel:
     image: cloudflare/cloudflared:latest
@@ -43,6 +63,7 @@ services:
 
 volumes:
   coach-data:
+  coach-ollama:
 
 networks:
   internal:

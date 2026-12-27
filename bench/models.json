@@ -38,6 +38,18 @@
       "enabled": true
     },
     {
+      "key": "gemma-3-4b",
+      "label": "Gemma 3 4B (mini)",
+      "adapter": "openai_http",
+      "origin": "host-e",
+      "cohort": "production",
+      "registry_id": "ollama-mini",
+      "model": "gemma3:4b",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "pricing": { "input_per_mtok": 0.0, "output_per_mtok": 0.0 },
+      "enabled": true
+    },
+    {
       "key": "deepseek-v4.1-flash",
       "label": "DeepSeek V4.1 Flash",
       "adapter": "openai_http",

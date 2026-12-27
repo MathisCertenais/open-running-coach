@@ -75,8 +75,9 @@ The next tag will include:
 
 Ideas, not commitments:
 
-- Coach notes, feedback, plan assignment and AI summaries — only once the
-  hosted-LLM question is settled; hosted mode currently disables the LLM coach.
+- Coach notes, feedback, plan assignment and AI summaries — the hosted coach
+  itself now exists behind an allow-list on a local model (ADR-0015); these
+  derived features are still unbuilt.
 - Billing, tiers and caps: none exist.
 - Club workspace, roles, SSO: only explicit athlete-to-coach grants exist.
 - Data residency choices.
@@ -89,6 +90,7 @@ Ideas, not commitments:
   load-change ratio ([`research/04-acwr.md`](research/04-acwr.md): c-statistic
   ~0.57; random denominators reproduce odds ratios). The product is a training
   tool, not a medical device, and never diagnoses or treats injuries.
-- A **server-mode LLM coach** while it is disabled in hosted mode
-  (`COACH_MODE=server` turns it off).
+- A **server-mode LLM coach** with third-party models or per-user keys; the
+  hosted coach is one local model, allow-listed, guarded against red flags
+  (ADR-0015).
 - Tracking, ads, social graphs or telemetry in either mode.

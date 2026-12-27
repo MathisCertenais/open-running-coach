@@ -81,6 +81,11 @@ and `compose.yaml`:
 
 - `app` runs as a non-root user on a read-only root filesystem, with a named volume
   on `/data`; it publishes **no port**.
+- `ollama` runs the local coach model (`gemma3:4b`) on CPU, joins the private
+  network under `http://ollama:11434/v1`, keeps its weights in the
+  `coach-ollama` volume, and publishes its port on **loopback only**
+  (`127.0.0.1:11434`) for the benchmark harness and latency checks (ADR-0015).
+  The app talks to it only as `http://ollama:11434/v1`.
 - `tunnel` (`cloudflare/cloudflared`, `http2` transport) is the only ingress:
   Cloudflare routes `coach.mathiscertenais.com` to `http://app:8000` on the
   private compose network.
@@ -89,8 +94,13 @@ and `compose.yaml`:
   recreate the `tunnel` service. Never print or paste the token.
 - Cloudflare Access (self-hosted public hostname, One-time PIN, Allow policy on the
   invited emails, 24 h session) supplies `Cf-Access-Authenticated-User-Email`; each
-  email gets its own workspace. Server mode disables the LLM coach, the model
-  registry and the wger pull.
+  email gets its own workspace.
+- The coach (ADR-0015): server mode offers **one** admin-configured local model
+  and opens the chat routes only to the addresses listed in `COACH_LLM_EMAILS` in
+  the host `.env` (comma-separated; empty or unset = coach closed). The model
+  registry and the wger pull stay disabled for everyone. A deterministic guard
+  refuses to call the model when the workspace has an active pain episode or a
+  sharp load increase.
 - `/privacy` serves `docs/privacy/NOTICE.fr.md`; the Dockerfile copies only that
   file into the image (`.dockerignore` re-includes it), and the notice is
   reachable in both modes.
@@ -109,18 +119,22 @@ and `compose.yaml`:
   via `broadcom-sta-dkms`); its Ethernet port shows no link. SSH is used on the
   LAN; `<lan-ip>` below is the mini's LAN address (`ssh profile@<lan-ip>`).
 - **Stack**: repo cloned in `~/open-running-coach`, `.env` mode 600 with
-  `TUNNEL_TOKEN`; compose services `app` + `tunnel` (`restart: unless-stopped`,
-  no published port); volume `coach_coach-data`; per-user data in
-  `data/users/<sha256(email)>`; `COACH_TIMEZONE` defaults to `Europe/Paris`.
-  The service is up as long as the mini, the box and power are.
+  `TUNNEL_TOKEN` and `COACH_LLM_EMAILS`; compose services `app` + `tunnel` +
+  `ollama` (`restart: unless-stopped`; the only published port is
+  `127.0.0.1:11434` for the local model); volumes `coach_coach-data` and
+  `coach-ollama`; per-user data in `data/users/<sha256(email)>`; `COACH_TIMEZONE`
+  defaults to `Europe/Paris`. The service is up as long as the mini, the box and
+  power are.
 
 ### Deploy
 
 App:
 
 ```bash
-ssh profile@<lan-ip> 'cd ~/open-running-coach && git pull --ff-only && docker compose up -d --build'
+ssh profile@<lan-ip> 'cd ~/open-running-coach && git pull --ff-only && docker compose up -d --build && docker compose exec -T ollama ollama pull gemma3:4b'
 ```
+
+`ollama pull` is idempotent: a second run says the model is already present.
 
 Vitrine (from a local clone):
 

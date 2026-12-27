@@ -123,6 +123,46 @@ def test_bench_openai_adapter_passes_registry_params(monkeypatch):
     assert seen["history"] == []
 
 
+def test_bench_openai_adapter_lets_a_registry_model_override_its_endpoint(monkeypatch):
+    """The mini's compose model is resolved from models.json but called on loopback."""
+    from bench.providers.base import AvailabilityStatus
+
+    spec = make_spec(
+        "mini",
+        adapter="openai_http",
+        registry_id="ollama-mini",
+        origin="mini",
+        model="gemma3:4b",
+        base_url="http://127.0.0.1:11434/v1",
+    )
+    seen = {}
+
+    def fake_run_chat(snapshot, history, user_message, model, tool_context=None):
+        seen.update(model=model)
+        return coach_llm.ChatTrace(
+            text="ok",
+            tool_calls=(),
+            usage=None,
+            rounds=1,
+            tools_offered=0,
+            tools_dropped=False,
+            finish_reason="stop",
+            context_chars=2,
+            context_truncated=False,
+        )
+
+    monkeypatch.setattr(coach_llm, "run_chat", fake_run_chat)
+
+    provider = OpenAIHTTPProvider()
+    assert provider.availability(spec).status == AvailabilityStatus.OK
+    provider.complete(_request(spec, timeout_s=5.0))
+
+    assert seen["model"]["base_url"] == "http://127.0.0.1:11434/v1"
+    assert seen["model"]["tools"] == 3
+    assert seen["model"]["max_tokens"] == 900
+    assert seen["model"]["timeout_s"] == 5.0
+
+
 def test_bench_openai_adapter_classifies_errors(monkeypatch):
     spec = make_spec("m", adapter="openai_http", registry_id="ollama-local")
 

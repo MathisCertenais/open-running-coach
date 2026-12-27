@@ -372,6 +372,27 @@ LLM_CONTEXT_MAX_CHARS = int(os.environ.get("COACH_LLM_CONTEXT_MAX_CHARS", "14000
 # request ever reaches the model. Any explicit value gets through.
 LLM_USER_AGENT = "coach-running/1.0"
 
+# Hosted mode (ADR-0015): the server offers exactly one admin-configured local
+# model, and only to the addresses listed in COACH_LLM_EMAILS (comma-separated,
+# read from the host environment, never git). Empty = coach disabled.
+SERVER_LLM_MODEL_ID = os.environ.get("COACH_LLM_SERVER_MODEL", "ollama-mini")
+SERVER_LLM_ALLOWED_EMAILS = frozenset(
+    part.strip().lower()
+    for part in os.environ.get("COACH_LLM_EMAILS", "").split(",")
+    if part.strip()
+)
+
+
+def llm_allowed_for(identity: str) -> bool:
+    """True when this identity may use the LLM coach (ADR-0015).
+
+    Local mode has a single owner and no identity: the coach is always offered.
+    Hosted mode requires the address to appear in the admin allow-list.
+    """
+    if not is_server_mode():
+        return True
+    return (identity or "").strip().lower() in SERVER_LLM_ALLOWED_EMAILS
+
 # ---------------------------------------------------------------------------
 # Post-run feedback (subjective enrichment of a run)
 # ---------------------------------------------------------------------------

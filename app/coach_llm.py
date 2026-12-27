@@ -36,6 +36,8 @@ from .config import (
     LLM_USER_AGENT,
     LOCAL_MODELS_FILE,
     MODELS_FILE,
+    SERVER_LLM_MODEL_ID,
+    is_server_mode,
 )
 
 
@@ -143,11 +145,19 @@ REVIEW_PROMPT = (
 # Model registry
 # ---------------------------------------------------------------------------
 def _is_local(base_url: str) -> bool:
+    """True for loopback hosts and single-label names (compose service names).
+
+    ``http://ollama:11434/v1`` is the hosted deployment's local model: a
+    single-label hostname cannot be a public internet name, and the container
+    has no route to it except the private compose network (ADR-0015).
+    """
     try:
         host = urlparse(base_url).hostname or ""
     except ValueError:
         return False
-    return host in ("127.0.0.1", "localhost", "::1")
+    if host in ("127.0.0.1", "localhost", "::1"):
+        return True
+    return bool(host) and "." not in host and ":" not in host
 
 
 def _normalize(item: dict) -> dict:
@@ -173,6 +183,12 @@ def _normalize(item: dict) -> dict:
         "headers": _clean_headers(item.get("headers")),
         # true = every tool, false = none, an integer = only that many schemas.
         "tools": item.get("tools", True),
+        # Per-model request timeout; None falls back to LLM_TIMEOUT_S. A CPU
+        # local model answers far slower than a hosted API (ADR-0015).
+        "timeout_s": float(item["timeout_s"]) if item.get("timeout_s") else None,
+        # Server-only entries (e.g. the compose model) are hidden from the
+        # local selector but stay resolvable for the benchmark harness.
+        "server_only": bool(item.get("serverOnly", False)),
     }
 
 
@@ -245,6 +261,16 @@ def _load_models() -> tuple[list[dict], Optional[str]]:
     default_id: Optional[str] = None
 
     shipped = _read_json_file(MODELS_FILE)
+    if is_server_mode():
+        # ADR-0015: the hosted server offers exactly one admin-configured model
+        # and ignores models.local.json entirely (no per-user registry).
+        for item in shipped.get("models", []):
+            if not isinstance(item, dict) or not item.get("model"):
+                continue
+            if (item.get("id") or item["model"]) == SERVER_LLM_MODEL_ID:
+                model = _normalize(item)
+                return [model], model["id"]
+        return [], None
     local = _local_registry()
     local_entries, hidden = local["models"], local["hidden"]
     hidden_ids = set(hidden)
@@ -574,8 +600,17 @@ def _is_configured(model: dict) -> bool:
         return False
     if model.get("api_key"):
         return True
-    # Local servers (Ollama, LM Studio) do not need a key.
+    # Local servers (Ollama, LM Studio, the compose service) do not need a key.
     return _is_local(model["base_url"])
+
+
+def _offered(model: dict) -> bool:
+    """True when a model is shown in the selector for this deployment mode.
+
+    ``serverOnly`` entries (the hosted compose model) stay resolvable through
+    ``find_model`` for the benchmark harness but never appear in local mode.
+    """
+    return is_server_mode() or not model.get("server_only")
 
 
 def list_models() -> list[dict]:
@@ -608,6 +643,7 @@ def list_models() -> list[dict]:
             "source": source_of(m["id"]),
         }
         for m in MODELS
+        if _offered(m)
     ]
 
 
@@ -626,7 +662,9 @@ def find_model(model_id: str) -> Optional[dict]:
 
 def default_model_id() -> Optional[str]:
     candidates = [
-        m for m in MODELS if "chat" in m.get("roles", []) and _is_configured(m)
+        m
+        for m in MODELS
+        if "chat" in m.get("roles", []) and _is_configured(m) and _offered(m)
     ]
     if DEFAULT_ID:
         for m in candidates:
@@ -636,7 +674,9 @@ def default_model_id() -> Optional[str]:
 
 
 def _resolve_model(model_id: Optional[str] = None) -> Optional[dict]:
-    candidates = [m for m in MODELS if "chat" in m.get("roles", [])]
+    candidates = [
+        m for m in MODELS if "chat" in m.get("roles", []) and _offered(m)
+    ]
     if model_id:
         for m in candidates:
             if m["id"] == model_id:

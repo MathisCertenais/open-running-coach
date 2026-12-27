@@ -644,6 +644,10 @@ const I18N_DICT = {
     "coach.network_error": "Network error while contacting the coach.",
     "coach.review_prompt": "Give me a weekly review.",
     "coach.thinking": "Coach is thinking…",
+    "coach.blocked_title": "The AI coach stays silent here:",
+    "coach.blocked_active_pain": "an active pain episode is recorded. Rest, read the pain cards, and see a health professional if it persists.",
+    "coach.blocked_sharp_increase": "load rose sharply over the last 7 days. Read the load-change cards instead of asking for a session.",
+    "coach.blocked_generic": "a red flag is present. Use the deterministic cards above.",
 
     "profile.athlete": "Athlete",
     "profile.years": "years",
@@ -1596,6 +1600,10 @@ const I18N_DICT = {
     "coach.network_error": "Erreur réseau lors du contact avec le coach.",
     "coach.review_prompt": "Donne-moi un bilan hebdomadaire.",
     "coach.thinking": "Le coach réfléchit…",
+    "coach.blocked_title": "Le coach IA reste silencieux ici :",
+    "coach.blocked_active_pain": "une douleur active est enregistrée. Repose-toi, regarde les cartes douleur, et consulte un professionnel de santé si ça persiste.",
+    "coach.blocked_sharp_increase": "ta charge a fortement augmenté sur les 7 derniers jours. Lis plutôt les cartes de variation de charge.",
+    "coach.blocked_generic": "un signal d'alerte est présent. Utilise les cartes déterministes ci-dessus.",
 
     "profile.athlete": "Athlète",
     "profile.years": "ans",

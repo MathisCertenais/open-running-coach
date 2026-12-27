@@ -46,6 +46,22 @@
       "temperature": 0.4,
       "maxTokens": 900,
       "tools": 3
+    },
+    {
+      "id": "ollama-mini",
+      "name": "Gemma 3 4B (mini)",
+      "provider": "openai",
+      "model": "gemma3:4b",
+      "apiBase": "http://ollama:11434/v1",
+      "apiKeyEnv": "",
+      "roles": [
+        "chat"
+      ],
+      "temperature": 0.4,
+      "maxTokens": 900,
+      "tools": 3,
+      "timeout_s": 300,
+      "serverOnly": true
     }
   ]
 }

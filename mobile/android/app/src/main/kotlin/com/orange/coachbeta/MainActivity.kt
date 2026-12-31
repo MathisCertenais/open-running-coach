@@ -364,13 +364,30 @@ class MainActivity : Activity() {
             super.onActivityResult(requestCode, resultCode, data)
             return
         }
-        val uris = if (resultCode == RESULT_OK) {
-            WebChromeClient.FileChooserParams.parseResult(resultCode, data)
-        } else {
-            null
-        }
+        val uris = if (resultCode == RESULT_OK) pickedUris(data) else null
         fileCallback?.onReceiveValue(uris)
         fileCallback = null
+    }
+
+    // Reads every file the picker returned: a group comes back as ClipData,
+    // a single file as data. Each URI gets an explicit read grant so the
+    // WebView can open all of them.
+    private fun pickedUris(data: Intent?): Array<Uri>? {
+        if (data == null) return null
+        val found = LinkedHashSet<Uri>()
+        data.clipData?.let { clip ->
+            for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { found.add(it) }
+        }
+        data.data?.let { found.add(it) }
+        if (found.isEmpty()) return null
+        for (uri in found) {
+            try {
+                grantUriPermission(packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: SecurityException) {
+                // The picker already granted access through the result intent.
+            }
+        }
+        return found.toTypedArray()
     }
 
     private companion object {
@@ -378,4 +395,3 @@ class MainActivity : Activity() {
         const val REQUEST_FILE = 1
     }
 }
-

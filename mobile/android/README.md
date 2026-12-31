@@ -8,7 +8,7 @@ Identique à iOS : Today, activités et analyses (splits, laps, zones d'allure, 
 
 - **Navigation** (`NavigationPolicy.kt`) : seuls `coach.mathiscertenais.com` et les sous-domaines Cloudflare Access chargent dans la WebView, en HTTPS. Un lien HTTPS touché ailleurs s'ouvre dans le navigateur ; le reste est bloqué.
 - **Session** : la connexion Cloudflare Access est conservée par la WebView, distincte de celle de Chrome. `allowBackup` est désactivé pour qu'elle ne soit jamais copiée hors de l'appareil.
-- **Import** : le sélecteur de fichiers Android s'ouvre sans filtre d'extension ; la page et le serveur valident toujours l'extension. La feuille de partage Android, Health Connect, la synchronisation en arrière-plan et le mode hors ligne des données ne sont pas inclus.
+- **Import** : le sélecteur de fichiers Android s'ouvre sans filtre d'extension ; la page et le serveur valident toujours l'extension. La feuille de partage Android, Health Connect, la synchronisation en arrière-plan et le mode hors ligne des données ne sont pas inclus. La sélection multiple lit toutes les URI renvoyées par le sélecteur (ClipData) ; le test sur téléphone physique (Xiaomi, Android 17) reste à confirmer.
 - Dialogues JavaScript, bouton retour (y compris le geste prédictif d'Android 13+), écran d'erreur avec « Réessayer » et textes EN/FR sont gérés nativement.
 
 ## Compiler et tester
@@ -39,5 +39,5 @@ Seule cette origine est autorisée en HTTP, uniquement en Debug : le trafic en c
 - [ ] Perte de réseau puis « Réessayer ».
 - [ ] Aucun bouton hors périmètre visible.
 
-Vérifié sur émulateur Android 16 (API 36) avec le serveur local : affichage de Today, périmètre de More et d'Import, ouverture du sélecteur de fichiers, retour, écran d'erreur hors réseau et nouvelle tentative. Ni la connexion Cloudflare Access ni un import de bout en bout n'ont été testés.
+Vérifié sur émulateur Android 16 (API 36) avec le serveur local : affichage de Today, périmètre de More et d'Import, ouverture du sélecteur de fichiers, retour, écran d'erreur hors réseau et nouvelle tentative. Ni la connexion Cloudflare Access ni un import de groupe de fichiers de bout en bout n'ont été validés ; le bouton « Recharger les données » doit aussi être revérifié au doigt sur téléphone.
 

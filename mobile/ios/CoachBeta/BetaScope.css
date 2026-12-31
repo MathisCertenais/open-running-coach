@@ -1,0 +1,19 @@
+/* Presentation only: the server remains the authority for access and data. */
+[data-view="fuel"],
+[data-view="stats"],
+[data-view="heatmap"],
+[data-view="goals"],
+[data-view="profile"],
+[data-view="roster"],
+[data-goto="fuel"],
+[data-goto="stats"],
+[data-goto="heatmap"],
+[data-goto="goals"],
+[data-goto="profile"],
+[data-goto="roster"],
+#view-more [aria-labelledby="more-account-title"],
+#view-import [data-category="nutrition"],
+#view-import [data-category="workout"],
+#view-import #wger-panel {
+    display: none !important;
+}

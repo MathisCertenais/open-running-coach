@@ -1,0 +1,9 @@
+"connection.title" = "Connection unavailable";
+"connection.message" = "Check your internet connection and try again. The server may be unavailable.";
+"connection.retry" = "Try again";
+"connection.loading" = "Loading…";
+"configuration.title" = "Incomplete installation";
+"configuration.message" = "The beta configuration is missing. Rebuild and reinstall the app.";
+"dialog.ok" = "OK";
+"dialog.cancel" = "Cancel";
+

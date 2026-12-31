@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Coach Beta</string>
+    <string name="connection_title">Connexion indisponible</string>
+    <string name="connection_message">Vérifie ta connexion internet et réessaie. Le serveur est peut-être indisponible.</string>
+    <string name="connection_retry">Réessayer</string>
+    <string name="configuration_title">Installation incomplète</string>
+    <string name="configuration_message">La configuration beta est absente. Recompile et réinstalle l’app.</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Annuler</string>
+</resources>
+

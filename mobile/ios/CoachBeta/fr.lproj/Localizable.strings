@@ -1,0 +1,9 @@
+"connection.title" = "Connexion indisponible";
+"connection.message" = "Vérifie ta connexion internet et réessaie. Le serveur est peut-être indisponible.";
+"connection.retry" = "Réessayer";
+"connection.loading" = "Chargement…";
+"configuration.title" = "Installation incomplète";
+"configuration.message" = "La configuration beta est absente. Recompile et réinstalle l’app.";
+"dialog.ok" = "OK";
+"dialog.cancel" = "Annuler";
+

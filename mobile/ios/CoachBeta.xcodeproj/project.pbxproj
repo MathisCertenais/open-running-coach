@@ -181,9 +181,6 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3RRCBHWQ9T;
 				GENERATE_INFOPLIST_FILE = YES;
-				COACH_LOCAL_DEV_URL = "";
-				"COACH_LOCAL_DEV_URL[sdk=iphonesimulator*]" = "http:/$()/localhost:8000";
-				INFOPLIST_FILE = CoachBeta/Info-Debug.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Coach Beta";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 0.1.0;

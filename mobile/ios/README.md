@@ -1,6 +1,11 @@
 # Coach iOS — beta 1
 
-Cette beta iPhone iOS 16+ utilise SwiftUI et `WKWebView`. Sur un iPhone réel et en configuration Release, elle affiche <https://coach.mathiscertenais.com/> et dépend de la disponibilité du Mac mini. En configuration Debug sur le simulateur uniquement, elle affiche le serveur local du Mac à `http://localhost:8000/`. Aucun site ni jeu de données n'est embarqué dans l'app. La version hébergée peut différer du code présent dans ce dépôt.
+Cette beta iPhone iOS 16+ utilise SwiftUI et `WKWebView`. Sur simulateur comme
+sur appareil, en Debug comme en Release, elle affiche
+<https://coach.mathiscertenais.com/> : le même service web hébergé, derrière le
+proxy Cloudflare (tunnel + Cloudflare Access par code email). Il n'y a aucun
+mode local dans l'app, et aucun site ni jeu de données n'est embarqué. La
+version hébergée peut différer du code présent dans ce dépôt.
 
 ## Périmètre
 
@@ -8,34 +13,17 @@ Today, activités et détail (splits, laps, zones d'allure, GAP), records, coach
 
 Le filtre `CoachBeta/BetaScope.css` dépend du HTML du serveur et doit être revérifié à chaque modification de l'interface web. C'est une simplification visuelle, **pas une barrière d'accès** : le serveur continue d'autoriser ou de refuser les opérations. Les données affichées sont réelles : un import, une modification ou une suppression agit sur le même espace que le site. Les données de la WebView, notamment la session Cloudflare Access, sont persistantes et distinctes de celles de Safari. Ne partage pas un appareil connecté sans tenir compte de cette session.
 
-Sur iPhone réel, l'app utilise HTTPS et le parcours Cloudflare Access par code email. Les liens HTTPS vers d'autres sites ouverts par l'utilisateur partent dans le navigateur ; seuls le domaine de l'app et les sous-domaines Cloudflare Access peuvent naviguer dans la WebView. En Debug sur simulateur, seule l'origine locale `http://localhost:8000` est autorisée en HTTP. Aucun en-tête d'identité n'est forgé.
+L'app utilise HTTPS et le parcours Cloudflare Access par code email. Les liens HTTPS vers d'autres sites ouverts par l'utilisateur partent dans le navigateur ; seuls le domaine de l'app et les sous-domaines Cloudflare Access peuvent naviguer dans la WebView. Aucun en-tête d'identité n'est forgé, et aucune origine HTTP locale n'est acceptée.
 
-## Tester le site local sur le Mac et le simulateur
+## Tester
 
-Depuis la racine du dépôt :
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-COACH_MODE=local .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-Ouvre <http://127.0.0.1:8000/> sur le Mac, ou lance `CoachBeta` en Debug sur un simulateur iPhone dans Xcode. Laisse le serveur en marche pendant le test ; `Ctrl+C` l'arrête. Le mode local n'utilise pas Cloudflare Access et **n'a pas d'authentification** : ne le publie pas sur le réseau. `localhost` sur un iPhone physique désigne l'iPhone, pas le Mac ; ce mode n'est pas activé sur l'appareil réel.
-
-Le serveur utilise `coach.db` et `data/` sur ce Mac, indépendamment des données du Mac mini. Il ne récupère pas les comptes, activités ou profils hébergés. Pour essayer des données entièrement synthétiques, le générateur du dépôt est disponible avec `.venv/bin/python examples/make_demo_data.py` : il écrit dans `data/` et peut écraser des fichiers de démo du même nom ; ne l'exécute que si cela te convient.
-
-### iPhone sur le même Wi-Fi (Debug uniquement)
-
-Un build Debug lit l'adresse du serveur de développement dans `COACH_LOCAL_DEV_URL` (HTTP, adresse privée ou `.local`, port obligatoire). Vide, il utilise le serveur hébergé ; Release ignore ce réglage.
-
-```sh
-ip=$(ipconfig getifaddr en0)
-COACH_MODE=local .venv/bin/python -m uvicorn app.main:app --host "$ip" --port 8000
-xcodebuild -project mobile/ios/CoachBeta.xcodeproj -scheme CoachBeta -destination 'id=<UDID>' \
-  -configuration Debug -allowProvisioningUpdates "COACH_LOCAL_DEV_URL=http:/$()/$ip:8000" build
-```
-
-Le serveur écoute sur l'adresse Wi-Fi du Mac seulement, sans authentification : toute personne du même réseau peut y accéder. N'utilise que des données de test, sur un réseau de confiance, et arrête-le (`Ctrl+C`) après le test. iOS demande l'autorisation « réseau local » au premier lancement.
+Ouvre `mobile/ios/CoachBeta.xcodeproj` dans Xcode, choisis un simulateur iPhone
+ou un iPhone, puis lance `CoachBeta`. L'app charge le service hébergé et demande
+la connexion Cloudflare Access (code envoyé par email) : utilise une adresse
+autorisée. Elle dépend de la disponibilité du Mac mini et du tunnel ; sans
+réseau ou si le serveur est indisponible, elle affiche l'écran « Connexion
+indisponible » avec « Réessayer ». Les données affichées sont celles de ton
+espace hébergé.
 
 ## Installer gratuitement sur son iPhone
 

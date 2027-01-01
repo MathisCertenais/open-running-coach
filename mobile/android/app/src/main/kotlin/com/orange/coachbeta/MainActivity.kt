@@ -55,7 +55,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        policy = NavigationPolicy(developmentUrl())
+        policy = NavigationPolicy()
         scopeCss = try {
             assets.open(SCOPE_ASSET).bufferedReader().use { it.readText() }
         } catch (_: IOException) {
@@ -136,18 +136,6 @@ class MainActivity : Activity() {
         webView.destroy()
         super.onDestroy()
     }
-
-    // Debug builds may point at a development server; Release always uses the hosted app.
-    private fun developmentUrl(): String? {
-        if (!BuildConfig.DEBUG) return null
-        if (BuildConfig.DEV_URL.isNotEmpty()) return BuildConfig.DEV_URL
-        // The emulator reaches the host's loopback through 10.0.2.2.
-        return if (isEmulator()) "http://10.0.2.2:8000" else null
-    }
-
-    private fun isEmulator(): Boolean =
-        Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish") ||
-            Build.FINGERPRINT.startsWith("generic") || Build.PRODUCT.contains("sdk")
 
     private fun retry() {
         if (scopeCss == null) return

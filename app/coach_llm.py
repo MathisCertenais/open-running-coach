@@ -674,9 +674,7 @@ def default_model_id() -> Optional[str]:
 
 
 def _resolve_model(model_id: Optional[str] = None) -> Optional[dict]:
-    candidates = [
-        m for m in MODELS if "chat" in m.get("roles", []) and _offered(m)
-    ]
+    candidates = [m for m in MODELS if "chat" in m.get("roles", []) and _offered(m)]
     if model_id:
         for m in candidates:
             if m["id"] == model_id:

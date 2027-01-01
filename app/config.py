@@ -395,6 +395,7 @@ def llm_allowed_for(identity: str) -> bool:
         return True
     return (identity or "").strip().lower() in SERVER_LLM_ALLOWED_EMAILS
 
+
 # ---------------------------------------------------------------------------
 # Post-run feedback (subjective enrichment of a run)
 # ---------------------------------------------------------------------------

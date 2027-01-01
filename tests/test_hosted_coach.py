@@ -22,9 +22,7 @@ OTHER = "other-coach@example.com"
 
 @pytest.fixture()
 def allow_owner(monkeypatch):
-    monkeypatch.setattr(
-        config, "SERVER_LLM_ALLOWED_EMAILS", frozenset({OWNER.lower()})
-    )
+    monkeypatch.setattr(config, "SERVER_LLM_ALLOWED_EMAILS", frozenset({OWNER.lower()}))
 
 
 def headers(identity: str) -> dict[str, str]:
@@ -92,7 +90,10 @@ def test_coach_block_reasons_reports_active_pain_and_sharp_increase():
     assert coaching.coach_block_reasons({}) == []
     assert (
         coaching.coach_block_reasons(
-            {"injuries": {"episodes": [{"active": False}]}, "load_change": {"band": "steady"}}
+            {
+                "injuries": {"episodes": [{"active": False}]},
+                "load_change": {"band": "steady"},
+            }
         )
         == []
     )

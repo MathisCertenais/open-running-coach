@@ -9,19 +9,30 @@ import pytest
 from app import coaching
 from app.activity import is_running
 from app.config import IDENTITY_HEADER
+from app.dates import local_today
 from tests.asgi_client import request
 from tests.builders import make_activity, make_points, speed_for_pace
 from tests.fixtures.make_gpx import gpx_text
 from tests.fixtures.track import build_run
 
 
+def _start(days_ago: int) -> datetime:
+    """A fixed mid-morning UTC timestamp on the local day ``days_ago`` back.
+
+    Anchored on the local day, never on the wall clock: two uploads for the same
+    day must carry the same timestamp (and therefore the same activity id).
+    """
+    day = local_today() - timedelta(days=days_ago)
+    return datetime(day.year, day.month, day.day, 10, 0, tzinfo=timezone.utc)
+
+
 def gpx_run(days_ago: int, strava_type: str = "9") -> bytes:
-    start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=days_ago)
+    start = _start(days_ago)
     return gpx_text(build_run(start=start), strava_type=strava_type).encode("utf-8")
 
 
 def gpx_ride(days_ago: int = 4) -> bytes:
-    start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=days_ago)
+    start = _start(days_ago)
     ride = build_run(laps=((3600.0, 24.0 / 3.6),), start=start)
     return gpx_text(ride, strava_type="cycling").encode("utf-8")
 

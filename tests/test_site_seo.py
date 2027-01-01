@@ -687,8 +687,22 @@ GALLERY_IMAGE_PREFIX = {
 }
 # Slides that carry numbered highlight zones and their text legend.
 HIGHLIGHT_COUNTS = {
-    "index.html": {"today": 3, "activity": 2, "coaching": 3, "import": 0, "more": 0, "coach": 0},
-    "en/index.html": {"today": 3, "activity": 2, "coaching": 3, "import": 0, "more": 0, "coach": 0},
+    "index.html": {
+        "today": 3,
+        "activity": 2,
+        "coaching": 3,
+        "import": 0,
+        "more": 0,
+        "coach": 0,
+    },
+    "en/index.html": {
+        "today": 3,
+        "activity": 2,
+        "coaching": 3,
+        "import": 0,
+        "more": 0,
+        "coach": 0,
+    },
 }
 
 
